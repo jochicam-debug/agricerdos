@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Mapa de diagnóstico · AgriCerdos{% endblock %}
+{% block content %}
+<style>
+  .md-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
+  }
+  .md-hero {
+    padding: 20px 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(55, 65, 81, 0.9);
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.85), rgba(15, 23, 42, 0.95));
+    margin-bottom: 24px;
+  }
+  .md-hero h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    color: #f9fafb;
+  }
+  .md-hero p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #9ca3af;
+    max-width: 720px;
+    line-height: 1.5;
+  }
+  .md-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: #38bdf8;
+    text-decoration: none;
+    margin-bottom: 14px;
+  }
+  .md-back:hover { color: #7dd3fc; }
+  .md-section {
+    margin-bottom: 28px;
+  }
+  .md-section > h2 {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin: 0 0 12px 4px;
+  }
+  .md-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .md-card {
+    border-radius: 14px;
+    border: 1px solid rgba(55, 65, 81, 0.95);
+    background: rgba(17, 24, 39, 0.65);
+    padding: 16px 18px;
+    min-width: 0;
+  }
+  .md-card--accent { border-left: 4px solid #38bdf8; }
+  .md-card--green { border-left: 4px solid #22c55e; }
+  .md-card--amber { border-left: 4px solid #f59e0b; }
+  .md-card--rose { border-left: 4px solid #f43f5e; }
+  .md-card--violet { border-left: 4px solid #a78bfa; }
+  .md-card--cyan { border-left: 4px solid #06b6d4; }
+  .md-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #f3f4f6;
+    margin: 0 0 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .md-card .md-hint {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin: 0 0 12px 0;
+    line-height: 1.45;
+  }
+  .md-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .md-links a {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #e5e7eb;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(71, 85, 105, 0.85);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .md-links a:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(30, 58, 95, 0.55);
+  }
+  .md-links a.md-primary {
+    background: rgba(30, 58, 138, 0.85);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #f8fafc;
+  }
+  .md-links a.md-secondary {
+    background: transparent;
+    border-color: rgba(71, 85, 105, 0.9);
+    color: #e5e7eb;
+  }
+  .md-links a.md-secondary:hover {
+    border-color: rgba(148, 163, 184, 0.55);
+    background: rgba(30, 41, 59, 0.45);
+  }
+  .md-tree-note {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 20px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px dashed rgba(75, 85, 99, 0.8);
+    background: rgba(15, 23, 42, 0.5);
+  }
+</style>
+
+<div class="md-wrap">
+  <a class="md-back" href="{{ url_for('dash.dashboard') }}">← Volver al dashboard</a>
+
+  <header class="md-hero">
+    <h1>Mapa de diagnóstico</h1>
+    <p>
+      Guía por áreas del sistema: si un indicador o el resultado productivo se desvía, seguí la rama
+      hasta el módulo donde se registran los datos o las estadísticas que permiten interpretar la causa.
+    </p>
+  </header>
+
+  <section class="md-section" aria-labelledby="md-global">
+    <h2 id="md-global">Seguimiento global</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--accent">
+        <h3><span aria-hidden="true">📊</span> Resumen y KPIs</h3>
+        <p class="md-hint">Vista rápida de alertas, stock aproximado y actividad reciente.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('dash.dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('indicadores') }}">Indicadores</a>
+          <a href="{{ url_for('indicadores_evolucion') }}">Evolución indicadores</a>
+        </div>
+      </div>
+      <div class="md-card md-card--violet">
+        <h3><span aria-hidden="true">🎯</span> Metas</h3>
+        <p class="md-hint">Comparar desempeño contra objetivos definidos para el criadero.</p>
+        <div class="md-links">
+          <a href="{{ url_for('gestion.ver_objetivos') }}">Ver objetivos</a>
+          <a href="{{ url_for('gestion.objetivos_produccion') }}">Objetivos de producción</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-cria">
+    <h2 id="md-cria">Cría y reproducción</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--green">
+        <h3><span aria-hidden="true">🐷</span> Nacimientos y lechones</h3>
+        <p class="md-hint">Partos, nacidos vivos, peso al nacer y tendencias por período.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('nacimientos.nacimientos') }}">Eventos nacimientos</a>
+          <a href="{{ url_for('nacimientos.estadisticas_nacimientos') }}">Estadísticas</a>
+          <a href="{{ url_for('nacimientos.estadisticas_nacimientos_dinamicas') }}">Estadísticas dinámicas</a>
+          <a href="{{ url_for('reportes.peso_lechones') }}">Peso lechones</a>
+          <a href="{{ url_for('reportes.estadisticas_dias_caidos') }}">Días caídos</a>
+        </div>
+      </div>
+      <div class="md-card md-card--cyan">
+        <h3><span aria-hidden="true">💉</span> Inseminación y gestación</h3>
+        <p class="md-hint">Servicios, preñez, padrillos y calidad del servicio reproductivo.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('ver_inseminacion') }}">Inseminaciones</a>
+          <a href="{{ url_for('estadisticas_inseminacion') }}">Estadísticas IA</a>
+          <a href="{{ url_for('auditoria_preniez_semanal') }}">Auditoría preñez</a>
+          <a href="{{ url_for('padrillos_extracciones') }}">Padrillos / extracciones</a>
+          <a href="{{ url_for('listado_padrillos') }}">Listado padrillos</a>
+        </div>
+      </div>
+      <div class="md-card md-card--amber">
+        <h3><span aria-hidden="true">👩‍🌾</span> Paridad y madres</h3>
+        <p class="md-hint">Estado del plantel, DNP, maternidad y genética vs resultados.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('lista_madres') }}">Listado madres</a>
+          <a href="{{ url_for('madres_maternidad') }}">Madres en maternidad</a>
+          <a href="{{ url_for('madres_dnp') }}">DNP</a>
+          <a href="{{ url_for('informe_madres_inseminadas') }}">Informe inseminadas</a>
+          <a href="{{ url_for('gestion.produccion_por_genetica') }}">Producción por genética</a>
+          <a href="{{ url_for('gestion.reposicion') }}">Reposición</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-cebo">
+    <h2 id="md-cebo">Destete → recría → terminación</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--green">
+        <h3><span aria-hidden="true">📈</span> Seguimiento destete ↔ recría</h3>
+        <p class="md-hint">
+          Promedios de ventana (54 semanas / 12 meses), comparativas, historial de visitas y apartado con
+          tablas y gráficos lineales de las tres etapas.
+        </p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('seguimiento_destete_recria') }}">Seguimiento</a>
+          <a class="md-secondary" href="{{ url_for('evolucion_promedios_drt') }}">Evolución y gráficos</a>
+          <a href="{{ url_for('estadisticas_recria') }}">Estadísticas recría</a>
+        </div>
+      </div>
+      <div class="md-card md-card--green">
+        <h3><span aria-hidden="true">🍼</span> Destete</h3>
+        <p class="md-hint">Cantidades destetadas, fechas y estadísticas del tramo.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('ver_destete') }}">Datos destete</a>
+          <a href="{{ url_for('estadisticas_destete') }}">Estadísticas destete</a>
+        </div>
+      </div>
+      <div class="md-card md-card--accent">
+        <h3><span aria-hidden="true">🐖</span> Recría</h3>
+        <p class="md-hint">Pesajes, cierres de semana y evolución en recría.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('ver_recria') }}">Datos recría</a>
+          <a href="{{ url_for('estadisticas_recria') }}">Estadísticas recría</a>
+        </div>
+      </div>
+      <div class="md-card md-card--violet">
+        <h3><span aria-hidden="true">📦</span> Terminación / engorde</h3>
+        <p class="md-hint">Ingresos a faena, pesos y desempeño de terminación.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('ver_terminacion') }}">Datos terminación</a>
+          <a href="{{ url_for('estadisticas_terminacion') }}">Estadísticas terminación</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-stock">
+    <h2 id="md-stock">Población, movimientos y pérdidas</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--cyan">
+        <h3><span aria-hidden="true">🧮</span> Stock y flujos</h3>
+        <p class="md-hint">Animales por etapa, ingresos y egresos coherentes con lo registrado en cada módulo.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('poblacion.poblacion') }}">Población</a>
+          <a href="{{ url_for('poblacion.ver_historial_poblacion') }}">Historial población</a>
+          <a href="{{ url_for('finanzas.ingresos_egresos') }}">Ingresos / egresos</a>
+        </div>
+      </div>
+      <div class="md-card md-card--rose">
+        <h3><span aria-hidden="true">⚰️</span> Mortalidad</h3>
+        <p class="md-hint">Muertes por etapa y relación con stock; priorizar sanidad y manejo.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('gestion.ver_mortalidad') }}">Mortalidad</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-econ">
+    <h2 id="md-econ">Alimentación y costos</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--amber">
+        <h3><span aria-hidden="true">🥣</span> Raciones y formulación</h3>
+        <p class="md-hint">Fórmulas por etapa y costo de alimento por kg o por animal.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('alimentacion.formulas') }}">Formulación</a>
+          <a href="{{ url_for('alimentacion.alimento_consumido') }}">Alimento consumido</a>
+        </div>
+      </div>
+      <div class="md-card md-card--green">
+        <h3><span aria-hidden="true">📋</span> Costo capón</h3>
+        <p class="md-hint">Costo acumulado hasta faena; cruzar con conversión y precio de venta.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('nutricion.costos_capon') }}">Costo capón</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-com">
+    <h2 id="md-com">Comercialización</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--accent">
+        <h3><span aria-hidden="true">💵</span> Ventas y facturación</h3>
+        <p class="md-hint">Ventas de animales, kg y precios; coherencia con terminación y egresos.</p>
+        <div class="md-links">
+          <a class="md-primary" href="{{ url_for('finanzas.ventas_animales') }}">Ventas animales</a>
+          <a href="{{ url_for('finanzas.ventas') }}">Ventas (registro)</a>
+          <a href="{{ url_for('finanzas.estadisticas_ventas_animales') }}">Estadísticas ventas</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="md-section" aria-labelledby="md-tools">
+    <h2 id="md-tools">Consulta y gestión</h2>
+    <div class="md-grid">
+      <div class="md-card md-card--violet">
+        <h3><span aria-hidden="true">🤖</span> IA y recordatorios</h3>
+        <p class="md-hint">Preguntas sobre datos cargados y recordatorios operativos.</p>
+        <div class="md-links">
+          <a href="{{ url_for('misc.ia_view') }}">IA integrada</a>
+          <a href="{{ url_for('recordatorios') }}">Recordatorios</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="md-tree-note">
+    Este mapa es una guía de navegación dentro de AgriCerdos; no sustituye el criterio zootécnico ni veterinario.
+    Los enlaces llevan a las mismas pantallas que el menú lateral y el dashboard.
+  </p>
+</div>
+{% endblock %}

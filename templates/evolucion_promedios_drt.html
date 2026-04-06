@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% block title %}Evolución de promedios D–R–T · AgriCerdos{% endblock %}
+{% block content %}
+<style>
+  .epd-wrap { max-width: 1120px; margin: 0 auto; padding: 12px 0 40px; }
+  .epd-hero {
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(55, 65, 81, 0.9);
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.88), rgba(15, 23, 42, 0.95));
+    margin-bottom: 20px;
+  }
+  .epd-hero h1 { font-size: 1.2rem; font-weight: 800; margin: 0 0 8px; color: #f9fafb; }
+  .epd-hero p { margin: 0; font-size: 0.86rem; color: #9ca3af; line-height: 1.5; }
+  .epd-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #38bdf8; text-decoration: none; margin-bottom: 12px; }
+  .epd-err { color: #f87171; padding: 12px; border-radius: 8px; background: rgba(127, 29, 29, 0.25); border: 1px solid rgba(248, 113, 113, 0.35); margin-bottom: 16px; }
+  .epd-section { margin-bottom: 22px; }
+  .epd-section h2 { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; margin: 0 0 10px 4px; }
+  .epd-section h2.epd-graf-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #dc2626;
+    margin: 0 0 14px 2px;
+  }
+  .epd-graf-icon {
+    width: 2.1rem;
+    height: 2.1rem;
+    flex-shrink: 0;
+    color: #dc2626;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.15));
+  }
+  .epd-actions {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+  }
+  .epd-btn {
+    font-size: 0.9rem; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(71, 85, 105, 0.85);
+    background: rgba(30, 41, 59, 0.45); color: #e5e7eb; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .epd-btn:hover { border-color: rgba(56, 189, 248, 0.45); background: rgba(30, 58, 95, 0.4); }
+  .epd-btn-active {
+    background: rgba(30, 58, 138, 0.85);
+    border-color: rgba(59, 130, 246, 0.5);
+    color: #f8fafc;
+  }
+  .epd-hint { font-size: 0.85rem; color: #6b7280; margin-top: 8px; margin-bottom: 0; }
+  .epd-chart-box {
+    position: relative;
+    min-height: 320px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(55, 65, 81, 0.85);
+    background: rgba(15, 23, 42, 0.5);
+    margin-bottom: 8px;
+  }
+  .epd-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(55, 65, 81, 0.85); }
+  .epd-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; color: #e5e7eb; }
+  .epd-table th { text-align: left; padding: 8px 10px; background: rgba(30, 41, 59, 0.9); color: #9ca3af; font-weight: 600; white-space: nowrap; }
+  .epd-table td { padding: 7px 10px; border-top: 1px solid rgba(55, 65, 81, 0.6); font-variant-numeric: tabular-nums; }
+  .epd-table-scroll { max-height: 380px; overflow-y: auto; }
+  .epd-note { font-size: 0.75rem; color: #6b7280; margin-top: 14px; line-height: 1.45; }
+  .epd-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 6px; font-size: 0.78rem; color: #9ca3af; }
+  .epd-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .epd-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+</style>
+
+<div class="epd-wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:12px;">
+    <a class="epd-back" href="{{ url_for('gestion.mapa_diagnostico') }}">← Mapa de diagnóstico</a>
+    <a class="epd-back" href="{{ url_for('seguimiento_destete_recria') }}">Seguimiento D↔R</a>
+  </div>
+
+  <header class="epd-hero">
+    <h1>Evolución de promedios (destete, recría, terminación)</h1>
+    <p>
+      Misma ventana que en seguimiento: <strong>últimas {{ last_weeks }} semanas</strong> y <strong>últimos {{ last_months }} meses</strong> según cada estadística,
+      con fecha de corte en cada punto. Usá los botones para ver el <strong>gráfico lineal</strong> semanal o mensual; abajo están los mismos datos en tabla.
+    </p>
+  </header>
+
+  {% if error %}
+  <div class="epd-err">{{ error }}</div>
+  {% endif %}
+
+  <section class="epd-section" aria-labelledby="epd-graf">
+    <h2 id="epd-graf" class="epd-graf-heading">
+      <svg class="epd-graf-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <!-- Ejes + barras + línea de tendencia -->
+        <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 4v16h16"/>
+        <path stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M8 17V11m4 6V8m4 7v-4"/>
+        <path stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" d="M7 15l3.5-3 3 2L19 7"/>
+      </svg>
+      Ver Grafico Lineal
+    </h2>
+    <div class="epd-actions">
+      <button type="button" class="epd-btn" id="btnSem" aria-expanded="false">Progreso semanal</button>
+      <button type="button" class="epd-btn" id="btnMes" aria-expanded="false">Progreso mensual</button>
+    </div>
+    <p class="epd-hint" id="epdHint">Pulsá uno de los botones para mostrar el gráfico (cabezas en promedio de ventana).</p>
+    <div class="epd-legend" id="epdLegend" style="display:none;">
+      <span><i class="epd-dot" style="background:#34d399;"></i> Destete</span>
+      <span><i class="epd-dot" style="background:#38bdf8;"></i> Recría</span>
+      <span><i class="epd-dot" style="background:#a78bfa;"></i> Terminación</span>
+    </div>
+    <div id="epdWrapSem" class="epd-chart-box" style="display:none;">
+      <canvas id="canvasSem" aria-label="Gráfico progreso semanal"></canvas>
+    </div>
+    <div id="epdWrapMes" class="epd-chart-box" style="display:none;">
+      <canvas id="canvasMes" aria-label="Gráfico progreso mensual"></canvas>
+    </div>
+  </section>
+
+  <section class="epd-section">
+    <h2>Datos semanales (tabla)</h2>
+    <div class="epd-table-wrap epd-table-scroll">
+      <table class="epd-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Semana ISO</th>
+            <th>Mes cal.</th>
+            <th>Destete</th>
+            <th>Recría</th>
+            <th>Terminación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_prom_sem_net %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{{ row.mes_cal }}</td>
+            <td>{% if row.prom_dest is not none %}{{ '%.2f'|format(row.prom_dest) }}{% else %}—{% endif %}</td>
+            <td>{% if row.prom_rec is not none %}{{ '%.2f'|format(row.prom_rec) }}{% else %}—{% endif %}</td>
+            <td>{% if row.prom_term is not none %}{{ '%.2f'|format(row.prom_term) }}{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="color:#6b7280;">Sin filas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="epd-section">
+    <h2>Datos mensuales (tabla)</h2>
+    <div class="epd-table-wrap epd-table-scroll">
+      <table class="epd-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mes</th>
+            <th>Destete</th>
+            <th>Recría</th>
+            <th>Terminación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_prom_mes_net %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{% if row.prom_dest is not none %}{{ '%.2f'|format(row.prom_dest) }}{% else %}—{% endif %}</td>
+            <td>{% if row.prom_rec is not none %}{{ '%.2f'|format(row.prom_rec) }}{% else %}—{% endif %}</td>
+            <td>{% if row.prom_term is not none %}{{ '%.2f'|format(row.prom_term) }}{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:#6b7280;">Sin filas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="epd-note">
+    Eje X del gráfico: tiempo de más antiguo a más reciente. Las series pueden tener huecos (sin punto) si no hay datos para calcular ese promedio.
+  </p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  const rawSem = {{ chart_sem|tojson }};
+  const rawMes = {{ chart_mes|tojson }};
+  const hint = document.getElementById('epdHint');
+  const legend = document.getElementById('epdLegend');
+  const wrapSem = document.getElementById('epdWrapSem');
+  const wrapMes = document.getElementById('epdWrapMes');
+  const btnSem = document.getElementById('btnSem');
+  const btnMes = document.getElementById('btnMes');
+  let chartSem = null;
+  let chartMes = null;
+
+  const gridColor = 'rgba(55, 65, 81, 0.55)';
+  const tickColor = '#9ca3af';
+
+  /** Etiqueta con el nombre de la serie al final de cada línea (lado derecho del gráfico). */
+  const epdEndLineLabelsPlugin = {
+    id: 'epdEndLineLabels',
+    afterDatasetsDraw: function(chart) {
+      const ctx = chart.ctx;
+      const area = chart.chartArea;
+      if (!area) return;
+      chart.data.datasets.forEach(function(dataset, i) {
+        const meta = chart.getDatasetMeta(i);
+        if (meta.hidden) return;
+        var last = null;
+        for (var j = meta.data.length - 1; j >= 0; j--) {
+          var el = meta.data[j];
+          var v = dataset.data[j];
+          if (el && !el.skip && v != null && !Number.isNaN(Number(v))) {
+            last = el;
+            break;
+          }
+        }
+        if (!last) return;
+        var label = dataset.label || '';
+        var color = dataset.borderColor || '#e5e7eb';
+        ctx.save();
+        ctx.font = '600 12px system-ui, "Segoe UI", sans-serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, last.x + 8, last.y);
+        ctx.restore();
+      });
+    }
+  };
+
+  function baseOptions() {
+    return {
+      responsive: true,
+      maintainAspectRatio: true,
+      aspectRatio: 2,
+      layout: {
+        padding: { right: 96, left: 4, top: 6, bottom: 4 }
+      },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const v = ctx.parsed.y;
+              if (v == null || Number.isNaN(v)) return ctx.dataset.label + ': —';
+              return ctx.dataset.label + ': ' + v.toFixed(2);
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: tickColor, maxRotation: 50, minRotation: 0, autoSkip: true, maxTicksLimit: 24 },
+          grid: { color: gridColor }
+        },
+        y: {
+          ticks: { color: tickColor },
+          grid: { color: gridColor },
+          beginAtZero: false
+        }
+      }
+    };
+  }
+
+  function fixRgba(hex) {
+    if (hex === '#34d399') return 'rgba(52,211,153,0.1)';
+    if (hex === '#38bdf8') return 'rgba(56,189,248,0.1)';
+    if (hex === '#a78bfa') return 'rgba(167,139,250,0.1)';
+    return 'rgba(148,163,184,0.1)';
+  }
+
+  function buildDatasets(d) {
+    return [
+      { label: 'Destete', data: d.destete, borderColor: '#34d399', backgroundColor: fixRgba('#34d399'), tension: 0.25, fill: false, pointRadius: 2, spanGaps: true },
+      { label: 'Recría', data: d.recria, borderColor: '#38bdf8', backgroundColor: fixRgba('#38bdf8'), tension: 0.25, fill: false, pointRadius: 2, spanGaps: true },
+      { label: 'Terminación', data: d.terminacion, borderColor: '#a78bfa', backgroundColor: fixRgba('#a78bfa'), tension: 0.25, fill: false, pointRadius: 2, spanGaps: true }
+    ];
+  }
+
+  function hasAnyPoint(d) {
+    if (!d || !d.labels || !d.labels.length) return false;
+    function any(arr) {
+      return arr && arr.some(function(x) { return x != null && !Number.isNaN(x); });
+    }
+    return any(d.destete) || any(d.recria) || any(d.terminacion);
+  }
+
+  function showWeekly() {
+    btnSem.classList.add('epd-btn-active');
+    btnMes.classList.remove('epd-btn-active');
+    btnSem.setAttribute('aria-expanded', 'true');
+    btnMes.setAttribute('aria-expanded', 'false');
+    hint.style.display = 'none';
+    legend.style.display = 'flex';
+    wrapMes.style.display = 'none';
+    wrapSem.style.display = 'block';
+    if (!hasAnyPoint(rawSem)) {
+      hint.textContent = 'No hay datos suficientes para dibujar el gráfico semanal.';
+      hint.style.display = 'block';
+      wrapSem.style.display = 'none';
+      legend.style.display = 'none';
+      return;
+    }
+    if (chartSem) {
+      chartSem.resize();
+      return;
+    }
+    const ctx = document.getElementById('canvasSem').getContext('2d');
+    chartSem = new Chart(ctx, {
+      type: 'line',
+      data: { labels: rawSem.labels, datasets: buildDatasets(rawSem) },
+      options: baseOptions(),
+      plugins: [epdEndLineLabelsPlugin]
+    });
+  }
+
+  function showMonthly() {
+    btnMes.classList.add('epd-btn-active');
+    btnSem.classList.remove('epd-btn-active');
+    btnMes.setAttribute('aria-expanded', 'true');
+    btnSem.setAttribute('aria-expanded', 'false');
+    hint.style.display = 'none';
+    legend.style.display = 'flex';
+    wrapSem.style.display = 'none';
+    wrapMes.style.display = 'block';
+    if (!hasAnyPoint(rawMes)) {
+      hint.textContent = 'No hay datos suficientes para dibujar el gráfico mensual.';
+      hint.style.display = 'block';
+      wrapMes.style.display = 'none';
+      legend.style.display = 'none';
+      return;
+    }
+    if (chartMes) {
+      chartMes.resize();
+      return;
+    }
+    const ctx = document.getElementById('canvasMes').getContext('2d');
+    chartMes = new Chart(ctx, {
+      type: 'line',
+      data: { labels: rawMes.labels, datasets: buildDatasets(rawMes) },
+      options: baseOptions(),
+      plugins: [epdEndLineLabelsPlugin]
+    });
+  }
+
+  btnSem.addEventListener('click', showWeekly);
+  btnMes.addEventListener('click', showMonthly);
+})();
+</script>
+{% endblock %}

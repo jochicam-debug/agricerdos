@@ -1,0 +1,28 @@
+{% if debug_preniez and debug_preniez|length > 0 %}
+<div class="table-responsive">
+  <table class="table table-sm table-striped mb-0">
+    <thead>
+      <tr>
+        <th>Madre</th>
+        <th>Fecha Inseminación</th>
+        <th>Fecha Nacimiento</th>
+        <th>Dif (días)</th>
+        <th>|dif−115|</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in debug_preniez %}
+      <tr>
+        <td>{{ r.madre }}</td>
+        <td>{{ r.fecha_ins.strftime('%d/%m/%Y') if r.fecha_ins }}</td>
+        <td>{{ r.fecha_nac.strftime('%d/%m/%Y') if r.fecha_nac }}</td>
+        <td>{{ r.dif_dias }}</td>
+        <td>{{ r.dist115 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="p-3 text-muted">No hay registros en 90–130 días.</div>
+{% endif %}

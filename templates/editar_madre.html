@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Madre {{ madre }}{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #f0f2f5;
+        padding: 40px;
+    }
+    .formulario {
+        max-width: 500px;
+        margin: auto;
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 25px;
+    }
+    label {
+        display: block;
+        margin-top: 15px;
+        font-weight: bold;
+        color: #555;
+    }
+    input, select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 1rem;
+    }
+    button {
+        margin-top: 30px;
+        width: 100%;
+        padding: 12px;
+        font-size: 1rem;
+        background-color: #0066cc;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #004a99;
+    }
+</style>
+
+<div class="formulario">
+    <h2>✏️ Editar datos de la madre {{ madre }}</h2>
+    <form method="POST">
+        <label for="fecha_ingreso">📅 Fecha de Ingreso</label>
+        <input type="date" name="fecha_ingreso" id="fecha_ingreso" value="{{ values.fecha }}">
+
+        <label for="genetica">🧬 Genética</label>
+        <input type="text" name="genetica" id="genetica" value="{{ values.genetica }}" placeholder="Ej: Topigs 337">
+
+        <label for="estado">🔎 Estado</label>
+        <select name="estado" id="estado">
+            <option value="">—</option>
+            <option value="Activa" {% if values.estado == 'Activa' %}selected{% endif %}>Activa</option>
+            <option value="Retirada" {% if values.estado == 'Retirada' %}selected{% endif %}>Retirada</option>
+        </select>
+
+        <button type="submit">💾 Guardar Cambios</button>
+    </form>
+</div>
+{% endblock %}

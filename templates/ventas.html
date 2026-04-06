@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% block title %}📊 Finanzas - Ventas{% endblock %}
+{% block content %}
+
+{# ✅ Columnas disponibles (evita checks raros sobre Series) #}
+{% set df_cols = df.columns if df is defined and not df.empty else [] %}
+
+{# ✅ Macro: formatea números sin romper con pd.NA/None #}
+{% macro fmt(v, d=2) -%}
+  {%- if v is number -%}
+    {{ ('%0.' ~ d ~ 'f')|format(v) }}
+  {%- else -%}
+  {%- endif -%}
+{%- endmacro %}
+
+<!-- FILA 1: Form (izq) + KPIs (der) -->
+<div class="row g-3 align-items-start">
+  <!-- Formulario -->
+  <div class="col-12 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title mb-3">📋 Registrar venta de capones</h5>
+        <form method="post" class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Fecha</label>
+            <input type="date" name="fecha" class="form-control" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Cliente</label>
+            <input type="text" name="cliente" class="form-control" required>
+          </div>
+
+          <div class="col-4">
+            <label class="form-label">Cantidad</label>
+            <input type="number" name="cantidad" class="form-control" min="1" required>
+          </div>
+
+          <!-- ✅ Dos pesos -->
+          <div class="col-4">
+            <label class="form-label">Peso criadero (kg)</label>
+            <input type="text" name="peso_criadero" class="form-control" placeholder="ej: 1250,5" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Peso faena (kg)</label>
+            <input type="text" name="peso_faena" class="form-control" placeholder="ej: 1210,3" required>
+          </div>
+
+          <div class="col-4">
+            <label class="form-label">Precio por kg ($)</label>
+            <input type="text" name="precio_kg" class="form-control" placeholder="ej: 1850,00" required>
+          </div>
+
+          <!-- IVA editable -->
+          <div class="col-4">
+            <label class="form-label">IVA (%)</label>
+            <input type="number" step="0.01" name="iva_pct" class="form-control" value="10.5" placeholder="10,5">
+            <div class="form-text">Se guarda por venta.</div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Observaciones</label>
+            <input type="text" name="observaciones" class="form-control" placeholder="forma de pago, lote...">
+          </div>
+
+          <div class="col-12">
+            <button class="btn btn-primary mt-2" type="submit">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="col-12 col-lg-8">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="card-title mb-3">✅ KPIs rápidos</h5>
+        <div class="row text-center g-2">
+          <div class="col-6 col-md-2">
+            <div class="border rounded p-2">
+              <div class="small text-muted">Capones</div>
+              <div class="fs-5">{{ kpi.capones if kpi is defined else 0 }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="border rounded p-2">
+              <div class="small text-muted">Peso prom. (kg)</div>
+              <div class="fs-5">{{ fmt(kpi.peso_promedio if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="border rounded p-2">
+              <div class="small text-muted">Precio prom. ($/kg)</div>
+              <div class="fs-5">{{ fmt(kpi.precio_promedio if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded p-2">
+              <div class="small text-muted">Ingreso neto ($)</div>
+              <div class="fs-5">{{ fmt(kpi.ingreso_total if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded p-2">
+              <div class="small text-muted">Ingreso c/IVA ($)</div>
+              <div class="fs-5">{{ fmt(kpi.ingreso_total_bruto if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-3 mt-2">
+            <div class="border rounded p-2">
+              <div class="small text-muted">$ prom. por capón (neto)</div>
+              <div class="fs-5">{{ fmt(kpi.ingreso_prom_cerdo if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-3 mt-2">
+            <div class="border rounded p-2">
+              <div class="small text-muted">$ prom. por capón (c/IVA)</div>
+              <div class="fs-5">{{ fmt(kpi.ingreso_prom_cerdo_bruto if kpi is defined else 0.0, 2) }}</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FILA 2: Historial A TODO ANCHO -->
+<div class="row g-3 mt-1">
+  <div class="col-12">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h5 class="card-title mb-3">📂 Historial de ventas</h5>
+        {% if df.empty %}
+          <div class="text-muted">Sin registros.</div>
+        {% else %}
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th class="text-end">Capones</th>
+
+                  <th class="text-end">Peso criadero (kg)</th>
+                  <th class="text-end">Peso faena (kg)</th>
+
+                  <th class="text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for _, r in df.iterrows() %}
+
+                  {% if not loop.first %}
+                  <tr>
+                    <td colspan="6" class="p-0">
+                      <div class="my-3" style="height:8px; background:#495057; opacity:0.95; border-radius:4px;"></div>
+                    </td>
+                  </tr>
+                  {% endif %}
+
+                  <!-- Fila principal -->
+                  <tr>
+                    <td>{{ r['fecha']|default('', true) }}</td>
+                    <td>{{ r['cliente']|default('', true) }}</td>
+                    <td class="text-end">{{ r['cantidad']|default('', true) }}</td>
+
+                    <td class="text-end">
+                      {% if 'peso criadero' in df_cols %}
+                        {{ fmt(r['peso criadero'], 2) }}
+                      {% elif 'peso total' in df_cols %}
+                        {{ fmt(r['peso total'], 2) }}
+                      {% endif %}
+                    </td>
+
+                    <td class="text-end">
+                      {% if 'peso faena' in df_cols %}
+                        {{ fmt(r['peso faena'], 2) }}
+                      {% endif %}
+                    </td>
+
+                    <td class="text-center">
+                      <div class="d-flex gap-1 justify-content-center">
+                        <a href="{{ url_for('finanzas.edit_venta', row_id=loop.index0) }}" class="btn btn-warning btn-sm">Editar</a>
+                        <form action="{{ url_for('finanzas.delete_venta', row_id=loop.index0) }}" method="post" onsubmit="return confirm('¿Eliminar esta venta?');">
+                          <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Fila de detalles en tarjetas -->
+                  <tr class="table-light">
+                    <td colspan="6">
+                      <div class="row g-2">
+
+                        <!-- Pesos -->
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Peso criadero (kg)</div>
+                            <div class="fw-semibold">
+                              {% if 'peso criadero' in df_cols %}
+                                {{ fmt(r['peso criadero'], 2) }}
+                              {% elif 'peso total' in df_cols %}
+                                {{ fmt(r['peso total'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Peso faena (kg)</div>
+                            <div class="fw-semibold">
+                              {% if 'peso faena' in df_cols %}
+                                {{ fmt(r['peso faena'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- ✅ Diferencia + Rinde -->
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Diferencia (kg)</div>
+                            <div class="fw-semibold">
+                              {% if 'diferencia (kg)' in df_cols %}
+                                {{ fmt(r['diferencia (kg)'], 2) }}
+                              {% elif ('peso criadero' in df_cols) and ('peso faena' in df_cols) and (r['peso criadero'] is number) and (r['peso faena'] is number) %}
+                                {{ fmt(r['peso criadero'] - r['peso faena'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Rinde</div>
+                            <div class="fw-semibold">
+                              {% if 'rinde (%)' in df_cols %}
+                                {{ fmt(r['rinde (%)'], 1) }}%
+                              {% elif ('peso criadero' in df_cols) and ('peso faena' in df_cols) and (r['peso criadero'] is number) and (r['peso faena'] is number) and r['peso criadero'] > 0 %}
+                                {{ fmt((r['peso faena'] / r['peso criadero']) * 100, 1) }}%
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Tus tarjetas originales -->
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Peso prom. (kg)</div>
+                            <div class="fw-semibold">
+                              {% if 'peso promedio' in df_cols %}
+                                {{ fmt(r['peso promedio'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Precio kg ($)</div>
+                            <div class="fw-semibold">
+                              {% if 'precio kg' in df_cols %}
+                                {{ fmt(r['precio kg'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Total neto ($)</div>
+                            <div class="fw-semibold">
+                              {% if 'precio total' in df_cols %}
+                                {{ fmt(r['precio total'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">$ por capón (neto)</div>
+                            <div class="fw-semibold">
+                              {% if 'cantidad' in df_cols and 'precio total' in df_cols and (r['cantidad'] is number) and (r['precio total'] is number) and r['cantidad'] > 0 %}
+                                {{ fmt(r['precio total'] / r['cantidad'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- IVA -->
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">IVA (%)</div>
+                            <div class="fw-semibold">
+                              {% if 'iva (%)' in df_cols %}
+                                {{ fmt(r['iva (%)'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">IVA ($)</div>
+                            <div class="fw-semibold">
+                              {% if 'iva ($)' in df_cols %}
+                                {{ fmt(r['iva ($)'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">Total c/IVA ($)</div>
+                            <div class="fw-semibold">
+                              {% if 'total con iva' in df_cols %}
+                                {{ fmt(r['total con iva'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                          <div class="p-2 bg-white border rounded h-100">
+                            <div class="small text-muted">$ por capón (c/IVA)</div>
+                            <div class="fw-semibold">
+                              {% if 'cantidad' in df_cols and 'total con iva' in df_cols and (r['cantidad'] is number) and (r['total con iva'] is number) and r['cantidad'] > 0 %}
+                                {{ fmt(r['total con iva'] / r['cantidad'], 2) }}
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Observaciones -->
+                        <div class="col-12">
+                          <div class="p-2 bg-white border rounded">
+                            <div class="small text-muted">Observaciones</div>
+                            <div class="fw-semibold">
+                              {{ r['observaciones']|default('', true) }}
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

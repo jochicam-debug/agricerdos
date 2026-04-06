@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+
+{% block title %}📋 Informe Madres Inseminadas{% endblock %}
+
+{% block content %}
+<style>
+    *{box-sizing:border-box;}
+
+    html,body{
+        margin:0;
+        padding:0;
+        font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+        background:radial-gradient(circle at top,#e0f2fe 0,#f8fafc 40%,#e5e7eb 100%);
+        color:#0f172a;
+    }
+
+    .page-shell{
+        max-width:1600px;
+        margin:18px auto 32px;
+        padding:0 16px 32px;
+    }
+
+    /* ---------- CABECERA ---------- */
+    .header-card{
+        background:linear-gradient(135deg,#0ea5e9,#2563eb);
+        border-radius:22px;
+        padding:18px 22px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        box-shadow:0 20px 40px rgba(15,23,42,.25);
+        color:#eff6ff;
+    }
+    .header-main{
+        display:flex;
+        align-items:center;
+        gap:14px;
+    }
+    .header-icon{
+        width:46px;
+        height:46px;
+        border-radius:18px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:rgba(15,23,42,.25);
+        font-size:26px;
+    }
+    .header-text h2{
+        font-size:22px;
+        font-weight:700;
+        margin:0 0 3px;
+    }
+    .header-text span{
+        font-size:13px;
+        opacity:.9;
+    }
+
+    .header-actions{
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+    }
+    .btn-ghost,
+    .btn-strong{
+        border-radius:999px;
+        padding:8px 14px;
+        border:1px solid transparent;
+        font-size:13px;
+        font-weight:600;
+        cursor:pointer;
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        white-space:nowrap;
+        text-decoration:none;
+    }
+    .btn-ghost{
+        background:rgba(15,23,42,.08);
+        border-color:rgba(148,163,184,.5);
+        color:#e2e8f0;
+    }
+    .btn-ghost:hover{background:rgba(15,23,42,.16);}
+    .btn-strong{
+        background:#f9fafb;
+        color:#0f172a;
+        border-color:rgba(148,163,184,.4);
+    }
+    .btn-strong:hover{background:#e5e7eb;}
+
+    /* ---------- TOOLBAR BUSCADOR ---------- */
+    .toolbar{
+        margin-top:18px;
+        margin-bottom:18px;
+        padding:12px 16px;
+        background:#f9fafb;
+        border-radius:16px;
+        border:1px solid #e5e7eb;
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        gap:10px;
+        box-shadow:0 12px 30px rgba(15,23,42,.08);
+    }
+    .toolbar-input-wrap{
+        position:relative;
+        flex:1 1 220px;
+        max-width:320px;
+    }
+    .toolbar-input-wrap input{
+        width:100%;
+        padding:10px 12px 10px 34px;
+        border-radius:999px;
+        border:1px solid #cbd5e1;
+        font-size:14px;
+        font-weight:500;
+        background:#ffffff;
+    }
+    .toolbar-input-wrap input:focus{
+        outline:none;
+        border-color:#2563eb;
+        box-shadow:0 0 0 1px #2563eb33;
+    }
+    .toolbar-input-wrap .icon{
+        position:absolute;
+        left:10px;
+        top:50%;
+        transform:translateY(-50%);
+        font-size:14px;
+        color:#64748b;
+    }
+    .toolbar-buttons{
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+    }
+    .toolbar-btn{
+        border-radius:999px;
+        border:1px solid transparent;
+        padding:8px 13px;
+        font-size:13px;
+        font-weight:600;
+        cursor:pointer;
+        background:#2563eb;
+        color:#f9fafb;
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        white-space:nowrap;
+    }
+    .toolbar-btn.secondary{
+        background:#e2e8f0;
+        color:#0f172a;
+        border-color:#cbd5e1;
+    }
+    .toolbar-btn.secondary:hover{
+        background:#cbd5e1;
+    }
+    .toolbar-btn:hover{
+        background:#1d4ed8;
+    }
+    .toolbar-count{
+        margin-left:auto;
+        font-size:13px;
+        font-weight:600;
+        color:#0f172a;
+        display:flex;
+        align-items:center;
+        gap:6px;
+    }
+    .badge-soft{
+        padding:3px 9px;
+        border-radius:999px;
+        background:#eff6ff;
+        color:#1d4ed8;
+        font-size:12px;
+        font-weight:600;
+    }
+
+    /* ---------- TABLA PRINCIPAL ---------- */
+    .table-shell{
+        margin-top:6px;
+        background:#ffffff;
+        border-radius:20px;
+        border:1px solid #e5e7eb;
+        box-shadow:0 18px 40px rgba(15,23,42,.1);
+        padding:14px 14px 8px;
+    }
+
+    .tabla-scroll{
+        overflow-x:auto;
+        padding-bottom:4px;
+    }
+
+    .tabla-cuaderno{
+        min-width:1100px;
+        width:100%;
+        border-collapse:separate;
+        border-spacing:0;
+        table-layout:fixed;
+    }
+
+    .tabla-cuaderno thead th{
+        position:sticky;
+        top:0;
+        z-index:3;
+        background:linear-gradient(to bottom,#eff6ff,#e0f2fe);
+        padding:10px 6px;
+        border-bottom:1px solid #cbd5e1;
+        border-right:1px solid #e2e8f0;
+        text-align:center;
+        font-size:13px;
+        font-weight:700;
+        text-transform:uppercase;
+        letter-spacing:.04em;
+        color:#0f172a;
+    }
+
+    .tabla-cuaderno tbody th{
+        background:#f9fafb;
+        font-size:13px;
+        font-weight:700;
+        padding:9px 6px;
+        border-top:1px solid #e5e7eb;
+        border-right:1px solid #e5e7eb;
+    }
+
+    .tabla-cuaderno td{
+        border-top:1px solid #f1f5f9;
+        border-right:1px solid #f1f5f9;
+        padding:8px 4px 10px;
+        text-align:center;
+        vertical-align:top;
+        background:#ffffff;
+    }
+
+    .tabla-cuaderno th:first-child,
+    .tabla-cuaderno td:first-child{
+        border-left:1px solid #e5e7eb;
+    }
+
+    .tabla-cuaderno tr:last-child td,
+    .tabla-cuaderno tr:last-child th{
+        border-bottom:1px solid #e5e7eb;
+    }
+
+    .week-tag{
+        display:inline-flex;
+        flex-direction:column;
+        gap:2px;
+    }
+    .week-tag .wk-label{
+        font-size:12px;
+        text-transform:none;
+        letter-spacing:0;
+        font-weight:700;
+    }
+    .week-tag small{
+        font-size:11px;
+        color:#475569;
+    }
+
+    .madre-item{
+        margin-bottom:4px;
+    }
+    .madre-id{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:54px;
+        padding:6px 8px;
+        border-radius:12px;
+        background:#f9fafb;
+        border:1px solid #e2e8f0;
+        font-size:17px;
+        font-weight:700;
+        color:#0f172a;
+        letter-spacing:.03em;
+    }
+
+    .madre-id:hover{
+        background:#e0f2fe;
+        border-color:#93c5fd;
+    }
+
+    /* resaltado búsqueda */
+    .madre-hit{
+        background:#fef9c3 !important;
+        border-color:#facc15 !important;
+        box-shadow:0 0 0 1px #facc1590;
+    }
+    .madre-hit.current{
+        background:#dbeafe !important;
+        border-color:#2563eb !important;
+        box-shadow:0 0 0 2px #2563eb88;
+    }
+
+    /* ---------- RESUMEN ---------- */
+    .summary-bar{
+        margin-top:14px;
+        display:flex;
+        flex-wrap:wrap;
+        gap:10px;
+    }
+    .summary-card{
+        flex:1 1 260px;
+        padding:10px 14px;
+        border-radius:16px;
+        background:#0f172a;
+        color:#e5e7eb;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+    }
+    .summary-title{
+        font-size:13px;
+        text-transform:uppercase;
+        letter-spacing:.06em;
+        opacity:.8;
+    }
+    .summary-value{
+        font-size:20px;
+        font-weight:700;
+    }
+    .summary-pill{
+        padding:5px 10px;
+        border-radius:999px;
+        font-size:12px;
+        background:#1e293b;
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width:768px){
+        .header-card{
+            flex-direction:column;
+            align-items:flex-start;
+        }
+        .header-actions{
+            width:100%;
+            justify-content:flex-start;
+        }
+        .toolbar-count{
+            width:100%;
+            justify-content:flex-start;
+            margin-left:0;
+            margin-top:6px;
+        }
+        .tabla-cuaderno{
+            min-width:900px;
+        }
+    }
+
+    /* ---------- MODO IMPRESIÓN ---------- */
+    @media print{
+        @page{size:A4 portrait;margin:12mm;}
+        html,body{
+            background:#ffffff;
+        }
+        .header-card,
+        .toolbar,
+        .no-print,
+        .navbar,
+        .footer{
+            display:none !important;
+        }
+        .page-shell{
+            max-width:100%;
+            margin:0;
+            padding:0;
+        }
+        .table-shell{
+            box-shadow:none;
+            border-radius:0;
+            border:none;
+            padding:0;
+        }
+        .tabla-scroll{
+            overflow:visible;
+        }
+        .tabla-cuaderno{
+            min-width:auto;
+        }
+        .tabla-cuaderno thead th{
+            position:static;
+            background:transparent !important;
+            color:#000 !important;
+        }
+        .madre-id{
+            font-size:16px;
+        }
+        .summary-bar{
+            margin-top:10px;
+        }
+        .summary-card{
+            background:transparent !important;
+            color:#000 !important;
+        }
+    }
+</style>
+
+<div class="page-shell">
+
+    <!-- CABECERA -->
+    <div class="header-card no-print">
+        <div class="header-main">
+            <div class="header-icon">📅</div>
+            <div class="header-text">
+                <h2>Informe de Madres con Parto Estimado por Semana</h2>
+                <span>Visualización por semanas estimadas de parto (hasta 16 semanas)</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('dash.dashboard') }}" class="btn-ghost">
+                ← Volver al Dashboard
+            </a>
+            <button type="button" onclick="window.print()" class="btn-strong">
+                🖨️ Imprimir informe
+            </button>
+        </div>
+    </div>
+
+    <!-- TOOLBAR BUSCADOR -->
+    <div class="toolbar no-print">
+        <div class="toolbar-input-wrap">
+            <span class="icon">🔍</span>
+            <input id="qMadre" type="text" placeholder="Buscar madre (ej. 128)">
+        </div>
+
+        <div class="toolbar-buttons">
+            <button id="btnBuscar" class="toolbar-btn">Buscar</button>
+            <button id="btnPrev"   class="toolbar-btn secondary">◀ Anterior</button>
+            <button id="btnNext"   class="toolbar-btn secondary">Siguiente ▶</button>
+            <button id="btnLimpiar" class="toolbar-btn secondary">Limpiar</button>
+        </div>
+
+        <div class="toolbar-count">
+            <span>Coincidencias:</span>
+            <span id="hitCount" class="badge-soft">0 resultados</span>
+        </div>
+    </div>
+
+    <!-- TABLA PRINCIPAL -->
+    <div class="table-shell">
+        <div class="tabla-scroll">
+            <table class="tabla-cuaderno">
+                <thead>
+                    <tr>
+                        {% for semana in semanas[0:8] %}
+                            <th>
+                                <div class="week-tag">
+                                    <span class="wk-label">Semana {{ semana }}</span>
+                                    <small>{{ rangos[semana] }}</small>
+                                    <small>{{ informe[semana]|length }} madres</small>
+                                </div>
+                            </th>
+                        {% endfor %}
+                        {% for i in range(8 - semanas[0:8]|length) %}
+                            <th></th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        {% for semana in semanas[0:8] %}
+                            <td>
+                                {% for madre in informe[semana] %}
+                                    <div class="madre-item">
+                                        <span class="madre-id madre-numero" data-madre="{{ madre['madre'] }}">
+                                            {{ madre['madre'] }}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                        {% for i in range(8 - semanas[0:8]|length) %}
+                            <td></td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- Bloque semanas 9-16 -->
+                    <tr>
+                        {% for semana in semanas[8:16] %}
+                            <th>
+                                <div class="week-tag">
+                                    <span class="wk-label">Semana {{ semana }}</span>
+                                    <small>{{ rangos[semana] }}</small>
+                                    <small>{{ informe[semana]|length }} madres</small>
+                                </div>
+                            </th>
+                        {% endfor %}
+                        {% for i in range(8 - semanas[8:16]|length) %}
+                            <th></th>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        {% for semana in semanas[8:16] %}
+                            <td>
+                                {% for madre in informe[semana] %}
+                                    <div class="madre-item">
+                                        <span class="madre-id madre-numero" data-madre="{{ madre['madre'] }}">
+                                            {{ madre['madre'] }}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                        {% for i in range(8 - semanas[8:16]|length) %}
+                            <td></td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="summary-bar">
+        <div class="summary-card">
+            <div>
+                <div class="summary-title">Total de madres en el informe</div>
+                <div class="summary-value">{{ total_madres }}</div>
+            </div>
+            <div class="summary-pill">
+                Cobertura de 16 semanas
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <div class="summary-title">Promedio de madres por semana</div>
+                <div class="summary-value">{{ promedio_semana }}</div>
+            </div>
+            <div class="summary-pill">
+                Referencia global del período
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LÓGICA DE BÚSQUEDA -->
+<script>
+(function(){
+    const $q        = document.getElementById('qMadre');
+    const $btnBuscar= document.getElementById('btnBuscar');
+    const $btnPrev  = document.getElementById('btnPrev');
+    const $btnNext  = document.getElementById('btnNext');
+    const $btnClear = document.getElementById('btnLimpiar');
+    const $count    = document.getElementById('hitCount');
+
+    let hits = [];
+    let idx  = -1;
+
+    function clearHits(){
+        document.querySelectorAll('.madre-id').forEach(el=>{
+            el.classList.remove('madre-hit','current');
+        });
+        hits = [];
+        idx  = -1;
+        $count.textContent = '0 resultados';
+    }
+
+    function scrollToEl(el){
+        if(!el) return;
+        const rect = el.getBoundingClientRect();
+        const y = window.scrollY + rect.top - (window.innerHeight*0.25);
+        window.scrollTo({top:y,behavior:'smooth'});
+    }
+
+    function buscar(){
+        clearHits();
+        const q = ($q.value || '').trim();
+        if(!q) return;
+
+        const nodes = document.querySelectorAll('[data-madre]');
+        nodes.forEach(n=>{
+            const val = (n.getAttribute('data-madre') || '').trim();
+            if(val === q){            // cambiar a includes(q) si desea búsqueda parcial
+                n.classList.add('madre-hit');
+                hits.push(n);
+            }
+        });
+
+        $count.textContent = `${hits.length} resultado${hits.length===1?'':'s'}`;
+
+        if(hits.length){
+            idx = 0;
+            hits.forEach(el=>el.classList.remove('current'));
+            hits[idx].classList.add('current');
+            scrollToEl(hits[idx]);
+        }
+    }
+
+    function goto(delta){
+        if(!hits.length) return;
+        hits[idx].classList.remove('current');
+        idx = (idx + delta + hits.length) % hits.length;
+        hits[idx].classList.add('current');
+        scrollToEl(hits[idx]);
+    }
+
+    if($btnBuscar) $btnBuscar.addEventListener('click', buscar);
+    if($btnPrev)   $btnPrev.addEventListener('click', ()=>goto(-1));
+    if($btnNext)   $btnNext.addEventListener('click', ()=>goto(1));
+    if($btnClear)  $btnClear.addEventListener('click', ()=>{
+        $q.value = '';
+        clearHits();
+    });
+
+    if($q){
+        $q.addEventListener('keydown',(e)=>{
+            if(e.key==='Enter') buscar();
+        });
+    }
+})();
+</script>
+{% endblock %}

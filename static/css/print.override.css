@@ -1,0 +1,40 @@
+/* ===== PDF que replica el HTML con cards Bootstrap ===== */
+@page { size: A4 portrait; margin: 14mm; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+html, body { font-size: 13px; line-height: 1.35; }
+
+/* Contenedor: evita recortes horizontales */
+.container { max-width: 100% !important; }
+
+/* Cards: conservar look del HTML (bordes, radios, sombra) */
+.card {
+  page-break-inside: avoid;
+  border-radius: .75rem !important;
+  border: 1px solid #e5e7eb !important;              /* gris claro */
+  box-shadow: 0 6px 18px rgba(0,0,0,.08) !important; /* sombra visible en PDF */
+  background: #fff !important;
+}
+
+/* Bordes de estado como Bootstrap */
+.border-success { border-color: #198754 !important; }
+.border-danger  { border-color: #dc3545 !important; }
+.border-warning { border-color: #ffc107 !important; }
+.border-info    { border-color: #0dcaf0 !important; }
+
+/* Títulos y métricas */
+.card-title { font-size: 1.05rem; font-weight: 600; letter-spacing: .2px; }
+h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: .2px; }
+h3 { font-size: 1.65rem; font-weight: 800; }
+
+/* Tablas: conservar estilos oscuros y bordes */
+.table { font-size: .92rem; border-color: #e5e7eb !important; }
+.table th, .table td { vertical-align: middle; }
+.table-dark th { background-color: #212529 !important; color: #fff !important; }
+
+/* Utilidades de corte */
+.avoid-break { page-break-inside: avoid; }
+.page-break  { page-break-after: always; }
+
+/* Botones/controles: ocultar en PDF si molestan */
+.btn, .accordion-button::after { filter: none; } /* para que rendericen bien */

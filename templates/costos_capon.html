@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% block title %}Costo Capón - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  .costos-shell {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .seccion-titulo {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent-amber, #f59e0b);
+    margin-bottom: 12px;
+    letter-spacing: .3px;
+  }
+  .tabla-alimentacion {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(30, 41, 59, .6);
+    border: 1px solid rgba(148, 163, 184, .3);
+  }
+  .tabla-alimentacion th,
+  .tabla-alimentacion td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(148, 163, 184, .2);
+  }
+  .tabla-alimentacion th {
+    background: rgba(15, 23, 42, .9);
+    color: #94a3b8;
+    font-weight: 600;
+    font-size: .9rem;
+  }
+  .tabla-alimentacion tr:last-child td {
+    border-bottom: none;
+  }
+  .tabla-alimentacion tbody tr:hover {
+    background: rgba(148, 163, 184, .08);
+  }
+  .tabla-alimentacion .fila-total {
+    background: rgba(15, 23, 42, .95);
+    font-weight: 700;
+    border-top: 2px solid rgba(245, 158, 11, .5);
+  }
+  .tabla-alimentacion .fila-subtotal-alimentos {
+    background: rgba(30, 41, 59, .85);
+    font-weight: 600;
+    border-top: 1px solid rgba(148, 163, 184, .3);
+  }
+  .tabla-alimentacion .fila-total td {
+    padding: 14px 16px;
+  }
+  .tipo-badge {
+    font-size: .75rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .tipo-formulado { background: rgba(34, 197, 94, .25); color: #86efac; }
+  .tipo-nucleo_puro { background: rgba(245, 158, 11, .25); color: #fcd34d; }
+  .input-consumo, .input-precio {
+    width: 100%;
+    max-width: 120px;
+    padding: 6px 10px;
+    border: 1px solid rgba(148, 163, 184, .4);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, .8);
+    color: #f1f5f9;
+    text-align: right;
+  }
+  .input-precio { max-width: 110px; }
+  .input-precio[readonly] {
+    opacity: .9;
+    cursor: help;
+    border-style: dashed;
+  }
+  .celda-precio-dieta {
+    vertical-align: top;
+    min-width: 220px;
+  }
+  .celda-precio-dieta .precio-base:not(input) {
+    display: inline-block;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-right: 4px;
+  }
+  .celda-precio-dieta .iva-opts {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .celda-precio-dieta .iva-opts label {
+    font-size: 0.8em;
+    white-space: nowrap;
+    margin: 0;
+    cursor: pointer;
+    color: #94a3b8;
+  }
+  .celda-precio-dieta .iva-opts input { margin-right: 4px; vertical-align: middle; }
+  .celda-precio-dieta .fila-precio-y-efectivo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 2px;
+    margin-bottom: 2px;
+  }
+  .celda-precio-dieta .precio-efectivo {
+    display: inline;
+    margin-left: 8px;
+    font-size: 0.9em;
+    color: #aaa;
+  }
+  .celda-precio-dieta .precio-efectivo .val-efectivo {
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  .input-consumo:focus, .input-precio:focus {
+    outline: none;
+    border-color: var(--accent-amber, #f59e0b);
+  }
+  /* Columna Acciones fija a la derecha al hacer scroll horizontal */
+  #costos-fijos .table-responsive { position: relative; }
+  #costos-fijos .tabla-alimentacion th.th-acciones,
+  #costos-fijos .tabla-alimentacion td.td-acciones {
+    position: sticky;
+    right: 0;
+    background: rgba(30, 41, 59, .95);
+    box-shadow: -4px 0 8px rgba(0,0,0,.2);
+  }
+  #costos-fijos .tabla-alimentacion th.th-acciones { z-index: 2; }
+  #costos-fijos .tabla-alimentacion td.td-acciones { z-index: 1; }
+  /* Tabs Costo Capón */
+  #costosCaponTabs .nav-link {
+    color: #94a3b8;
+    border-color: rgba(148,163,184,.3);
+    background: rgba(30,41,59,.5);
+  }
+  #costosCaponTabs .nav-link:hover {
+    color: var(--accent-amber, #f59e0b);
+    border-color: rgba(148,163,184,.4);
+  }
+  #costosCaponTabs .nav-link.active {
+    color: var(--accent-amber, #f59e0b);
+    background: rgba(30,41,59,.8);
+    border-color: rgba(148,163,184,.4);
+    border-bottom-color: transparent;
+  }
+  /* Modo PDF: mostrar ambas pestañas y ocultar navegación de tabs */
+  .costos-capon-page.pdf-costos-capon #costosCaponTabs { display: none !important; }
+  .costos-capon-page.pdf-costos-capon .tab-pane { display: block !important; }
+  .costos-capon-page.pdf-costos-capon .tab-pane + .tab-pane { margin-top: 2rem; border-top: 1px solid rgba(148,163,184,.3); padding-top: 1.5rem; }
+</style>
+
+<div class="container mt-4 costos-shell costos-capon-page {% if request.args.get('pdf') == '1' %}pdf-costos-capon{% endif %}">
+  <h2 class="mb-4">📋 Costo Capón</h2>
+  <p class="text-muted mb-3">Listado de costos asociados al capón. Los precios se obtienen de Formulación de alimentos.</p>
+
+  {# COSTOS EN GRANDE - Gastos Alimentación | Imputación Gastos fijos | Costo Total #}
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="p-4 rounded text-center h-100" style="background:linear-gradient(135deg, rgba(245,158,11,.25), rgba(245,158,11,.1)); border:3px solid var(--accent-amber, #f59e0b);">
+        <div class="mb-2 fw-bold" style="color:var(--accent-amber, #f59e0b); font-size:1rem;">Gastos Alimentación</div>
+        <div class="display-4 fw-bold" style="color:var(--accent-amber, #f59e0b);">$ <span id="costo-alimentacion-valor">{{ '{:,.2f}'.format(alimentacion_total | default(alimentacion_total_inicial | default(0))) }}</span></div>
+        {% if peso_prom_venta is not none and ajuste_peso_valor | default(0) != 0 %}
+        <div class="small mt-2" style="color:rgba(245,158,11,.9);">Ajuste por peso prom. venta: {{ peso_prom_venta }} kg vs 110 kg ref ({{ ajuste_peso_kg | default(0) }} kg term.)</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-4 rounded text-center h-100" style="background:linear-gradient(135deg, rgba(59,130,246,.25), rgba(59,130,246,.1)); border:3px solid #3b82f6;">
+        <div class="mb-2 fw-bold" style="color:#3b82f6; font-size:1rem;">Imputación Gastos fijos</div>
+        <div class="display-4 fw-bold" style="color:#3b82f6;">$ <span id="costo-fijo-valor">{{ '{:,.2f}'.format(costo_fijo_ultimo | default(0)) }}</span></div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-4 rounded text-center h-100" style="background:linear-gradient(135deg, rgba(34,197,94,.25), rgba(34,197,94,.1)); border:3px solid #22c55e;">
+        <div class="mb-2 fw-bold" style="color:#22c55e; font-size:1rem;">Costo Total</div>
+        <div class="display-4 fw-bold" style="color:#22c55e;">$ <span id="costo-total-capon-valor">{{ '{:,.2f}'.format((alimentacion_total | default(alimentacion_total_inicial | default(0))) + (costo_fijo_ultimo | default(0))) }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  {# Tabs: Principal | Incidencia de costos #}
+  <ul class="nav nav-tabs mb-3" id="costosCaponTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="tab-principal" data-bs-toggle="tab" data-bs-target="#panel-principal" type="button" role="tab">Datos principales</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="tab-incidencia" data-bs-toggle="tab" data-bs-target="#panel-incidencia" type="button" role="tab">Incidencia de costos</button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="costosCaponTabContent">
+    <div class="tab-pane fade show active" id="panel-principal" role="tabpanel">
+  <form method="post" action="{{ url_for('nutricion.costos_capon') }}">
+  <div class="mb-4">
+    <h5 class="seccion-titulo">🥣 Alimentación</h5>
+    <p class="small text-muted mb-2">Ingresá en la columna &quot;Cantidad consumida&quot; cuántos kilogramos consumen de cada alimento. Los totales usan precio base × (1 + IVA) × kg cuando marcás IVA 10,5% o 21%. En <strong>formulados</strong>, el precio base $/kg viene de <a href="{{ url_for('alimentacion.formulas') }}">Formulación de alimentos</a>.</p>
+    <table class="tabla-alimentacion" id="tabla-alimentacion">
+      <thead>
+        <tr>
+          <th>Alimento</th>
+          <th>Tipo</th>
+          <th style="text-align: left;">Precio base ($/kg) e IVA</th>
+          <th style="text-align: left;">Cantidad consumida (kg)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in alimentacion %}
+        <tr>
+          <td>{{ item.nombre }}</td>
+          <td>
+            <span class="tipo-badge {% if item.tipo == 'formulado' %}tipo-formulado{% else %}tipo-nucleo_puro{% endif %}">
+              {% if item.tipo == 'formulado' %}Formulado{% else %}Núcleo puro{% endif %}
+            </span>
+          </td>
+          <td class="celda-precio-dieta">
+            <div class="fila-precio-y-efectivo">
+            {% if item.tipo == 'formulado' %}
+            <span class="precio-base" data-idx="{{ loop.index0 }}" data-precio="{{ item.precio|default(0) }}"
+                  title="Valor tomado de Formulación de Alimentos. Actualizá costos en /formulas.">$ {{ '%.2f'|format(item.precio|default(0)|float) }}</span>
+            {% else %}
+            <span class="d-inline-block">$</span>
+            <input type="number" step="0.01" min="0" name="precio_{{ loop.index0 }}"
+                   value="{{ '%.2f'|format(item.precio) if item.precio is defined and item.precio else '' }}"
+                   class="input-precio precio-base" data-idx="{{ loop.index0 }}" data-precio="{{ item.precio|default(0) }}"
+                   placeholder="0" title="Precio base $/kg (sin IVA)">
+            {% endif %}
+            <span class="precio-efectivo" id="precio_efectivo_{{ loop.index0 }}">
+              = $ <span class="val-efectivo">{{ '{:,.2f}'.format(item.precio|default(0)|float) }}</span>
+            </span>
+            </div>
+            <div class="iva-opts">
+              <label>
+                <input type="checkbox" class="iva-check" name="iva_{{ loop.index0 }}" value="10.5"
+                       data-idx="{{ loop.index0 }}"
+                       {% if item.iva_pct == 10.5 %}checked{% endif %}>
+                +IVA 10,5%
+              </label>
+              <label>
+                <input type="checkbox" class="iva-check" name="iva_{{ loop.index0 }}" value="21"
+                       data-idx="{{ loop.index0 }}"
+                       {% if item.iva_pct == 21.0 %}checked{% endif %}>
+                +IVA 21%
+              </label>
+            </div>
+          </td>
+          <td>
+            <input type="number" step="0.01" min="0" name="consumo_{{ loop.index0 }}"
+                   value="{{ '%.2f'|format(item.consumo) if item.consumo else '' }}"
+                   class="input-consumo" placeholder="0" title="Cantidad consumida de este alimento (kg)">
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-muted">No hay datos de alimentación. Configura la tabla de Formulación de alimentos y la tabla de Precios.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if alimentacion %}
+      <tfoot>
+        <tr class="fila-total">
+          <td colspan="2"><strong>Σ Total</strong></td>
+          <td colspan="2" style="text-align: right;">
+            <span id="total-kgs">0</span> kg &nbsp;|&nbsp; $ <span id="total-precio">0.00</span>
+          </td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+    {% if alimentacion %}
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary">Guardar consumos y precios</button>
+    </div>
+    {% endif %}
+  </div>
+  </form>
+
+  {# ========== COSTOS FIJOS MENSUALES ========== #}
+  <div id="costos-fijos" class="mb-5 mt-5" data-costo-fijo="{{ costo_fijo_ultimo | default(0) }}" data-ajuste-peso="{{ ajuste_peso_valor | default(0) }}">
+    <h5 class="seccion-titulo">📊 Imputación de costos fijos por capón</h5>
+    <p class="small text-muted mb-3">
+      Cálculo: costo por capón = gasto / población total.
+      <strong>Población total (del apartado Población): {{ poblacion_total }} animales.</strong>
+      Cada columna es el gasto mensual; la imputación se calcula dividiendo por la población.
+    </p>
+
+
+    {% if resumen_fijos %}
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0" style="background:rgba(30,41,59,.6); border:1px solid rgba(148,163,184,.3);">
+          <div class="card-body py-3">
+            <div class="small text-muted">Último costo fijo/capón</div>
+            <div class="h5 mb-0" style="color:var(--accent-amber);">$ {{ '{:,.2f}'.format(resumen_fijos.ultimo_costo) }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0" style="background:rgba(30,41,59,.6); border:1px solid rgba(148,163,184,.3);">
+          <div class="card-body py-3">
+            <div class="small text-muted">Promedio ({{ resumen_fijos.cantidad_meses }} meses)</div>
+            <div class="h5 mb-0" style="color:#86efac;">$ {{ '{:,.2f}'.format(resumen_fijos.promedio) }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0" style="background:rgba(30,41,59,.6); border:1px solid rgba(148,163,184,.3);">
+          <div class="card-body py-3">
+            <div class="small text-muted">Categoría de mayor peso</div>
+            <div class="h6 mb-0 text-capitalize">{{ resumen_fijos.categoria_mayor }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a href="{{ url_for('nutricion.costos_capon_fijos_nuevo') }}" class="btn btn-primary btn-lg px-4 py-3">➕ Imputación nuevo mes</a>
+      <form method="get" action="{{ url_for('nutricion.costos_capon') }}" class="d-flex gap-2 flex-wrap align-items-center" id="filtro-fijos">
+        <input type="number" name="ano" class="form-control form-control-sm" style="width:90px" placeholder="Año" value="{{ request.args.get('ano','') }}">
+        <input type="month" name="mes_inicio" class="form-control form-control-sm" style="width:130px" placeholder="Desde" value="{{ request.args.get('mes_inicio','') }}">
+        <input type="month" name="mes_fin" class="form-control form-control-sm" style="width:130px" placeholder="Hasta" value="{{ request.args.get('mes_fin','') }}">
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filtrar</button>
+        <a href="{{ url_for('nutricion.costos_capon') }}#costos-fijos" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+      </form>
+    </div>
+
+    <div class="table-responsive">
+      <table class="tabla-alimentacion" style="min-width:1100px">
+        <thead>
+          <tr>
+            <th>Período</th>
+            <th>Gasto Sueldos</th>
+            <th>Gasto Energía</th>
+            <th>Gasto Sanidad</th>
+            <th>Gasto Mant.</th>
+            <th>Gasto Combust.</th>
+            <th>Gasto Rep. madres</th>
+            <th>Gasto Rep. padrillo</th>
+            <th>Gasto Otros</th>
+            <th>Imput. sueldos/capón</th>
+            <th>Imput. energía/capón</th>
+            <th>Imput. sanidad/capón</th>
+            <th>Imput. mant./capón</th>
+            <th>Imput. comb./capón</th>
+            <th>Imput. rep.madres/capón</th>
+            <th>Imput. rep.padrillo/capón</th>
+            <th>Imput. otros/capón</th>
+            <th><strong>Total fijo/capón</strong></th>
+            <th class="th-acciones text-nowrap">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in (costos_fijos or []) %}
+          <tr>
+            <td>{{ r.periodo }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.sueldos | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.energia | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.sanidad | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.mantenimiento | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.combustible | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.reposicion_madres | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.reposicion_padrillo | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.otros_gastos | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_sueldos_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_energia_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_sanidad_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_mantenimiento_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_combustible_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_reposicion_madres_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_reposicion_padrillo_por_capon | default(0, true)) }}</td>
+            <td>$ {{ '{:,.2f}'.format(r.costo_otros_gastos_por_capon | default(0, true)) }}</td>
+            <td><strong>$ {{ '{:,.2f}'.format(r.costo_total_fijo_por_capon | default(0, true)) }}</strong></td>
+            <td class="td-acciones">
+              <div class="d-flex gap-2 justify-content-end flex-nowrap">
+                <a href="{{ url_for('nutricion.costos_capon_fijos_editar', id=r.id) }}" class="btn btn-sm btn-outline-primary">✏️ Editar</a>
+                <form method="post" action="{{ url_for('nutricion.costos_capon_fijos_eliminar', id=r.id) }}" class="d-inline m-0" onsubmit="return confirm('¿Eliminar este registro?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">🗑️ Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="20" class="text-muted text-center py-4">No hay registros. Hacé clic en &quot;Imputación nuevo mes&quot; para cargar costos fijos.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+    </div>{# fin panel-principal #}
+
+    {# ========== TAB INCIDENCIA DE COSTOS ========== #}
+    <div class="tab-pane fade" id="panel-incidencia" role="tabpanel">
+      {% if desglose_alimentos or desglose_fijos %}
+      <div class="mb-4">
+        <h5 class="seccion-titulo">📈 Incidencia de cada gasto en el costo total</h5>
+        <p class="small text-muted mb-2">Alimentos y gastos fijos discriminados con su porcentaje sobre el costo total del capón.</p>
+        <div class="row g-4">
+          {# Tabla izquierda: Alimentos #}
+          <div class="col-lg-6">
+            <h6 class="text-uppercase small fw-600 mb-2" style="color:var(--accent-amber);">🥣 Alimentos</h6>
+            <table class="tabla-alimentacion">
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th style="text-align: right;">Monto ($)</th>
+                  <th style="text-align: right;">% Incidencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in (desglose_alimentos or []) %}
+                <tr>
+                  <td>{{ item.concepto }}</td>
+                  <td style="text-align: right;">$ {{ '{:,.2f}'.format(item.valor) }}</td>
+                  <td style="text-align: right;"><strong>{{ item.porcentaje }}%</strong></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              {% if (desglose_alimentos or []) | length > 0 %}
+              <tfoot>
+                <tr class="fila-subtotal-alimentos">
+                  <td><strong>Σ Total alimentos</strong></td>
+                  <td style="text-align: right;"><strong>$ {{ '{:,.2f}'.format(suma_valor_alimentos | default(0)) }}</strong></td>
+                  <td style="text-align: right;"><strong>{{ suma_porcentaje_alimentos | default(0) }}%</strong></td>
+                </tr>
+              </tfoot>
+              {% endif %}
+            </table>
+          </div>
+          {# Tabla derecha: Gastos fijos (arriba sumatoria de alimentos) #}
+          <div class="col-lg-6">
+            <h6 class="text-uppercase small fw-600 mb-2" style="color:#3b82f6;">📊 Gastos fijos</h6>
+            <table class="tabla-alimentacion">
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th style="text-align: right;">Monto ($)</th>
+                  <th style="text-align: right;">% Incidencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if (desglose_alimentos or []) | length > 0 %}
+                <tr class="fila-subtotal-alimentos">
+                  <td><strong>Σ Total alimentos</strong></td>
+                  <td style="text-align: right;"><strong>$ {{ '{:,.2f}'.format(suma_valor_alimentos | default(0)) }}</strong></td>
+                  <td style="text-align: right;"><strong>{{ suma_porcentaje_alimentos | default(0) }}%</strong></td>
+                </tr>
+                {% endif %}
+                {% for item in desglose_fijos %}
+                <tr>
+                  <td>{{ item.concepto }}</td>
+                  <td style="text-align: right;">$ {{ '{:,.2f}'.format(item.valor) }}</td>
+                  <td style="text-align: right;"><strong>{{ item.porcentaje }}%</strong></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr class="fila-total">
+                  <td><strong>Total</strong></td>
+                  <td style="text-align: right;"><strong>$ <span id="desglose-total-valor">{{ '{:,.2f}'.format((alimentacion_total | default(alimentacion_total_inicial | default(0))) + (costo_fijo_ultimo | default(0))) }}</span></strong></td>
+                  <td style="text-align: right;"><strong>100%</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted">No hay datos para mostrar. Guardá los consumos de alimentación y cargá costos fijos para ver el desglose.</p>
+      {% endif %}
+    </div>{# fin panel-incidencia #}
+  </div>{# fin tab-content #}
+</div>
+
+<script>
+(function() {
+  const tabla = document.getElementById('tabla-alimentacion');
+  if (!tabla) return;
+  const filas = tabla.querySelectorAll('tbody tr');
+  const totalKgsEl = document.getElementById('total-kgs');
+  const totalPrecioEl = document.getElementById('total-precio');
+
+  function getPrecioBaseEl(tr) {
+    return tr.querySelector('.precio-base[data-idx]');
+  }
+  function getPrecioBaseNum(tr) {
+    const el = getPrecioBaseEl(tr);
+    if (!el) return 0;
+    if (el.tagName === 'INPUT') return parseFloat(el.value) || 0;
+    return parseFloat(el.dataset.precio) || 0;
+  }
+  function syncPrecioDataset(tr) {
+    const el = getPrecioBaseEl(tr);
+    if (el && el.tagName === 'INPUT') el.dataset.precio = String(getPrecioBaseNum(tr));
+  }
+  function factorIvaTr(tr) {
+    const cb = tr.querySelector('.iva-check:checked');
+    if (!cb) return 1;
+    const v = parseFloat(cb.value);
+    return v > 0 ? 1 + v / 100 : 1;
+  }
+
+  function actualizarPrecioEfectivo(idx) {
+    const firstIva = tabla.querySelector('.iva-check[data-idx="' + idx + '"]');
+    const tr = firstIva ? firstIva.closest('tr') : null;
+    if (!tr) return;
+    const el = tr.querySelector('.precio-base[data-idx="' + idx + '"]');
+    let precioBase = 0;
+    if (el) {
+      if (el.tagName === 'INPUT') precioBase = parseFloat(el.value) || 0;
+      else precioBase = parseFloat(el.dataset.precio) || 0;
+    }
+    const checkedCb = tabla.querySelector('.iva-check[data-idx="' + idx + '"]:checked');
+    const ivaVal = checkedCb ? (parseFloat(checkedCb.value) || 0) : 0;
+    const precioFinal = precioBase * (1 + ivaVal / 100);
+    const spanVal = document.querySelector('#precio_efectivo_' + idx + ' .val-efectivo');
+    if (spanVal) {
+      spanVal.textContent = precioFinal.toLocaleString('es-AR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+  }
+
+  function actualizarTotales() {
+    let totalKgs = 0;
+    let totalPrecio = 0;
+    filas.forEach(function(tr) {
+      const inputConsumo = tr.querySelector('.input-consumo');
+      if (!inputConsumo) return;
+      const precioUnit = getPrecioBaseNum(tr) * factorIvaTr(tr);
+      const consumo = parseFloat(inputConsumo.value) || 0;
+      totalKgs += consumo;
+      totalPrecio += consumo * precioUnit;
+    });
+    if (totalKgsEl) totalKgsEl.textContent = totalKgs.toFixed(2);
+    if (totalPrecioEl) totalPrecioEl.textContent = totalPrecio.toFixed(2);
+    var alimentacionEl = document.getElementById('costo-alimentacion-valor');
+    var costosFijosEl = document.getElementById('costos-fijos');
+    var ajustePeso = parseFloat(costosFijosEl && costosFijosEl.getAttribute('data-ajuste-peso')) || 0;
+    var alimentacionTotal = totalPrecio + ajustePeso;
+    if (alimentacionEl) alimentacionEl.textContent = alimentacionTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var costoFijo = parseFloat(costosFijosEl && costosFijosEl.getAttribute('data-costo-fijo')) || 0;
+    var totalCapon = alimentacionTotal + costoFijo;
+    var totalEl = document.getElementById('costo-total-capon-valor');
+    if (totalEl) totalEl.textContent = totalCapon.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var desgloseTotalEl = document.getElementById('desglose-total-valor');
+    if (desgloseTotalEl) desgloseTotalEl.textContent = totalCapon.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  document.querySelectorAll('.iva-check').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      const idx = cb.dataset.idx;
+      const checks = document.querySelectorAll('.iva-check[data-idx="' + idx + '"]');
+      if (cb.checked) {
+        checks.forEach(function(other) {
+          if (other !== cb) {
+            other.checked = false;
+            other.removeAttribute('name');
+          }
+        });
+        cb.name = 'iva_' + idx;
+      } else {
+        checks.forEach(function(c) {
+          c.name = 'iva_' + idx;
+        });
+      }
+      actualizarPrecioEfectivo(idx);
+      actualizarTotales();
+    });
+  });
+
+  filas.forEach(function(tr) {
+    tr.querySelectorAll('.input-consumo').forEach(function(inp) {
+      inp.addEventListener('input', actualizarTotales);
+      inp.addEventListener('change', actualizarTotales);
+    });
+    tr.querySelectorAll('.input-precio.precio-base').forEach(function(inp) {
+      inp.addEventListener('input', function() {
+        syncPrecioDataset(tr);
+        var icb = tr.querySelector('.iva-check[data-idx]');
+        if (icb) actualizarPrecioEfectivo(icb.dataset.idx);
+        actualizarTotales();
+      });
+      inp.addEventListener('change', function() {
+        syncPrecioDataset(tr);
+        var icb = tr.querySelector('.iva-check[data-idx]');
+        if (icb) actualizarPrecioEfectivo(icb.dataset.idx);
+        actualizarTotales();
+      });
+    });
+  });
+
+  filas.forEach(function(tr) {
+    var cb = tr.querySelector('.iva-check[data-idx]');
+    if (cb) actualizarPrecioEfectivo(cb.dataset.idx);
+  });
+  actualizarTotales();
+})();
+</script>
+{% endblock %}

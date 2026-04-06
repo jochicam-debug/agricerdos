@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Inseminación{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background-color: #f4f8fa;
+        font-family: 'Segoe UI', sans-serif;
+        padding: 30px;
+    }
+    .container {
+        max-width: 600px;
+        background-color: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #1f2f3f;
+    }
+    .form-label {
+        font-weight: bold;
+        color: #2c3e50;
+    }
+    .btn-guardar {
+        width: 100%;
+    }
+</style>
+
+<div class="container">
+    <h2>Editar Evento de Inseminación</h2>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          {{ messages[0] }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" onsubmit="return validarFormulario()">
+        <div class="mb-3">
+            <label class="form-label">Fecha de Inseminación</label>
+            <input type="date" name="fecha" class="form-control"
+                   value="{{ evento['Fecha'] }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Madre</label>
+            <input type="text" name="madre" class="form-control" value="{{ evento['Madre'] }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Fecha de Parto</label>
+            <input type="date" name="fecha_parto" class="form-control"
+                   value="{{ evento['Fecha Parto'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Padrillo</label>
+            <input type="text" name="padrillo" class="form-control" value="{{ evento['Padrillo'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">¿Llegó a parto?</label>
+            <select name="llego_parto" class="form-select">
+                {% set opciones = ['Sí', 'No', 'Repitió', 'Aborto', 'Murió'] %}
+                {% for opcion in opciones %}
+                    <option value="{{ opcion }}" {% if evento['Llego a parto']|lower == opcion|lower %}selected{% endif %}>
+                        {{ opcion }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">¿Repitió?</label>
+            <select name="Repitió" class="form-select">
+                <option value="">--</option>
+                <option value="Sí" {% if evento['Repitió']|lower == 'sí' %}selected{% endif %}>Sí</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">¿Aborto?</label>
+            <select name="Aborto" class="form-select">
+                <option value="">--</option>
+                <option value="Sí" {% if evento['Aborto']|lower == 'sí' %}selected{% endif %}>Sí</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Observaciones</label>
+            <textarea name="observaciones" class="form-control">{{ evento['Observaciones'] }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-guardar">💾 Guardar Cambios</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.querySelector("form");
+    if (form) {
+        setTimeout(() => {
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 150);
+    }
+});
+
+function validarFormulario() {
+    const fecha = document.querySelector('input[name="fecha"]');
+    if (!fecha.value) {
+        alert("⚠️ Por favor, completá la Fecha de Inseminación.");
+        fecha.focus();
+        return false;
+    }
+    return true;
+}
+</script>
+{% endblock %}

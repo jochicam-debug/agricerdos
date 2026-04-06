@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}✏️ Editar Evento de Recría{% endblock %}
+
+{% block content %}
+<style>
+    .form-recria {
+        max-width: 450px;
+        margin: 30px auto;
+        background-color: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .form-recria h2 {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #2c3e50;
+    }
+    .form-recria label {
+        font-weight: 600;
+        margin-top: 15px;
+        display: block;
+        color: #333;
+    }
+    .form-recria input {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+    }
+    .form-recria button {
+        margin-top: 25px;
+        width: 100%;
+        padding: 10px;
+        background-color: #007bff;
+        color: white;
+        font-weight: bold;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .form-recria button:hover {
+        background-color: #0056b3;
+    }
+    .volver {
+        text-align: center;
+        margin-top: 20px;
+    }
+    .volver a {
+        color: #007bff;
+        text-decoration: none;
+        font-weight: bold;
+    }
+    .volver a:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="form-recria">
+    <h2>✏️ Editar Evento de Recría</h2>
+
+    <form method="POST">
+        <!-- 📅 FECHA (formato correcto asegurado) -->
+        <label for="fecha">📅 Fecha:</label>
+        <input type="date" name="fecha" id="fecha"
+               value="{{ (evento['fecha'][:10]) if evento['fecha'] else '' }}" required>
+
+        <!-- 📍 SECTOR -->
+        <label for="sector">📍 Sector:</label>
+        <input type="text" name="sector" id="sector"
+               value="{{ evento['sector'] }}" required>
+
+        <!-- 🐖 CANTIDAD -->
+        <label for="cantidad">🐖 Cantidad de animales:</label>
+        <input type="number" name="cantidad" id="cantidad"
+               value="{{ evento['cantidad'] }}" min="1" required>
+
+        <!-- ⚖️ PESO TOTAL -->
+        <label for="peso_total">⚖️ Peso total (kg):</label>
+        <input type="number" step="0.01" min="0.01"
+               name="peso_total" id="peso_total"
+               value="{{ evento['peso_total'] }}" required>
+
+        <!-- 💾 BOTÓN GUARDAR -->
+        <button type="submit">💾 Guardar Cambios</button>
+    </form>
+
+    <div class="volver">
+        <a href="{{ url_for('ver_recria') }}">← Volver al registro</a>
+    </div>
+</div>
+{% endblock %}

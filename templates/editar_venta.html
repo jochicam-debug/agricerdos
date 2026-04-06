@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}✏️ Editar venta{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title mb-3">✏️ Editar venta</h5>
+
+        <form method="post" class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Fecha</label>
+            <input type="date" name="fecha" class="form-control" value="{{ venta['fecha'] }}">
+          </div>
+          <div class="col-6">
+            <label class="form-label">Cliente</label>
+            <input type="text" name="cliente" class="form-control" value="{{ venta['cliente'] }}">
+          </div>
+
+          <div class="col-4">
+            <label class="form-label">Cantidad</label>
+            <input type="number" name="cantidad" class="form-control" value="{{ venta['cantidad'] }}">
+          </div>
+
+          <!-- ✅ NUEVOS CAMPOS -->
+          <div class="col-4">
+            <label class="form-label">Peso criadero (kg)</label>
+            <input
+              type="number" step="0.01" name="peso_criadero" class="form-control"
+              value="{% if 'peso criadero' in venta and venta['peso criadero']==venta['peso criadero'] %}{{ venta['peso criadero'] }}{% else %}{{ venta['peso total'] if 'peso total' in venta else '' }}{% endif %}">
+          </div>
+
+          <div class="col-4">
+            <label class="form-label">Peso faena (kg)</label>
+            <input
+              type="number" step="0.01" name="peso_faena" class="form-control"
+              value="{% if 'peso faena' in venta and venta['peso faena']==venta['peso faena'] %}{{ venta['peso faena'] }}{% else %}{{ venta['peso total'] if 'peso total' in venta else '' }}{% endif %}">
+          </div>
+
+          <div class="col-4">
+            <label class="form-label">Precio por kg ($)</label>
+            <input type="number" step="0.01" name="precio_kg" class="form-control" value="{{ venta['precio kg'] }}">
+          </div>
+
+          <!-- IVA editable en la edición -->
+          <div class="col-4">
+            <label class="form-label">IVA (%)</label>
+            <input type="number" step="0.01" name="iva_pct" class="form-control" value="{{ venta['iva (%)'] if 'iva (%)' in venta else 10.5 }}">
+          </div>
+
+          <div class="col-8">
+            <label class="form-label">Observaciones</label>
+            <input type="text" name="observaciones" class="form-control" value="{{ venta['observaciones'] }}">
+          </div>
+
+          <div class="col-12 d-flex gap-2">
+            <a href="{{ url_for('finanzas.ventas') }}" class="btn btn-outline-secondary">Cancelar</a>
+            <button class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </form>
+
+        <hr class="my-4">
+
+        <!-- ✅ Resumen "Actual" -->
+        <div class="small text-muted">
+          <div class="mb-1">
+            <strong>Pesos:</strong>
+            Criadero:
+            {% if 'peso criadero' in venta and venta['peso criadero']==venta['peso criadero'] %}
+              {{ '%.2f'|format(venta['peso criadero']) }}
+            {% elif 'peso total' in venta and venta['peso total']==venta['peso total'] %}
+              {{ '%.2f'|format(venta['peso total']) }}
+            {% else %}
+              0.00
+            {% endif %}
+            kg —
+            Faena:
+            {% if 'peso faena' in venta and venta['peso faena']==venta['peso faena'] %}
+              {{ '%.2f'|format(venta['peso faena']) }}
+            {% else %}
+              0.00
+            {% endif %}
+            kg
+            {% if ('merma (kg)' in venta and venta['merma (kg)']==venta['merma (kg)']) or ('merma_kg' in venta and venta['merma_kg']==venta['merma_kg']) %}
+              — Merma:
+              {% if 'merma (kg)' in venta and venta['merma (kg)']==venta['merma (kg)'] %}
+                {{ '%.2f'|format(venta['merma (kg)']) }}
+              {% else %}
+                {{ '%.2f'|format(venta['merma_kg']) }}
+              {% endif %}
+              kg
+              (
+              {% if 'merma (%)' in venta and venta['merma (%)']==venta['merma (%)'] %}
+                {{ '%.2f'|format(venta['merma (%)']) }}
+              {% elif 'merma_porcentaje' in venta and venta['merma_porcentaje']==venta['merma_porcentaje'] %}
+                {{ '%.2f'|format(venta['merma_porcentaje']) }}
+              {% else %}
+                0.00
+              {% endif %}
+              %)
+            {% endif %}
+          </div>
+
+          <div>
+            <strong>Actual:</strong>
+            Neto: {{ '%.2f'|format(venta['precio total']) if venta['precio total']==venta['precio total'] else '0.00' }}
+            — IVA: {{ '%.2f'|format(venta['iva ($)']) if venta['iva ($)']==venta['iva ($)'] else '0.00' }}
+            ({{ '%.2f'|format(venta['iva (%)']) if venta['iva (%)']==venta['iva (%)'] else '10.50' }}%)
+            — Total c/IVA: {{ '%.2f'|format(venta['total con iva']) if venta['total con iva']==venta['total con iva'] else '0.00' }}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

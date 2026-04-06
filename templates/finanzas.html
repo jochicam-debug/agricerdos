@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}📊 Finanzas - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4 text-center">📊 Panel Financiero</h2>
+
+    <!-- Ingresos -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            💵 Ingresos
+        </div>
+        <div class="card-body">
+            <p>Aquí podrás registrar y visualizar todos los ingresos de la granja.</p>
+            <a href="#" class="btn btn-success">➕ Agregar Ingreso</a>
+            <!-- Puedes reemplazar este botón por una tabla de ingresos si ya la tenés -->
+        </div>
+    </div>
+
+    <!-- Egresos -->
+    <div class="card mb-4">
+        <div class="card-header bg-danger text-white">
+            💸 Egresos
+        </div>
+        <div class="card-body">
+            <p>Registra los gastos de alimentación, sanidad, mantenimiento, etc.</p>
+            <a href="#" class="btn btn-danger">➕ Agregar Egreso</a>
+        </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            📈 Resumen Financiero
+        </div>
+        <div class="card-body">
+            <ul class="list-group">
+                <li class="list-group-item d-flex justify-content-between">
+                    <strong>Total Ingresos:</strong> <span>$0.00</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <strong>Total Egresos:</strong> <span>$0.00</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <strong>Balance Neto:</strong> <span class="text-success">$0.00</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

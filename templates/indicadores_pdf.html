@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}📊 Indicadores (PDF) - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Indicadores Principales (Totales)</h1>
+    <small class="text-muted">
+      Generado el {{ (ancla_fecha or (namespace().hoy if false else None)) or (now().strftime('%d/%m/%Y') if false else '') }}
+    </small>
+  </div>
+  <span class="badge-soft">AgriCerdos · Resumen</span>
+</div>
+
+<!-- ===== KPIs en 3 columnas ===== -->
+<div class="kpi-grid">
+
+  <!-- Peso Prom. -->
+  <div class="card-kpi avoid-break">
+    <h6>Peso Prom. Nacimiento</h6>
+    <div class="value">{{ peso_promedio is not none and '%.2f'|format(peso_promedio) or '—' }}</div>
+  </div>
+
+  <!-- Mortalidad -->
+  <div class="card-kpi avoid-break">
+    <h6>Mortalidad Lechones (%)</h6>
+    <div class="value">
+      {% if mortalidad_lechones is not none %}{{ '%.2f'|format(mortalidad_lechones) }}%{% else %}—{% endif %}
+    </div>
+  </div>
+
+  <!-- Prom. eventos -->
+  <div class="card-kpi avoid-break {% if prom_eventos_mes is not none and objetivo_eventos_mes is not none %}{% if prom_eventos_mes >= objetivo_eventos_mes %}border-ok{% else %}border-bad{% endif %}{% endif %}">
+    <h6>Prom. Pariciones Mensuales</h6>
+    <div class="value">
+      {% if prom_eventos_mes is not none %}
+        {% if prom_eventos_mes is string %}{{ prom_eventos_mes }}{% else %}{{ '%.2f'|format(prom_eventos_mes) }}{% endif %}
+      {% else %}—{% endif %}
+    </div>
+    <div class="delta">
+      <strong>🎯 Objetivo:</strong>
+      {% if objetivo_eventos_mes is not none %}
+        {{ '%.2f'|format(objetivo_eventos_mes) }}
+      {% else %}—{% endif %}
+    </div>
+  </div>
+
+  <!-- Inseminaciones -->
+  <div class="card-kpi avoid-break">
+    <h6>Inseminaciones (Prom. Semanal)</h6>
+    <div class="value">
+      {% if prom_ins_sem_mes is not none %}{{ '%.2f'|format(prom_ins_sem_mes) }}{% else %}—{% endif %}
+    </div>
+    <div class="delta">
+      <small>Total hist: {% if prom_ins_sem_total is not none %}{{ '%.2f'|format(prom_ins_sem_total) }}{% else %}—{% endif %}</small>
+    </div>
+  </div>
+
+  <!-- Tasa destete -->
+  <div class="card-kpi avoid-break">
+    <h6>Tasa Destete Prom.</h6>
+    <div class="value">
+      {% if tasa_destete is not none %}{{ '%.2f'|format(tasa_destete) }}%{% else %}—{% endif %}
+    </div>
+  </div>
+
+  <!-- Nacidos mes -->
+  <div class="card-kpi avoid-break {% if nacidos_mes is not none and objetivo_nacidos_mes is not none %}{% if nacidos_mes >= objetivo_nacidos_mes %}border-ok{% else %}border-bad{% endif %}{% endif %}">
+    <h6>Nacidos por Mes</h6>
+    <div class="value">{{ nacidos_mes is not none and nacidos_mes or '—' }}</div>
+    <div class="delta"><small>Prom. hist.: {{ prom_historico_nacidos_mes is not none and '%.2f'|format(prom_historico_nacidos_mes) or '—' }}</small></div>
+  </div>
+
+  <!-- Nacidos semana -->
+  <div class="card-kpi avoid-break {% if nacidos_semana is not none and objetivo_nacidos_semana is not none %}{% if nacidos_semana >= objetivo_nacidos_semana %}border-ok{% else %}border-bad{% endif %}{% endif %}">
+    <h6>Nacidos por Semana</h6>
+    <div class="value">{{ nacidos_semana is not none and nacidos_semana or '—' }}</div>
+    <div class="delta"><small>Prom. hist.: {{ prom_historico_nacidos_semana is not none and '%.2f'|format(prom_historico_nacidos_semana) or '—' }}</small></div>
+  </div>
+
+  <!-- Prom. nacidos madre -->
+  <div class="card-kpi avoid-break">
+    <h6>Prom. Nacidos por Madre</h6>
+    <div class="value">{{ prom_nacidos_madre is not none and '%.2f'|format(prom_nacidos_madre) or '—' }}</div>
+    <div class="delta">
+      <small>30d: {{ prom_nacidos_30d is not none and '%.2f'|format(prom_nacidos_30d) or '—' }} · 7d: {{ prom_nacidos_7d is not none and '%.2f'|format(prom_nacidos_7d) or '—' }}</small>
+    </div>
+  </div>
+
+  <!-- Prom. destetados madre -->
+  <div class="card-kpi avoid-break">
+    <h6>Prom. Destetados por Madre</h6>
+    <div class="value">{{ prom_destetados_madre is not none and '%.2f'|format(prom_destetados_madre) or '—' }}</div>
+    <div class="delta">
+      <small>30d: {{ prom_destetados_30d is not none and '%.2f'|format(prom_destetados_30d) or '—' }} · 7d: {{ prom_destetados_7d is not none and '%.2f'|format(prom_destetados_7d) or '—' }}</small>
+    </div>
+  </div>
+
+  <!-- Destetados mes -->
+  <div class="card-kpi avoid-break {% if destetados_mes is not none and objetivo_destetados_mes is not none %}{% if destetados_mes >= objetivo_destetados_mes %}border-ok{% else %}border-bad{% endif %}{% endif %}">
+    <h6>Destetados por Mes</h6>
+    <div class="value">{{ destetados_mes is not none and destetados_mes or '—' }}</div>
+    <div class="delta"><small>Prom. hist.: {{ prom_historico_destetados_mes is not none and '%.2f'|format(prom_historico_destetados_mes) or '—' }}</small></div>
+  </div>
+</div>
+
+<!-- ===== Tasa de preñez ===== -->
+<div class="section avoid-break">
+  <div class="title">Tasa de Preñez (Promedio mensual)</div>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Indicador</th>
+        <th class="text-right">Valor (%)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Promedio mensual histórico</td>
+        <td class="text-right">{% if tasa_preniez_sem_total is not none %}{{ '%.2f'|format(tasa_preniez_sem_total) }}{% else %}—{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Último mes (114–144 días)</td>
+        <td class="text-right">{% if tasa_preniez_sem_mes is not none %}{{ '%.2f'|format(tasa_preniez_sem_mes) }}{% else %}—{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Último trimestre (114–174 días)</td>
+        <td class="text-right">{% if tasa_preniez_sem_trim is not none %}{{ '%.2f'|format(tasa_preniez_sem_trim) }}{% else %}—{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Último semestre (114–204 días)</td>
+        <td class="text-right">{% if tasa_preniez_sem_semestre is not none %}{{ '%.2f'|format(tasa_preniez_sem_semestre) }}{% else %}—{% endif %}</td>
+      </tr>
+    </tbody>
+  </table>
+  <small class="text-muted">Criterio: inseminaciones con ≥114 días; validación por nacimientos entre 110–120 días posteriores.</small>
+</div>
+
+<!-- ===== Diagnóstico de preñez ===== -->
+<div class="section avoid-break">
+  <div class="title">Diagnóstico de Preñez</div>
+
+  {% if ancla_mes %}
+    <p class="mb-0"><span class="badge-soft">Mes ancla: {{ ancla_mes }}</span>
+      {% if ancla_fecha %}<small class="text-muted"> ({{ ancla_fecha.strftime('%d/%m/%Y') }})</small>{% endif %}
+    </p>
+  {% endif %}
+
+  <h2 class="mt-2 mb-0">Coincidencias (110–120 días)</h2>
+  <table class="table">
+    <thead><tr><th>Madre</th><th>Fecha Insem.</th><th>Fecha Nac.</th><th class="text-right">Dif. (días)</th></tr></thead>
+    <tbody>
+      {% if tabla_preniez and tabla_preniez|length > 0 %}
+        {% for r in tabla_preniez %}
+          <tr>
+            <td>{{ r.madre }}</td>
+            <td>{{ r.fecha_ins.strftime('%d/%m/%Y') if r.fecha_ins }}</td>
+            <td>{{ r.fecha_nac.strftime('%d/%m/%Y') if r.fecha_nac }}</td>
+            <td class="text-right">{{ r.dif_dias }}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr><td colspan="4" class="text-center text-muted">Sin coincidencias registradas.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  <h2 class="mt-4 mb-0">Casi coincidencias (90–130 días)</h2>
+  <table class="table">
+    <thead><tr><th>Madre</th><th>Fecha Insem.</th><th>Fecha Nac.</th><th class="text-right">Dif. (días)</th><th class="text-right">|dif−115|</th></tr></thead>
+    <tbody>
+      {% if debug_preniez and debug_preniez|length > 0 %}
+        {% for r in debug_preniez %}
+          <tr>
+            <td>{{ r.madre }}</td>
+            <td>{{ r.fecha_ins.strftime('%d/%m/%Y') if r.fecha_ins }}</td>
+            <td>{{ r.fecha_nac.strftime('%d/%m/%Y') if r.fecha_nac }}</td>
+            <td class="text-right">{{ r.dif_dias }}</td>
+            <td class="text-right">{{ r.dist115 }}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No se registran casi coincidencias.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

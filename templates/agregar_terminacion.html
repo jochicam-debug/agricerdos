@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Agregar evento de Terminación{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #f7f7f7;
+        padding: 40px;
+    }
+
+    h2 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 18px;
+    }
+
+    form {
+        max-width: 980px;
+        margin: auto;
+        background-color: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .toolbar {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .toolbar .left, .toolbar .right {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .btn {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 14px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 700;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    .btn:hover { background-color: #0056b3; }
+
+    .btn-danger { background-color: #dc3545; }
+    .btn-danger:hover { background-color: #b52a37; }
+
+    .btn-dark {
+        background-color: #0f172a;
+    }
+    .btn-dark:hover { background-color: #111827; }
+
+    .hint {
+        color: #6c757d;
+        font-size: 13px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    th, td {
+        border: 1px solid #e5e5e5;
+        padding: 10px;
+        vertical-align: top;
+    }
+
+    th {
+        background: #fafafa;
+        color: #2c3e50;
+        font-weight: 800;
+        text-align: left;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    input, textarea {
+        width: 100%;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        outline: none;
+        font-size: 14px;
+    }
+
+    textarea { resize: vertical; }
+
+    .actions-col {
+        width: 120px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .submit-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 18px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .volver {
+        text-align: center;
+        margin-top: 20px;
+    }
+
+    .volver a {
+        color: #007bff;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .volver a:hover { text-decoration: underline; }
+
+    @media (max-width: 720px) {
+        body { padding: 16px; }
+        form { padding: 16px; }
+        th { font-size: 13px; }
+    }
+</style>
+
+<h2>📥 Nuevo evento de Terminación (carga múltiple)</h2>
+
+<!-- ✅ novalidate: evita que el navegador bloquee el submit por required -->
+<form method="post" id="form-terminacion" novalidate>
+    <div class="toolbar">
+        <div class="left">
+            <button type="button" class="btn" id="btn-add-row">+ Agregar fila</button>
+
+            <!-- ✅ NUEVO: copiar fecha 1 a todas -->
+            <button type="button" class="btn btn-dark" id="btn-copy-fecha">
+                📅 Copiar fecha 1 → todas
+            </button>
+
+            <button type="button" class="btn btn-danger" id="btn-clear-rows">
+                🧹 Limpiar y dejar 5 filas
+            </button>
+        </div>
+        <div class="right">
+            <span class="hint">Tip: ya tenés 5 lotes listos; podés agregar más si querés.</span>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha de ingreso</th>
+                <th>Cantidad</th>
+                <th>Peso total (kg)</th>
+                <th>Pistas</th>
+                <th>Observaciones</th>
+                <th class="actions-col">Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody id="rows">
+            <!-- FILA BASE (se clona para llegar a 5 al cargar la página) -->
+            <tr class="row-item">
+                <td>
+                    <!-- ✅ sin required -->
+                    <input type="date" name="fecha_ingreso[]">
+                </td>
+                <td>
+                    <!-- ✅ sin required -->
+                    <input type="number" name="cantidad[]" step="1" min="1" placeholder="Ej. 120">
+                </td>
+                <td>
+                    <!-- ✅ sin required -->
+                    <input type="text" name="peso[]" placeholder="Ej. 3450,50 o 3450.50">
+                </td>
+                <td>
+                    <!-- ✅ sin required -->
+                    <input type="text" name="pistas[]" placeholder="Ej. 1 y 2, 3 y 4">
+                </td>
+                <td>
+                    <textarea name="observaciones[]" rows="2" placeholder="Opcional"></textarea>
+                </td>
+                <td class="actions-col">
+                    <button type="button" class="btn btn-danger btn-remove-row" title="Eliminar fila">Eliminar</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="submit-row">
+        <button type="submit" class="btn" id="btn-submit">Guardar eventos</button>
+    </div>
+</form>
+
+<div class="volver">
+    <a href="{{ url_for('ver_terminacion') }}">← Volver a Terminación</a>
+</div>
+
+<script>
+(function () {
+    const rowsTbody = document.getElementById('rows');
+    const btnAddRow = document.getElementById('btn-add-row');
+    const btnCopyFecha = document.getElementById('btn-copy-fecha');
+    const btnClearRows = document.getElementById('btn-clear-rows');
+    const btnSubmit = document.getElementById('btn-submit');
+    const form = document.getElementById('form-terminacion');
+
+    const MIN_FILAS = 5;
+
+    function clearRowInputs(tr) {
+        tr.querySelectorAll('input, textarea').forEach(el => el.value = '');
+    }
+
+    function wireRemoveButtons() {
+        rowsTbody.querySelectorAll('.btn-remove-row').forEach(btn => {
+            btn.onclick = () => {
+                const allRows = rowsTbody.querySelectorAll('.row-item');
+                // ✅ Nunca bajar de 5: si hay 5, solo limpia la fila
+                if (allRows.length <= MIN_FILAS) {
+                    clearRowInputs(btn.closest('tr'));
+                    return;
+                }
+                btn.closest('tr').remove();
+            };
+        });
+    }
+
+    function cloneRow() {
+        const firstRow = rowsTbody.querySelector('.row-item');
+        const newRow = firstRow.cloneNode(true);
+
+        clearRowInputs(newRow);
+
+        // Copiar fecha de la primera fila si está cargada
+        const firstDate = firstRow.querySelector('input[name="fecha_ingreso[]"]')?.value || '';
+        const newDate = newRow.querySelector('input[name="fecha_ingreso[]"]');
+        if (newDate && firstDate) newDate.value = firstDate;
+
+        rowsTbody.appendChild(newRow);
+        wireRemoveButtons();
+
+        const focusEl = newRow.querySelector('input, textarea');
+        if (focusEl) focusEl.focus();
+    }
+
+    function ensureMinRows() {
+        const current = rowsTbody.querySelectorAll('.row-item').length;
+        for (let i = current; i < MIN_FILAS; i++) {
+            cloneRow();
+        }
+    }
+
+    function copyFechaATodas() {
+        const firstRow = rowsTbody.querySelector('.row-item');
+        if (!firstRow) return;
+
+        const firstDate = firstRow.querySelector('input[name="fecha_ingreso[]"]')?.value || '';
+        if (!firstDate) return;
+
+        // Copia SOLO si la fecha está vacía (no pisa lo cargado)
+        rowsTbody.querySelectorAll('tr.row-item').forEach((tr, idx) => {
+            if (idx === 0) return;
+            const inp = tr.querySelector('input[name="fecha_ingreso[]"]');
+            if (inp && !inp.value) inp.value = firstDate;
+        });
+    }
+
+    btnAddRow.addEventListener('click', cloneRow);
+    btnCopyFecha.addEventListener('click', copyFechaATodas);
+
+    btnClearRows.addEventListener('click', () => {
+        // deja exactamente 5 filas, todas limpias
+        const allRows = Array.from(rowsTbody.querySelectorAll('.row-item'));
+        allRows.forEach((r, idx) => {
+            if (idx < MIN_FILAS) clearRowInputs(r);
+            else r.remove();
+        });
+        ensureMinRows();
+        wireRemoveButtons();
+    });
+
+    form.addEventListener('submit', () => {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Guardando...';
+    });
+
+    // ✅ Al cargar, crear 5 filas por defecto
+    ensureMinRows();
+    wireRemoveButtons();
+})();
+</script>
+{% endblock %}

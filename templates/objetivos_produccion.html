@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}📈 Objetivos de Producción{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="text-center mb-4">📈 Objetivos de Producción</h1>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+
+        {% for nombre, datos in indicadores.items() %}
+        <div class="col">
+            <div class="card h-100 shadow border-0">
+                <div class="card-body">
+                    <h5 class="card-title text-capitalize text-center">{{ nombre }}</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">📅 Producción mensual: <strong>{{ datos.mensual }}</strong></li>
+                        <li class="list-group-item">🗓️ Producción semanal: <strong>{{ datos.semanal }}</strong></li>
+                        <li class="list-group-item text-success">🎯 Objetivo mensual: <strong>{{ datos.objetivo_mensual }}</strong></li>
+                        <li class="list-group-item text-success">🎯 Objetivo semanal: <strong>{{ datos.objetivo_semanal }}</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+{% endblock %}

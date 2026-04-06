@@ -1,0 +1,23 @@
+{# Macros para el manual integrado: capturas reales en static/manual/screenshots/<slug>.png #}
+{% macro captura(slug, titulo, instruccion) %}
+<figure class="manual-fig" id="cap-{{ slug }}">
+  <figcaption class="manual-fig-title">{{ titulo }}</figcaption>
+  <div class="manual-fig-frame">
+    <img src="{{ url_for('static', filename='manual/screenshots/' ~ slug ~ '.png') }}"
+         alt="{{ titulo }}"
+         class="manual-fig-img"
+         loading="lazy"
+         onerror="this.style.display='none'; var fb=this.parentNode.querySelector('.manual-fig-fallback'); if(fb){ fb.style.display='block'; }">
+    <div class="manual-fig-fallback" style="display:none">
+      <p class="manual-fig-ph-strong">Captura real pendiente</p>
+      <p class="manual-fig-ph-file">Archivo esperado (PNG o JPG renombrado a .png):</p>
+      <code class="manual-fig-path">static/manual/screenshots/{{ slug }}.png</code>
+      <p class="manual-fig-ph-hint">{{ instruccion }}</p>
+    </div>
+  </div>
+</figure>
+{% endmacro %}
+
+{% macro fila_pantalla(aspecto, texto) %}
+<tr><th scope="row">{{ aspecto }}</th><td>{{ texto|safe }}</td></tr>
+{% endmacro %}

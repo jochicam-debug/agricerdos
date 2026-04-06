@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📊 Estadísticas de Recría</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <style>
+    :root{
+      --card-radius: 16px;
+      --shadow-lg: 0 8px 24px rgba(0,0,0,.12);
+      --shadow-sm: 0 4px 12px rgba(0,0,0,.10);
+    }
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background:#eef3f7;
+      margin:0;
+      padding:24px;
+    }
+    h1{
+      display:flex; align-items:center; justify-content:center; gap:.6rem;
+      margin: 6px 0 22px; color:#223344; font-weight:800; letter-spacing:.2px;
+    }
+
+    .chart-card{
+      background:#fff; border-radius:var(--card-radius);
+      box-shadow: var(--shadow-lg);
+      padding: 18px 20px;
+      margin: 22px 0 40px;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+    }
+    .chart-inner{ max-width: 1800px; margin: 0 auto; }
+
+    .chart-title{
+      display:flex; align-items:center; gap:.6rem;
+      margin: 4px 0 12px; color:#1e2a3a;
+    }
+    .chart-title span{ font-weight:800; font-size:1.35rem; }
+
+    .chart-box{ width:100%; height: 520px; }
+    .chart-box.tall{ height:560px; }
+    .chart-box.line{ height: 460px; }
+
+    .volver{ text-align:center; margin: 22px 0 10px; }
+    .volver a{
+      background:#5e6a7d; color:#fff; text-decoration:none;
+      padding: 10px 18px; border-radius:10px; font-weight:700;
+      box-shadow: var(--shadow-sm);
+    }
+    .volver a:hover{ background:#364152; }
+
+    @media (max-width: 576px){
+      .chart-box{ height: 480px; }
+      .chart-box.line{ height: 420px; }
+      body{ padding:16px; }
+    }
+    @media print{
+      body{ background:#fff; color:#000; padding:0; }
+      .volver, select{ display:none !important; }
+      .chart-card{ box-shadow:none; padding:0; margin:0 0 16px; background:transparent !important; color:#000 !important; }
+      .chart-inner, .chart-title{ background:transparent !important; color:#000 !important; }
+      canvas{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📊 Estadísticas de Recría</h1>
+
+  <!-- Semanal -->
+  <section class="chart-card">
+    <div class="chart-inner">
+      <div class="chart-title"><span>🗓️ Cantidad por Semana</span></div>
+      <div class="chart-box tall"><canvas id="graficoSemanal"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Mensual -->
+  <section class="chart-card">
+    <div class="chart-inner">
+      <div class="chart-title"><span>📅 Cantidad por Mes</span></div>
+      <div class="chart-box"><canvas id="graficoMensual"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Anual -->
+  <section class="chart-card">
+    <div class="chart-inner">
+      <div class="chart-title"><span>📈 Cantidad por Año</span></div>
+      <div class="chart-box"><canvas id="graficoAnual"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Evolución del peso -->
+  <section class="chart-card">
+    <div class="chart-inner">
+      <div class="chart-title" style="justify-content:space-between;">
+        <span>⚖️ Evolución del Peso Promedio</span>
+        <label style="font-weight:600;color:#34455d;">Ver por:
+          <select id="selectorPeriodo" style="margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid #cfd6df;">
+            <option value="Semanal">Semanal</option>
+            <option value="Mensual">Mensual</option>
+            <option value="Anual">Anual</option>
+          </select>
+        </label>
+      </div>
+      <div class="chart-box line"><canvas id="graficoPeso"></canvas></div>
+    </div>
+  </section>
+
+  <div class="volver">
+    <a href="{{ url_for('ver_recria') }}">← Volver a Recría</a>
+  </div>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    // ===== Utilidades de formato =====
+    const MESES_ES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+    const toMesEsp = s => {
+      const m = /^(\d{4})-(\d{2})$/.exec(s);
+      if(!m) return s;
+      return `${MESES_ES[parseInt(m[2],10)-1]} ${m[1]}`;
+    };
+
+    const computeStep = (n, target=14) => Math.max(1, Math.ceil(n/target));
+
+    function crearGraficoBarra(id, etiquetas, valores, titulo, colorBar, promedio=null){
+      const ctx = document.getElementById(id).getContext('2d');
+      const n = etiquetas.length;
+      const step = computeStep(n);
+
+      const prom = (promedio ?? (valores.reduce((a,b)=>a+b,0) / Math.max(1, valores.length)));
+      const ymax = Math.max(...valores, prom || 0);
+
+      const border = '#2b5a8a';
+      const gridColor = 'rgba(0,0,0,.15)';
+
+      return new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: etiquetas,
+          datasets: [
+            {
+              label: titulo,
+              data: valores,
+              backgroundColor: colorBar,
+              borderColor: border,
+              borderWidth: 0.6,
+              borderRadius: 5,
+              barPercentage: 0.9,
+              categoryPercentage: 0.9,
+              datalabels: {
+                display: (c) => c.dataIndex % Math.max(1, Math.ceil(n/28)) === 0,
+                anchor: 'end',
+                align: 'end',
+                color: '#263445',
+                formatter: v => Math.round(v),
+                font: { weight: 'bold', size: 10 },
+                clamp: true
+              }
+            },
+            {
+              type: 'line',
+              label: 'Promedio',
+              data: new Array(valores.length).fill(prom),
+              borderColor: '#D64545',
+              borderWidth: 1.8,
+              borderDash: [6,4],
+              pointRadius: 0,
+              // 💡 Etiqueta del promedio: a la derecha, con fondo blanco y sin clip.
+              datalabels: {
+                display: (c)=> c.dataIndex === n - 1,
+                align: 'left',          // hacia la derecha
+                anchor: 'end',
+                offset: 10,
+                clip: false,
+                color: '#D64545',
+                formatter: () => `Promedio: ${(+prom).toFixed(1)}`,
+                font: { weight: 'bold', size: 12 },
+                backgroundColor: 'rgba(255,255,255,0.98)',
+                borderColor: '#D64545',
+                borderWidth: 1,
+                borderRadius: 8,
+                padding: {left:8,right:8,top:3,bottom:3}
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 96 } },   // espacio para la etiqueta de promedio
+          animation: { duration: 350 },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12 } },
+            tooltip: {
+              enabled: true,
+              callbacks: {
+                label: function(ctx) {
+                  const v = ctx.parsed?.y ?? ctx.parsed;
+                  return (ctx.dataset.label || '') + ': ' + (Number(v).toFixed(1).replace(/\.0$/, '') || v);
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              suggestedMax: ymax * 1.18,
+              grid: { color: gridColor, drawBorder: false },
+              ticks: { precision: 0 },
+              title: { display: true, text: 'Cantidad de Animales' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: {
+                autoSkip: false,
+                callback: function(value, index){ return (index % step === 0) ? this.getLabelForValue(index) : ''; },
+                maxRotation: 0, minRotation: 0
+              },
+              title: { display: true, text: 'Periodo' }
+            }
+          }
+        }
+      });
+    }
+
+    function crearGraficoLinea(id, etiquetas, valores, titulo){
+      const ctx = document.getElementById(id).getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+      gradient.addColorStop(0, 'rgba(54, 162, 235, .35)');
+      gradient.addColorStop(1, 'rgba(54, 162, 235, 0)');
+
+      const n = etiquetas.length;
+      const step = computeStep(n);
+
+      return new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: etiquetas,
+          datasets: [{
+            label: titulo,
+            data: valores,
+            borderColor: '#2f74c0',
+            backgroundColor: gradient,
+            pointRadius: 0,
+            tension: 0.32,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 350 },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12 } },
+            tooltip: {
+              enabled: true,
+              callbacks: {
+                label: function(ctx) {
+                  const v = ctx.parsed?.y ?? ctx.parsed;
+                  return (ctx.dataset.label || '') + ': ' + (Number(v).toFixed(2) || v) + ' kg';
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(0,0,0,.15)', drawBorder: false },
+              title: { display: true, text: 'Peso Promedio (kg)' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: {
+                autoSkip: false,
+                callback: function(value, index){ return (index % step === 0) ? this.getLabelForValue(index) : ''; },
+                maxRotation: 0, minRotation: 0
+              },
+              title: { display: true, text: 'Fecha' }
+            }
+          }
+        }
+      });
+    }
+
+    // ===== Datos del backend =====
+    const semanalLabels  = {{ resumen_semanal['Año-Semana'] | tojson | safe }};
+    const semanalValues  = {{ resumen_semanal['Cantidad']   | tojson | safe }};
+    const semanalProm    = {{ resumen_semanal['PromedioCantidad'] | tojson | safe }};
+
+    const mensualLabels0 = {{ resumen_mensual['Mes'] | tojson | safe }};
+    const mensualLabels  = mensualLabels0.map(toMesEsp);
+    const mensualValues  = {{ resumen_mensual['Cantidad'] | tojson | safe }};
+    const mensualProm    = {{ resumen_mensual['PromedioCantidad'] | tojson | safe }};
+
+    const anualLabels    = {{ resumen_anual['Año'] | tojson | safe }};
+    const anualValues    = {{ resumen_anual['Cantidad'] | tojson | safe }};
+
+    const evolucionPeso  = {{ evolucion_peso | tojson | safe }};
+
+    // ===== Render =====
+    crearGraficoBarra('graficoSemanal', semanalLabels, semanalValues, 'Cantidad por Semana', 'rgba(61,119,182,.85)', semanalProm);
+    crearGraficoBarra('graficoMensual', mensualLabels,  mensualValues, 'Cantidad por Mes',    'rgba(247,181,49,.85)',  mensualProm);
+    crearGraficoBarra('graficoAnual',   anualLabels,    anualValues,   'Cantidad por Año',    'rgba(54, 200, 170, .85)');
+
+    let graficoPeso;
+    function renderizarGraficoPeso(tipo){
+      const etiquetas = evolucionPeso[tipo].Fechas;
+      const datos     = evolucionPeso[tipo].Peso;
+      if(graficoPeso) graficoPeso.destroy();
+      graficoPeso = crearGraficoLinea('graficoPeso', etiquetas, datos, `Peso Promedio (${tipo})`);
+    }
+    document.getElementById('selectorPeriodo').addEventListener('change', e => renderizarGraficoPeso(e.target.value));
+    renderizarGraficoPeso('Semanal');
+  </script>
+
+</body>
+</html>

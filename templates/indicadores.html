@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% macro card_color(valor, objetivo, default='secondary') -%}
+    {%- if valor is not none and objetivo is not none -%}
+        {%- if valor >= objetivo -%}success{%- else -%}danger{%- endif -%}
+    {%- else -%}
+        {{ default }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro objetivo_texto(valor, objetivo) -%}
+    {%- if valor is not none and objetivo is not none -%}
+        {%- if valor >= objetivo -%}
+            <span class="text-success fw-bold">✅ {{ '%.2f'|format(objetivo) }}</span>
+        {%- else -%}
+            <span class="text-danger fw-bold">❌ {{ '%.2f'|format(objetivo) }}</span>
+        {%- endif -%}
+    {%- else -%}
+        —
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro fmt2(v, dash='—') -%}
+    {%- if v is not none -%}
+        {{ '%.2f'|format(v) }}
+    {%- else -%}
+        {{ dash }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro fmt_pct(v, dash='—') -%}
+    {%- if v is not none -%}
+        {{ '%.2f'|format(v) ~ '%' }}
+    {%- else -%}
+        {{ dash }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% block title %}Indicadores Principales - AgriCerdos{% endblock %}
+
+{% block content %}
+{% if error_indicadores is defined and error_indicadores %}
+<div class="ind-error-banner">
+  <h5>Error al cargar indicadores</h5>
+  <p>{{ error_indicadores }}</p>
+  <p class="ind-error-hint">Verificá que PostgreSQL esté corriendo y que usaste <strong>Iniciar Agricerdos.bat</strong>.</p>
+</div>
+{% endif %}
+{% if pdf %}
+<style>
+  .shadow-sm{ box-shadow:none !important; }
+  .card,.ind-card{ border-radius:8px !important; border:1px solid #e5e7eb !important; background:#fff !important; }
+  .avoid-break{ page-break-inside: avoid; }
+  .page-break{ page-break-after: always; }
+  h1,h5,.ind-card-title{ letter-spacing:.2px; }
+  .ind-card-title{ font-size:.85rem; font-weight:600; color:#374151; margin-bottom:.4rem; }
+  .ind-card-value{ font-size:1.5rem; font-weight:700; color:#111827; }
+  .ind-card-detail{ font-size:.8rem; color:#6b7280; margin-top:.35rem; }
+  .ind-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:.75rem; }
+  .ind-table-wrap,.ind-table th,.ind-table td{ border-color:#e5e7eb !important; }
+  .ind-table th{ background:#1f2937 !important; color:#fff !important; }
+  .ind-section{ margin-top:1.5rem; padding-top:1rem; border-top:1px solid #e5e7eb; }
+  .ind-section-title{ font-size:.8rem; font-weight:600; color:#6b7280; margin-bottom:.75rem; text-transform:uppercase; }
+  .ind-accordion .accordion-item{ border:1px solid #e5e7eb; border-radius:8px; margin-bottom:.5rem; }
+  .ind-accordion .accordion-button{ background:#f9fafb; color:#111827; }
+  .table-sm td, .table-sm th{ padding:.3rem .4rem; }
+  .table thead th{ background:#212529; color:#fff; border:0; }
+</style>
+{% set MAX_FILAS_PDF = 200 %}
+{% else %}
+{% set MAX_FILAS_PDF = None %}
+<style>
+  /* === Indicadores: vista moderna minimalista === */
+  .ind-page{ max-width: 1100px; margin: 0 auto; }
+  .ind-header{ text-align: center; margin-bottom: 2.5rem; }
+  .ind-header h1{
+    font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em;
+    color: #e5e7eb; margin: 0; margin-bottom: .5rem;
+  }
+  .ind-header .ind-actions{
+    display: flex; flex-wrap: wrap; gap: .6rem;
+    justify-content: center; margin-top: 1rem;
+  }
+  .ind-header .btn{
+    font-size: .82rem; font-weight: 500;
+    padding: .4rem .9rem; border-radius: 999px;
+    border: 1px solid rgba(148,163,184,.4);
+    background: rgba(15,23,42,.6);
+    color: #94a3b8;
+  }
+  .ind-header .btn:hover{
+    background: rgba(30,64,175,.4);
+    border-color: rgba(56,189,248,.5);
+    color: #e5e7eb;
+  }
+  .ind-error-banner{
+    background: rgba(239,68,68,.12);
+    border: 1px solid rgba(239,68,68,.4);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    max-width: 560px; margin: 1.5rem auto;
+    color: #fca5a5;
+  }
+  .ind-error-banner h5{ font-size: 1rem; margin: 0 0 .5rem; }
+  .ind-error-hint{ font-size: .82rem; color: #94a3b8; margin: .5rem 0 0; }
+
+  .ind-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .ind-card{
+    background: rgba(15,23,42,.55);
+    border: 1px solid rgba(148,163,184,.18);
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .ind-card:hover{ border-color: rgba(148,163,184,.35); background: rgba(15,23,42,.7); }
+  .ind-card-title{
+    font-size: .78rem; font-weight: 500; text-transform: uppercase;
+    letter-spacing: .12em; color: #64748b; margin-bottom: .6rem;
+  }
+  .ind-card-value{
+    font-size: 1.85rem; font-weight: 600; letter-spacing: -.03em;
+    color: #e5e7eb; line-height: 1.2;
+  }
+  .ind-card-value--small{ font-size: 1.35rem; }
+  .ind-card-detail{
+    font-size: .8rem; color: #94a3b8; margin-top: .5rem; line-height: 1.5;
+  }
+  .ind-card-detail strong{ color: #cbd5e1; }
+  .ind-card--ok   .ind-card-value{ color: #86efac; }
+  .ind-card--warn .ind-card-value{ color: #fcd34d; }
+  .ind-card--bad  .ind-card-value{ color: #f87171; }
+  .ind-card--accent .ind-card-value{ color: #7dd3fc; }
+
+  .ind-section{
+    margin-top: 2rem; padding-top: 1.5rem;
+    border-top: 1px solid rgba(148,163,184,.12);
+  }
+  .ind-section-title{
+    font-size: .82rem; font-weight: 600; letter-spacing: .08em;
+    color: #64748b; text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .ind-table-wrap{
+    background: rgba(15,23,42,.4);
+    border: 1px solid rgba(148,163,184,.15);
+    border-radius: 12px; overflow: hidden;
+  }
+  .ind-table{ width: 100%; font-size: .88rem; }
+  .ind-table th{
+    background: rgba(30,64,175,.25);
+    color: #94a3b8; font-weight: 500; text-align: left;
+    padding: .5rem .85rem; font-size: .75rem; text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .ind-table td{ padding: .5rem .85rem; color: #cbd5e1; border-top: 1px solid rgba(148,163,184,.1); }
+  .ind-table tr:first-child td{ border-top: none; }
+
+  .ind-accordion .accordion-item{
+    background: rgba(15,23,42,.4);
+    border: 1px solid rgba(148,163,184,.15);
+    border-radius: 12px; margin-bottom: .5rem; overflow: hidden;
+  }
+  .ind-accordion .accordion-button{
+    background: transparent; color: #e5e7eb; font-weight: 500;
+    font-size: .88rem; padding: .85rem 1rem;
+    border: none; box-shadow: none;
+  }
+  .ind-accordion .accordion-button:not(.collapsed){ background: rgba(30,64,175,.2); }
+  .ind-accordion .accordion-body{ padding: 0; background: transparent; }
+
+  .ind-footer{ text-align: center; margin-top: 2.5rem; }
+  .ind-footer .btn{ border-radius: 999px; padding: .5rem 1.25rem; }
+</style>
+{% endif %}
+
+{% set MOSTRAR_PANEL_INDICADORES = false %}
+
+<div class="{% if pdf %}container py-4{% else %}ind-page{% endif %}">
+
+  <header class="{% if pdf %}text-center mb-4{% else %}ind-header{% endif %}">
+    <h1>Indicadores Principales</h1>
+    {% if pdf and ancla_fecha %}
+      <small class="text-muted">Generado el {{ ancla_fecha.strftime('%d/%m/%Y') }}</small>
+    {% endif %}
+    {% if not pdf %}
+    <div class="ind-actions">
+      <a href="{{ url_for('reportes.indicadores_pdf') }}" class="btn btn-outline-primary">Descargar PDF</a>
+      <button id="btnBackup" class="btn btn-outline-success">Guardar snapshot</button>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if not pdf and MOSTRAR_PANEL_INDICADORES %}
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted" id="resumenCortes">—</div>
+    <button id="toggleCortes" class="btn btn-sm btn-outline-secondary">Ver todos los cortes</button>
+  </div>
+
+  <div class="table-responsive mb-5">
+    <table id="tablaEvolucion" class="table table-bordered table-sm">
+      <thead class="table-dark">
+        <tr>
+          <th>Fecha Corte</th>
+          <th>Semana</th>
+          <th>Mes</th>
+          <th>Nacidos (Semana)</th>
+          <th>Nacidos (30 días)</th>
+          <th>Destetados (Semana)</th>
+          <th>Destetados (30 días)</th>
+          <th>Prom. Hist. Nacidos</th>
+          <th>Prom. Hist. Destetados</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="ind-grid">
+
+    <div class="ind-card ind-card--accent avoid-break">
+      <div class="ind-card-title">Peso promedio al nacimiento</div>
+      <div class="ind-card-value">{{ fmt2(peso_promedio) }}</div>
+    </div>
+
+    <div class="ind-card ind-card--bad avoid-break">
+      <div class="ind-card-title">Mortalidad de lechones (%)</div>
+      <div class="ind-card-value">{{ mortalidad_lechones is not none and (fmt2(mortalidad_lechones) ~ '%') or '—' }}</div>
+    </div>
+
+    <div class="ind-card ind-card--accent avoid-break" style="grid-column: span 2;">
+      <div class="ind-card-title">Viabilidad de lechones (por peso)</div>
+      <div class="ind-card-detail mb-2" style="font-size:.72rem; margin-bottom:.6rem;">
+        Umbral ≥ 1.0 kg · Observaciones → peso_promedio → peso_camada/nacidos_vivos
+      </div>
+      <div class="ind-table-wrap">
+        <table class="ind-table">
+          <thead>
+            <tr>
+              <th>Ventana</th>
+              <th>Viables</th>
+              <th>No viables</th>
+              <th>Total</th>
+              <th>%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>30 días</strong></td>
+              <td>{{ lechones_viables_30d or 0 }}</td>
+              <td>{{ lechones_no_viables_30d or 0 }}</td>
+              <td>{{ lechones_total_30d or 0 }}</td>
+              <td>{{ fmt_pct(lechones_viables_pct_30d) }}</td>
+            </tr>
+            <tr>
+              <td><strong>90 días</strong></td>
+              <td>{{ lechones_viables_trim or 0 }}</td>
+              <td>{{ lechones_no_viables_trim or 0 }}</td>
+              <td>{{ lechones_total_trim or 0 }}</td>
+              <td>{{ fmt_pct(lechones_viables_pct_trim) }}</td>
+            </tr>
+            <tr>
+              <td><strong>180 días</strong></td>
+              <td>{{ lechones_viables_sem or 0 }}</td>
+              <td>{{ lechones_no_viables_sem or 0 }}</td>
+              <td>{{ lechones_total_sem or 0 }}</td>
+              <td>{{ fmt_pct(lechones_viables_pct_sem) }}</td>
+            </tr>
+            <tr style="background:rgba(30,64,175,.15);">
+              <td><strong>Total histórico</strong></td>
+              <td><strong>{{ lechones_viables_total or 0 }}</strong></td>
+              <td><strong>{{ lechones_no_viables_total or 0 }}</strong></td>
+              <td><strong>{{ lechones_total_total or 0 }}</strong></td>
+              <td><strong>{{ fmt_pct(lechones_viables_pct_total) }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (prom_eventos_mes is not none and objetivo_eventos_mes is not none and prom_eventos_mes >= objetivo_eventos_mes) else ('bad' if (prom_eventos_mes is not none and objetivo_eventos_mes is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Pariciones mensuales</div>
+      <div class="ind-card-value">{{ fmt2(prom_eventos_mes) }}</div>
+      <div class="ind-card-detail">
+        Objetivo: {{ objetivo_texto(prom_eventos_mes, objetivo_eventos_mes) }} · Trim: {{ fmt2(prom_eventos_trim) }} · Sem: {{ fmt2(prom_eventos_sem) }} · Año: {{ fmt2(prom_eventos_anio) }}
+      </div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (prom_ins_sem_mes is not none and objetivo_inseminaciones_sem is not none and prom_ins_sem_mes >= objetivo_inseminaciones_sem) else ('bad' if (prom_ins_sem_mes is not none and objetivo_inseminaciones_sem is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Inseminaciones (prom. semanal)</div>
+      <div class="ind-card-value ind-card-value--small">{{ fmt2(prom_ins_sem_mes) }}</div>
+      <div class="ind-card-detail">
+        {% if objetivo_inseminaciones_sem is not none %}{{ objetivo_texto(prom_ins_sem_mes, objetivo_inseminaciones_sem) }} · {% endif %}Trim: {{ fmt2(prom_ins_sem_trim) }} · Sem: {{ fmt2(prom_ins_sem_semestre) }} · Año: {{ fmt2(prom_ins_sem_anio) }}
+      </div>
+    </div>
+
+    <div class="ind-card ind-card--ok avoid-break">
+      <div class="ind-card-title">Tasa de destete promedio</div>
+      <div class="ind-card-value">{{ tasa_destete is not none and (fmt2(tasa_destete) ~ '%') or '—' }}</div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (nacidos_mes is not none and objetivo_nacidos_mes is not none and nacidos_mes >= objetivo_nacidos_mes) else ('bad' if (nacidos_mes is not none and objetivo_nacidos_mes is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Nacidos (30 días)</div>
+      <div class="ind-card-value">{{ nacidos_mes if nacidos_mes is not none else '—' }}</div>
+      <div class="ind-card-detail">Prom. hist: {{ fmt2(prom_historico_nacidos_mes) }} · {{ objetivo_texto(nacidos_mes, objetivo_nacidos_mes) }}</div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (nacidos_semana is not none and objetivo_nacidos_semana is not none and nacidos_semana >= objetivo_nacidos_semana) else ('bad' if (nacidos_semana is not none and objetivo_nacidos_semana is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Nacidos por semana</div>
+      <div class="ind-card-value">{{ nacidos_semana if nacidos_semana is not none else '—' }}</div>
+      <div class="ind-card-detail">{% if nacidos_semana_rango %}({{ nacidos_semana_rango }}) · {% endif %}Prom: {{ fmt2(prom_historico_nacidos_semana) }} · {{ objetivo_texto(nacidos_semana, objetivo_nacidos_semana) }}</div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (prom_nacidos_madre is not none and objetivo_nacidos_madre is not none and prom_nacidos_madre >= objetivo_nacidos_madre) else ('bad' if (prom_nacidos_madre is not none and objetivo_nacidos_madre is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Nacidos por madre</div>
+      <div class="ind-card-value ind-card-value--small">{{ fmt2(prom_nacidos_madre) }}</div>
+      <div class="ind-card-detail">30d: {{ fmt2(prom_nacidos_30d) }} · 7d: {{ fmt2(prom_nacidos_7d) }} · {{ objetivo_texto(prom_nacidos_madre, objetivo_nacidos_madre) }}</div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (prom_destetados_madre is not none and objetivo_destetados_madre is not none and prom_destetados_madre >= objetivo_destetados_madre) else ('bad' if (prom_destetados_madre is not none and objetivo_destetados_madre is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Destetados por madre</div>
+      <div class="ind-card-value ind-card-value--small">{{ fmt2(prom_destetados_madre) }}</div>
+      <div class="ind-card-detail">30d: {{ fmt2(prom_destetados_30d) }} · 7d: {{ fmt2(prom_destetados_7d) }} · {{ objetivo_texto(prom_destetados_madre, objetivo_destetados_madre) }}</div>
+    </div>
+
+    <div class="ind-card ind-card--{{ 'ok' if (destetados_mes is not none and objetivo_destetados_mes is not none and destetados_mes >= objetivo_destetados_mes) else ('bad' if (destetados_mes is not none and objetivo_destetados_mes is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Destetados (30 días)</div>
+      <div class="ind-card-value">{{ destetados_mes if destetados_mes is not none else '—' }}</div>
+      <div class="ind-card-detail">Prom. hist: {{ fmt2(prom_historico_destetados_mes) }} · {{ objetivo_texto(destetados_mes, objetivo_destetados_mes) }}</div>
+    </div>
+
+  </div>
+
+  <div class="ind-section">
+    <div class="ind-section-title">Tasa de preñez</div>
+    <div class="ind-card ind-card--{{ 'ok' if (tasa_preniez_sem_mes is not none and objetivo_preniez_sem is not none and tasa_preniez_sem_mes >= objetivo_preniez_sem) else ('bad' if (tasa_preniez_sem_mes is not none and objetivo_preniez_sem is not none) else 'accent') }} avoid-break">
+      <div class="ind-card-title">Promedio mensual (114+ días, validación 110–120)</div>
+      <div class="ind-card-value">{{ tasa_preniez_sem_mes is not none and (fmt2(tasa_preniez_sem_mes) ~ '%') or '—' }}{% if objetivo_preniez_sem is not none %} · {{ objetivo_texto(tasa_preniez_sem_mes, objetivo_preniez_sem) }}{% endif %}</div>
+      <div class="ind-card-detail">
+        Hist: {{ tasa_preniez_sem_total is not none and (fmt2(tasa_preniez_sem_total) ~ '%') or '—' }} · Trim: {{ tasa_preniez_sem_trim is not none and (fmt2(tasa_preniez_sem_trim) ~ '%') or '—' }} · Sem: {{ tasa_preniez_sem_semestre is not none and (fmt2(tasa_preniez_sem_semestre) ~ '%') or '—' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="ind-section">
+    <div class="ind-section-title">Diagnóstico de preñez</div>
+    <div class="ind-card ind-card--accent avoid-break">
+      <div class="ind-card-title">Validación partos 110–120 días post-inseminación</div>
+      {% if ancla_mes %}
+        <div class="ind-card-detail" style="margin-bottom:.6rem;">
+          <span style="background:rgba(56,189,248,.25);color:#7dd3fc;padding:.2rem .5rem;border-radius:6px;font-size:.75rem;">{{ ancla_mes }}</span>
+          {% if ancla_fecha %}<span class="ind-card-detail">({{ ancla_fecha.strftime('%d/%m/%Y') }})</span>{% endif %}
+        </div>
+      {% endif %}
+
+        {% if not pdf %}
+          <div class="ind-accordion accordion" id="accDebugPrenez">
+            <div class="accordion-item">
+              <h2 class="accordion-header" id="hMatch">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cMatch">
+                  Coincidencias (110–120 días)
+                </button>
+              </h2>
+              <div id="cMatch" class="accordion-collapse collapse" data-bs-parent="#accDebugPrenez">
+                <div class="accordion-body p-0">
+                  {% include 'partials/_tabla_preniez.html' %}
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header" id="hNear">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cNear">
+                  Casi coincidencias (90–130 días)
+                </button>
+              </h2>
+              <div id="cNear" class="accordion-collapse collapse" data-bs-parent="#accDebugPrenez">
+                <div class="accordion-body p-0">
+                  {% include 'partials/_tabla_preniez_near.html' %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          {% set _tabla = tabla_preniez if MAX_FILAS_PDF is none else tabla_preniez[:MAX_FILAS_PDF] %}
+          <h6 class="mt-3">Coincidencias (110–120 días)</h6>
+          {% if _tabla and _tabla|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+              <thead>
+                <tr>
+                  <th>Madre</th>
+                  <th>Fecha Inseminación</th>
+                  <th>Fecha Nacimiento</th>
+                  <th>Diferencia (días)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in _tabla %}
+                <tr>
+                  <td>{{ r.madre }}</td>
+                  <td>{{ r.fecha_ins and r.fecha_ins.strftime('%d/%m/%Y') }}</td>
+                  <td>{{ r.fecha_nac and r.fecha_nac.strftime('%d/%m/%Y') }}</td>
+                  <td>{{ r.dif_dias }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if MAX_FILAS_PDF and tabla_preniez|length > MAX_FILAS_PDF %}
+            <small class="text-muted">Mostrando {{ MAX_FILAS_PDF }} de {{ tabla_preniez|length }} registros…</small>
+          {% endif %}
+          {% else %}
+            <div class="p-2 text-muted">Sin coincidencias en 110–120 días.</div>
+          {% endif %}
+
+          {% set _near = debug_preniez if MAX_FILAS_PDF is none else debug_preniez[:MAX_FILAS_PDF] %}
+          <h6 class="mt-3">Casi coincidencias (90–130 días)</h6>
+          {% if _near and _near|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+              <thead>
+                <tr>
+                  <th>Madre</th>
+                  <th>Fecha Inseminación</th>
+                  <th>Fecha Nacimiento</th>
+                  <th>Diferencia (días)</th>
+                  <th>|dif−115|</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in _near %}
+                <tr>
+                  <td>{{ r.madre }}</td>
+                  <td>{{ r.fecha_ins and r.fecha_ins.strftime('%d/%m/%Y') }}</td>
+                  <td>{{ r.fecha_nac and r.fecha_nac.strftime('%d/%m/%Y') }}</td>
+                  <td>{{ r.dif_dias }}</td>
+                  <td>{{ r.dist115 }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if MAX_FILAS_PDF and debug_preniez|length > MAX_FILAS_PDF %}
+            <small class="text-muted">Mostrando {{ MAX_FILAS_PDF }} de {{ debug_preniez|length }} registros…</small>
+          {% endif %}
+          {% else %}
+            <div class="p-2 text-muted">No hay registros en 90–130 días.</div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="ind-footer {% if pdf %}d-none{% endif %}">
+    <a href="/dashboard" class="btn btn-primary">Volver al dashboard</a>
+  </div>
+</div>
+
+{% if not pdf %}
+<script>
+const btnBackup = document.getElementById('btnBackup');
+if (btnBackup) {
+  btnBackup.addEventListener('click', function() {
+    fetch('/indicadores_backup')
+      .then(r => r.json())
+      .then(data => {
+        alert(data.mensaje || 'Snapshot guardado.');
+        {% if MOSTRAR_PANEL_INDICADORES %}
+        if (typeof cargarEvolucion === 'function') cargarEvolucion();
+        {% endif %}
+      })
+      .catch(err => alert('Error guardando snapshot: ' + err));
+  });
+}
+
+{% if MOSTRAR_PANEL_INDICADORES %}
+function fmt2(v){
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toFixed(2) : v;
+}
+function safe(val){ return (val===null||val===undefined)?'':val; }
+
+function parseFecha(s){
+  if(!s) return null;
+  const d = new Date(s);
+  if(!isNaN(d)) return d;
+  const m = String(s).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){
+    const dd = +m[1], MM = +m[2], yyyy = +((m[3].length===2)?('20'+m[3]):m[3]);
+    const d2 = new Date(yyyy, MM-1, dd);
+    return isNaN(d2) ? null : d2;
+  }
+  return null;
+}
+
+const estadoEvo = { registros: [], totalGlobal: 0, mostrandoTodo: false };
+
+function renderEvolucion(){
+  const tb  = document.querySelector('#tablaEvolucion tbody');
+  const lbl = document.getElementById('resumenCortes');
+  const btn = document.getElementById('toggleCortes');
+
+  tb.innerHTML = '';
+
+  const regs = estadoEvo.registros || [];
+  if(regs.length === 0){
+    tb.innerHTML = `<tr><td colspan="9">Sin datos</td></tr>`;
+    if(lbl) lbl.textContent = 'Sin cortes disponibles';
+    if(btn) btn.disabled = true;
+    return;
+  }
+
+  const aMostrar = estadoEvo.mostrandoTodo ? regs : [regs[0]];
+
+  aMostrar.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td>${safe(row.fecha_corte)}</td>
+      <td>${safe(row.anio_semana)}</td>
+      <td>${safe(row.anio_mes)}</td>
+      <td>${safe(row.nacidos_total_semana)}</td>
+      <td>${safe(row.nacidos_total_mes)}</td>
+      <td>${safe(row.destetados_total_semana)}</td>
+      <td>${safe(row.destetados_total_mes)}</td>
+      <td>${fmt2(row.prom_hist_nacidos)}</td>
+      <td>${fmt2(row.prom_hist_destetados)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  const total = regs.length;
+  const global = estadoEvo.totalGlobal || total;
+  const mostrando = estadoEvo.mostrandoTodo ? total : 1;
+
+  if(lbl){
+    if(global > total){
+      lbl.textContent = `Mostrando ${mostrando} de ${total} cortes (se ocultaron ${global - total} por antigüedad, máx. 30).`;
+    }else{
+      lbl.textContent = `Mostrando ${mostrando} de ${total} cortes.`;
+    }
+  }
+  if(btn){
+    btn.textContent = estadoEvo.mostrandoTodo ? 'Ocultar cortes anteriores' : 'Ver todos los cortes';
+    btn.disabled = (total <= 1);
+  }
+}
+
+function cargarEvolucion(){
+  fetch('/indicadores_evolucion')
+    .then(r=>r.json())
+    .then(data=>{
+      const tb=document.querySelector('#tablaEvolucion tbody');
+
+      if(data.status==='ok' && Array.isArray(data.registros)){
+        estadoEvo.totalGlobal = data.registros.length;
+
+        let regs = data.registros
+          .map(r => {
+            const d = parseFecha(r.fecha_corte);
+            return { ...r, _ts: d ? d.getTime() : 0 };
+          })
+          .sort((a,b) => b._ts - a._ts)
+          .slice(0, 30);
+
+        estadoEvo.registros = regs;
+        estadoEvo.mostrandoTodo = false;
+        renderEvolucion();
+      }else{
+        tb.innerHTML = `<tr><td colspan="9">${data.mensaje||'Sin datos'}</td></tr>`;
+        const lbl=document.getElementById('resumenCortes');
+        if(lbl) lbl.textContent='—';
+      }
+    })
+    .catch(err=>{
+      document.querySelector('#tablaEvolucion tbody').innerHTML =
+        `<tr><td colspan="9">Error cargando datos: ${err}</td></tr>`;
+      const lbl=document.getElementById('resumenCortes');
+      if(lbl) lbl.textContent='—';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const btn=document.getElementById('toggleCortes');
+  if(btn){
+    btn.addEventListener('click', ()=>{
+      estadoEvo.mostrandoTodo = !estadoEvo.mostrandoTodo;
+      renderEvolucion();
+    });
+  }
+  cargarEvolucion();
+});
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}

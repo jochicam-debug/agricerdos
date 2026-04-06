@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}✏️ Editar Terminación{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background-color: #f8f9fa;
+        padding: 40px;
+    }
+
+    .container {
+        max-width: 600px;
+        background-color: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #2c3e50;
+    }
+
+    .btn-primary {
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+
+    .btn-primary:hover {
+        background-color: #218838;
+    }
+
+    .form-label {
+        font-weight: 600;
+    }
+
+    .volver {
+        margin-top: 20px;
+        text-align: center;
+    }
+
+    .volver a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    .volver a:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="container">
+    <h2>✏️ Editar evento de terminación</h2>
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label">Fecha ingreso</label>
+            <input type="date" name="Fecha ingreso" class="form-control" value="{{ evento['Fecha ingreso'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Cantidad</label>
+            <input type="number" name="Cantidad" class="form-control" step="1" value="{{ evento['Cantidad'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Peso tropa</label>
+            <input type="number" name="Peso tropa" class="form-control" step="0.01" value="{{ evento['Peso tropa'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Pista</label>
+            <input type="text" name="Pista" class="form-control" value="{{ evento['Pista'] }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Observaciones</label>
+            <input type="text" name="Observaciones" class="form-control" value="{{ evento['Observaciones'] }}">
+        </div>
+
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary">💾 Guardar cambios</button>
+        </div>
+    </form>
+
+    <div class="volver">
+        <a href="{{ url_for('ver_terminacion') }}">← Volver al listado</a>
+    </div>
+</div>
+{% endblock %}

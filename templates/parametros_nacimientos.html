@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Parámetros de Nacimientos{% endblock %}
+
+{% block content %}
+{#--- Fallbacks seguros si alguna variable no viene del backend ---#}
+{% set colores = colores or {} %}
+{% set umbrales = umbrales or {} %}
+{% set umbrales_avanzados = umbrales_avanzados or {} %}
+
+<div class="container py-4">
+  <h3 class="mb-3">Parámetros de Nacimientos</h3>
+  <p class="text-muted">
+    Definí la paleta de colores por métrica y los umbrales simples (verde/amarillo).
+    <br class="d-none d-md-block">
+    <small>Este formulario guarda en <code>parametros_nacimientos.json</code> los campos que tu route procesa.</small>
+  </p>
+
+  <form method="POST" novalidate>
+
+    {# ================== MACRO: Tarjeta de COLORES por métrica ================== #}
+    {% macro card_colores(nombre, metric) %}
+    {% set C = colores.get(metric, {}) or {} %}
+    <div class="card mb-4">
+      <div class="card-header fw-bold">{{ nombre }} — Colores</div>
+      <div class="card-body">
+        <div class="row g-3 align-items-center">
+          {% for nivel in ('verde','amarillo','rojo') %}
+          {% set trip = C.get(nivel, {}) or {} %}
+          <div class="col-12 col-lg-4">
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-capitalize" style="min-width:78px">{{ nivel }}</span>
+              <div style="width:26px;height:26px;border-radius:6px;border:1px solid #000;background:{{ trip.get('bg','#ffffff') }}"></div>
+              <input name="{{ metric }}_{{ nivel }}_bg" class="form-control form-control-sm" style="max-width:130px"
+                     placeholder="#bg" value="{{ trip.get('bg','') }}">
+              <input name="{{ metric }}_{{ nivel }}_bd" class="form-control form-control-sm" style="max-width:130px"
+                     placeholder="#borde" value="{{ trip.get('bd','') }}">
+              <input name="{{ metric }}_{{ nivel }}_tx" class="form-control form-control-sm" style="max-width:130px"
+                     placeholder="#texto" value="{{ trip.get('tx','') }}">
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endmacro %}
+
+    {# ================== MACRO: Tarjeta de UMBRALES simples ================== #}
+    {% macro card_umbrales(nombre, metric, placeholder_verde, placeholder_amarillo, es_entero=False) %}
+    {% set U = (umbrales.get(metric, {}) or {}) %}
+    <div class="card mb-4">
+      <div class="card-header fw-bold">{{ nombre }} — Umbrales</div>
+      <div class="card-body">
+        <div class="row g-2 align-items-center">
+          <div class="col-auto"><span class="badge bg-success">Verde</span></div>
+          <div class="col-6 col-md-3">
+            <input name="u_{{ metric }}_verde" type="text" class="form-control form-control-sm"
+                   value="{{ U.get('verde') if U.get('verde') is not none else '' }}"
+                   placeholder="{{ placeholder_verde }}">
+          </div>
+
+          <div class="col-auto"><span class="badge bg-warning text-dark">Amarillo</span></div>
+          <div class="col-6 col-md-3">
+            <input name="u_{{ metric }}_amarillo" type="text" class="form-control form-control-sm"
+                   value="{{ U.get('amarillo') if U.get('amarillo') is not none else '' }}"
+                   placeholder="{{ placeholder_amarillo }}">
+          </div>
+        </div>
+        <div class="form-text">
+          Se interpreta como esquema “mayor es mejor (≥)”. {% if es_entero %}Valores enteros.{% else %}Usá punto o coma decimal.{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endmacro %}
+
+    {# ======= Tarjetas de COLORES ======= #}
+    {{ card_colores("Nacidos vivos", "vivos") }}
+    {{ card_colores("Destetados", "destetados") }}
+    {{ card_colores("Peso promedio", "peso") }}
+
+    {# ======= Tarjetas de UMBRALES SIMPLES (names que tu route ya persiste) ======= #}
+    {{ card_umbrales("Nacidos vivos", "vivos", "12", "10", es_entero=True) }}
+    {{ card_umbrales("Destetados", "destetados", "10", "8", es_entero=True) }}
+    {{ card_umbrales("Peso promedio (kg)", "peso", "1.30", "1.00") }}
+
+    {# ======= Tasa (simples) ======= #}
+    {% set UT = umbrales.get('tasa', {}) %}
+    <div class="card mb-4">
+      <div class="card-header fw-bold">Tasa de destete — Umbrales</div>
+      <div class="card-body">
+        <div class="row g-2 mb-2 align-items-center">
+          <div class="col-auto"><strong>Modo</strong></div>
+          <div class="col-auto">
+            <select name="modo_tasa" class="form-select form-select-sm">
+              <option value="gte" selected>Mayor es mejor (≥)</option>
+              <option value="lte" {{ 'selected' if (UT.get('modo') or '')=='lte' }}>Menor es mejor (≤)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2 align-items-center">
+          <div class="col-auto"><span class="badge bg-success">Verde</span></div>
+          <div class="col-6 col-md-3">
+            <input name="u_tasa_verde" type="text" class="form-control form-control-sm"
+                   value="{{ UT.get('verde') if UT.get('verde') is not none else '' }}" placeholder="85.0">
+          </div>
+          <div class="col-auto"><span class="badge bg-warning text-dark">Amarillo</span></div>
+          <div class="col-6 col-md-3">
+            <input name="u_tasa_amarillo" type="text" class="form-control form-control-sm"
+                   value="{{ UT.get('amarillo') if UT.get('amarillo') is not none else '' }}" placeholder="78.0">
+          </div>
+        </div>
+        <div class="form-text">Usá punto o coma decimal. El rojo será el resto por debajo de amarillo.</div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('nacimientos.nacimientos') }}" class="btn btn-outline-secondary">← Volver</a>
+      <button class="btn btn-primary">💾 Guardar parámetros</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

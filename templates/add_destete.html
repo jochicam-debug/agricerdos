@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}➕ Agregar Evento de Destete{% endblock %}
+
+{% block head_extra %}
+<style>
+    .form-card {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 32px;
+        box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+        border: 1px solid #e2e8f0;
+    }
+
+    .form-label {
+        font-weight: 700;
+        color: #1e293b !important;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 1rem;
+        border: 1px solid #cbd5e1;
+    }
+
+    .form-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+    }
+
+    .btn-primary {
+        background: #2563eb !important;
+        border: none;
+        font-size: 1.05rem;
+        font-weight: 600;
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    .btn-danger-soft {
+        background: #dc2626 !important;
+        border: none;
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: #fff !important;
+        white-space: nowrap;
+    }
+    .btn-danger-soft:hover { filter: brightness(0.95); }
+
+    .btn-secondary-soft {
+        background: #0f172a !important;
+        border: 1px solid rgba(255,255,255,0.12);
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: #fff !important;
+        white-space: nowrap;
+    }
+    .btn-secondary-soft:hover { filter: brightness(1.05); }
+
+    .hint {
+        color: #334155;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .cancel-link {
+        color: #e2e8f0;
+        font-weight: 600;
+        transition: .2s;
+    }
+    .cancel-link:hover { color: #fff; }
+
+    /* tabla */
+    .table-wrap { overflow-x: auto; }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+    th, td {
+        border: 1px solid #e2e8f0;
+        padding: 10px;
+        vertical-align: top;
+    }
+    th {
+        background: #f8fafc;
+        color: #0f172a;
+        font-weight: 800;
+        text-align: left;
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+    .actions-col { width: 140px; text-align: center; white-space: nowrap; }
+
+    @media (max-width: 720px) {
+        .form-card { padding: 18px; }
+        th { font-size: 0.9rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <h1 class="text-center mb-4" style="color:#ffffff; font-weight:800;">
+        ➕ Agregar Evento de Destete (hasta 5)
+    </h1>
+
+    <!-- ✅ novalidate: desactiva el "Complete este campo" del navegador -->
+    <form method="POST" novalidate class="mx-auto form-card" style="max-width: 980px;" id="form-destete">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="hint">
+                Completá hasta <b>5</b> eventos y guardá todo junto.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-secondary-soft" id="btn-copy-fecha">
+                    📅 Copiar fecha 1 → todas
+                </button>
+                <button type="button" class="btn btn-danger-soft" id="btn-clear">
+                    🧹 Limpiar 5 filas
+                </button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>📅 Fecha</th>
+                        <th>📍 Sector</th>
+                        <th>🐷 Cantidad</th>
+                        <th>⚖️ Peso Total (kg)</th>
+                        <th class="actions-col">Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="rows">
+                    {% for i in range(5) %}
+                    <tr class="row-item">
+                        <td>
+                            <input type="date" name="fecha[]" class="form-control">
+                        </td>
+                        <td>
+                            <input type="text" name="sector[]" class="form-control" placeholder="Ej. pb1 / destete 1">
+                        </td>
+                        <td>
+                            <input type="number" name="cantidad[]" min="1" step="1" class="form-control" placeholder="Ej. 120">
+                        </td>
+                        <td>
+                            <!-- text para permitir coma decimal (el route lo convierte) -->
+                            <input type="text" name="peso_total[]" class="form-control" placeholder="Ej. 3450,50 o 3450.50">
+                        </td>
+                        <td class="actions-col">
+                            <button type="button" class="btn btn-danger-soft btn-clear-row">Limpiar</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 mt-3" id="btn-submit">
+            💾 Guardar Eventos
+        </button>
+    </form>
+
+    <div class="text-center mt-4">
+        <a href="{{ url_for('ver_destete') }}" class="cancel-link">
+            ← Cancelar y volver
+        </a>
+    </div>
+
+</div>
+
+<script>
+(function(){
+    const form = document.getElementById('form-destete');
+    const btnSubmit = document.getElementById('btn-submit');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopyFecha = document.getElementById('btn-copy-fecha');
+
+    function clearRow(tr){
+        tr.querySelectorAll('input').forEach(i => i.value = '');
+    }
+
+    document.querySelectorAll('.btn-clear-row').forEach(btn => {
+        btn.addEventListener('click', () => clearRow(btn.closest('tr')));
+    });
+
+    btnClear.addEventListener('click', () => {
+        document.querySelectorAll('.row-item').forEach(r => clearRow(r));
+    });
+
+    btnCopyFecha.addEventListener('click', () => {
+        const firstDate = document.querySelector('input[name="fecha[]"]')?.value || '';
+        if (!firstDate) return;
+        document.querySelectorAll('input[name="fecha[]"]').forEach((inp, idx) => {
+            if (idx === 0) return;
+            if (!inp.value) inp.value = firstDate; // copia solo si está vacío
+        });
+    });
+
+    form.addEventListener('submit', () => {
+        // ✅ como ya no hay validación HTML obligatoria, esto no te bloquea el submit
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Guardando...';
+    });
+})();
+</script>
+{% endblock %}

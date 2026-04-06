@@ -1,0 +1,161 @@
+<h2 id="flujos">17. Flujos operativos recomendados</h2>
+<h3>17.1 Puesta en marcha de datos maestros</h3>
+<ol>
+  <li><strong>Madres y catálogos:</strong> cargar o importar <code>madres</code> activas y datos base (genética, estado).</li>
+  <li><strong>Precios:</strong> completar <span class="ruta">/precios</span> (precio base + IVA por insumo) antes de interpretar costos.</li>
+  <li><strong>Formulación:</strong> revisar <span class="ruta">/formulas</span> y guardar; validar que la fila de precios refleja la tabla <code>precios</code>.</li>
+</ol>
+<h3>17.2 Ciclo reproductivo</h3>
+<ol>
+  <li>Registrar <strong>inseminaciones</strong> el día del servicio.</li>
+  <li>Registrar <strong>nacimientos</strong> al parto (nacidos vivos, pesos, destetados cuando corresponda).</li>
+  <li>Usar <strong>estadísticas</strong> y <strong>auditoría de preñez</strong> para cerrar semanas con datos completos.</li>
+</ol>
+<h3>17.3 Ciclo productivo animal</h3>
+<ol>
+  <li><strong>Destete</strong> → <strong>Recría</strong> → <strong>Terminación</strong> en orden temporal real.</li>
+  <li>Revisar <strong>población</strong> y <strong>mortalidad</strong> para cuadrar stock con movimientos.</li>
+  <li><strong>Ventas</strong> e <strong>ingresos/egresos</strong> después del movimiento físico y facturación.</li>
+</ol>
+<h3>17.4 Económico</h3>
+<ol>
+  <li>Actualizar <strong>precios</strong> cuando cambien facturas de insumos.</li>
+  <li>Revisar <strong>costo capón</strong> y <strong>costos alimentación</strong> para decisiones de margen.</li>
+</ol>
+<h3>17.5 Consecuencias de cargar mal</h3>
+<ul>
+  <li>Fechas invertidas: rompen ventanas móviles de indicadores (últimos 30 días anclados a última fecha válida).</li>
+  <li>Madre distinta entre IA y parto: baja la tasa de preñez aparente y los cruces en indicadores.</li>
+  <li>Precios desactualizados: costo de ración y capón no reflejan la realidad aunque la formulación sea correcta.</li>
+</ul>
+
+<h2 id="interpretacion">18. Interpretación de datos e indicadores</h2>
+<ul>
+  <li><strong>Tarjetas en verde/rojo (indicadores):</strong> comparan el valor calculado con el <strong>objetivo</strong> cargado; un rojo no siempre es “falla biológica”, puede ser meta muy exigente o datos faltantes parciales.</li>
+  <li><strong>Nacidos últimos 30 días:</strong> suma anclada a la última fecha con eventos válidos en <code>nacimientos</code>, no necesariamente al calendario civil de “este mes”. Leer el rango mostrado en la tarjeta/detalle.</li>
+  <li><strong>Preñez / gestación:</strong> el cruce usa ventana 110–120 días entre inseminación y nacimiento; servicios muy recientes aún no aparecen como “confirmados”.</li>
+  <li><strong>Gráficos Plotly:</strong> usá el zoom y la leyenda; en dinámicos, verificá filtros antes de informar a terceros.</li>
+  <li><strong>Costo $/kg:</strong> en formulación es resultado de Σ(participación × precio final insumo); si un insumo está en cero en <code>precios</code>, arrastra el costo hacia abajo.</li>
+</ul>
+
+<h2 id="errores">19. Errores frecuentes y buenas prácticas</h2>
+<h3>19.1 Carga</h3>
+<ul>
+  <li>Pegar desde Excel filas de “Total” en tablas de eventos.</li>
+  <li>Usar comas y puntos decimales mezclados sin revisar el campo numérico.</li>
+  <li>Olvidar cerrar o confirmar formularios (token CSRF expirado → volver a enviar).</li>
+</ul>
+<h3>19.2 Coherencia entre módulos</h3>
+<ul>
+  <li>Misma madre con distintos formatos en IA y nacimientos.</li>
+  <li>Destete registrado antes del nacimiento o fechas imposibles.</li>
+  <li>Ventas con peso total cero y precio total distinto de cero.</li>
+</ul>
+<h3>19.3 Buenas prácticas</h3>
+<ul>
+  <li>Definir convención de ID de madre y documentarla en el establecimiento.</li>
+  <li>Cargar el mismo día o a la semana los eventos críticos (servicio, parto, muerte, venta).</li>
+  <li>Revisar mensualmente <span class="ruta">/indicadores</span> y el <span class="ruta">/mapa-diagnostico</span> ante desvíos.</li>
+  <li>Respaldar antes de restauraciones masivas (<span class="ruta">/indicadores_backup</span>).</li>
+</ul>
+
+<h2 id="glosario">20. Glosario (términos usados en el sistema)</h2>
+<dl class="manual-glosario">
+  <dt>Nacidos vivos</dt><dd>Lechones vivos registrados en el evento de parto (<code>nacimientos.nacidos_vivos</code>).</dd>
+  <dt>Destetados</dt><dd>Cantidad asociada al evento de parto o movimientos de destete según pantalla; usada en tasas de destete respecto a nacidos.</dd>
+  <dt>DNP</dt><dd>Días no productivos de la hembra; módulo dedicado en <span class="ruta">/madres/dnp</span>.</dd>
+  <dt>Tasa de preñez / auditoría</dt><dd>Análisis de conversión servicio–gestación–parto; la auditoría semanal contrasta cargas de IA con confirmaciones posteriores.</dd>
+  <dt>Peso camada / peso promedio</dt><dd>Peso total de la camada y peso medio por lechón; si falta, el sistema puede inferir promedio desde peso camada y nacidos vivos.</dd>
+  <dt>Lechones viables (por peso)</dt><dd>En indicadores, conteo de nacidos con peso medio de evento ≥ 1,0 kg (regla en código de contexto de indicadores).</dd>
+  <dt>Costo por kg (ración)</dt><dd>Costo de la tonelada o kg de fórmula según participación de insumos y precios finales de <code>precios</code>.</dd>
+  <dt>Costo capón</dt><dd>Costo acumulado por animal en terminación integrando alimentación (formulación + consumos) y gastos fijos opcionales.</dd>
+  <dt>Genética</dt><dd>Línea o raza asociada a la madre o lote para reportes de <span class="ruta">/produccion_por_genetica</span>.</dd>
+  <dt>Lote cerrado</dt><dd>Grupo de animales con ingreso y egreso común en módulo <span class="ruta">/lotes</span>.</dd>
+  <dt>IVA 10,5% / 21%</dt><dd>Flags por insumo en <code>precios</code> que determinan el multiplicador sobre precio base para obtener precio final usado en formulación.</dd>
+</dl>
+
+<h2 id="anexo">21. Anexo técnico básico</h2>
+<ul>
+  <li>Los datos viven en <strong>PostgreSQL</strong>; la aplicación Flask expone rutas HTTP que ejecutan SQL vía pandas/psycopg2.</li>
+  <li>Algunas pantallas aplican <strong>limpieza</strong> al leer (p. ej. eliminar filas de resumen en nacimientos) para no distorsionar KPIs.</li>
+  <li>Los <strong>PDF</strong> se arman con plantillas Jinja y, en varios casos, librerías como pdfkit o matplotlib según informe.</li>
+  <li>El pie del menú puede mostrar texto legacy (“SQLite”); en esta versión productiva la fuente principal es PostgreSQL según configuración de despliegue.</li>
+  <li>Para listado exacto de columnas de cada tabla, consultar al administrador o el esquema en migraciones Alembic / SQL del proyecto.</li>
+</ul>
+
+<h2 id="checklist-capturas">22. Checklist de capturas reales a incorporar</h2>
+<p>Colocá cada archivo en <code>static/manual/screenshots/</code> con el nombre exacto (extensión <code>.png</code>). Si usás JPG, convertí a PNG o renombrá manteniendo el slug.</p>
+<div class="manual-checklist">
+  <ul class="manual-checklist-cols">
+    <li><code>navegacion_menu_dashboard.png</code></li>
+    <li><code>sistema_dashboard.png</code></li>
+    <li><code>sistema_mapa_diagnostico.png</code></li>
+    <li><code>sistema_indicadores_backup.png</code></li>
+    <li><code>sistema_recordatorios.png</code></li>
+    <li><code>modulo_indicadores.png</code></li>
+    <li><code>ia_integrada_consultas.png</code></li>
+    <li><code>nacimientos_eventos.png</code></li>
+    <li><code>nacimientos_estadisticas.png</code></li>
+    <li><code>nacimientos_estadisticas_dinamicas.png</code></li>
+    <li><code>nacimientos_peso_lechones.png</code></li>
+    <li><code>nacimientos_informe_pdf.png</code></li>
+    <li><code>nacimientos_tasa_destete_mensual.png</code></li>
+    <li><code>inseminacion_registro.png</code></li>
+    <li><code>inseminacion_padrillos.png</code></li>
+    <li><code>inseminacion_listado_padrillos.png</code></li>
+    <li><code>inseminacion_estadisticas.png</code></li>
+    <li><code>inseminacion_madres_maternidad.png</code></li>
+    <li><code>inseminacion_informe_madres.png</code></li>
+    <li><code>inseminacion_auditoria_preniez.png</code></li>
+    <li><code>madres_listado.png</code></li>
+    <li><code>madres_ficha_madre.png</code></li>
+    <li><code>madres_ficha_ciclos_reproduccion.png</code></li>
+    <li><code>madres_dnp.png</code></li>
+    <li><code>madres_dias_caidos.png</code></li>
+    <li><code>madres_produccion_genetica.png</code></li>
+    <li><code>madres_reposicion.png</code></li>
+    <li><code>destete_registro.png</code></li>
+    <li><code>destete_estadisticas.png</code></li>
+    <li><code>recria_registro.png</code></li>
+    <li><code>recria_estadisticas.png</code></li>
+    <li><code>terminacion_registro.png</code></li>
+    <li><code>terminacion_estadisticas.png</code></li>
+    <li><code>crecimiento_seguimiento_drt.png</code></li>
+    <li><code>sanidad_panel.png</code></li>
+    <li><code>sanidad_evento_nuevo.png</code></li>
+    <li><code>sanidad_eventos_lista.png</code></li>
+    <li><code>sanidad_vacunas.png</code></li>
+    <li><code>sanidad_plan.png</code></li>
+    <li><code>sanidad_analisis_lista.png</code></li>
+    <li><code>sanidad_analisis_nuevo.png</code></li>
+    <li><code>sanidad_plan_analisis.png</code></li>
+    <li><code>lotes_lista.png</code></li>
+    <li><code>lotes_nuevo.png</code></li>
+    <li><code>lotes_detalle.png</code></li>
+    <li><code>poblacion_stock.png</code></li>
+    <li><code>poblacion_mortalidad.png</code></li>
+    <li><code>poblacion_historial.png</code></li>
+    <li><code>costos_capon_principal.png</code></li>
+    <li><code>costos_capon_fijos.png</code></li>
+    <li><code>alimentacion_formulas.png</code></li>
+    <li><code>alimentacion_precios.png</code></li>
+    <li><code>alimentacion_nutricion.png</code></li>
+    <li><code>alimentacion_elaboraciones.png</code></li>
+    <li><code>alimentacion_historial_elaboraciones.png</code></li>
+    <li><code>alimentacion_stock.png</code></li>
+    <li><code>alimentacion_consumido.png</code></li>
+    <li><code>alimentacion_costos.png</code></li>
+    <li><code>alimentacion_alimentos.png</code></li>
+    <li><code>finanzas_ventas_animales.png</code></li>
+    <li><code>finanzas_estadisticas_ventas_animales.png</code></li>
+    <li><code>finanzas_ventas.png</code></li>
+    <li><code>finanzas_ingresos_egresos.png</code></li>
+    <li><code>finanzas_resumen.png</code></li>
+    <li><code>alertas_programar.png</code></li>
+    <li><code>alertas_enviadas.png</code></li>
+    <li><code>objetivos_ver.png</code></li>
+    <li><code>objetivos_editar.png</code></li>
+    <li><code>objetivos_produccion.png</code></li>
+  </ul>
+</div>
+<p class="note">Total: <strong>69</strong> archivos en la lista. Podés omitir capturas de pantallas que no usen en su establecimiento; el marco mostrará el texto de “Captura pendiente” hasta que exista el PNG. Opcionales adicionales (misma pantalla, scroll): <code>alertas_programar_scroll2.png</code>, <code>alertas_programar_scroll3.png</code>, <code>alertas_programar_scroll4.png</code> — solo si las incorporás al PDF impreso manualmente.</p>

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}📒 Historial Ingresos y Egresos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2 class="mb-4">📒 Historial de Ingresos y Egresos</h2>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('finanzas.ingresos_egresos') }}" class="btn btn-outline-secondary">&larr; Volver</a>
+
+    <a href="{{ url_for(
+        'finanzas.exportar_pdf_historial_ingresos_egresos',
+        fecha_desde=fecha_desde or '',
+        fecha_hasta=fecha_hasta or '',
+        tipo=tipo or '',
+        buscar=buscar or ''
+    ) }}" class="btn btn-danger">
+      🖨️ Exportar PDF
+    </a>
+  </div>
+
+  <!-- Filtros -->
+  <form method="get" class="row g-3 mb-4">
+    <div class="col-md-3">
+      <label class="form-label">Desde</label>
+      <input type="date" name="fecha_desde" class="form-control" value="{{ fecha_desde or '' }}">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Hasta</label>
+      <input type="date" name="fecha_hasta" class="form-control" value="{{ fecha_hasta or '' }}">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Tipo</label>
+      <select name="tipo" class="form-select">
+        <option value="" {% if not tipo %}selected{% endif %}>Todos</option>
+        <option value="ingreso" {% if tipo == 'ingreso' %}selected{% endif %}>Ingreso</option>
+        <option value="egreso" {% if tipo == 'egreso' %}selected{% endif %}>Egreso</option>
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Buscar en descripción</label>
+      <input type="text" name="buscar" class="form-control" placeholder="Palabra clave..." value="{{ buscar or '' }}">
+    </div>
+
+    <div class="col-md-12 text-end">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+    </div>
+  </form>
+
+  {% if datos %}
+    <div class="table-responsive">
+      <table class="table table-bordered text-center align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Categoría</th>
+            <th>Descripción</th>
+            <th>Origen</th>
+            <th class="text-success">Ingreso ($)</th>
+            <th class="text-danger">Egreso ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in datos %}
+          <tr>
+            <td>{{ fila['fecha'] or '-' }}</td>
+            <td style="text-transform: capitalize;">{{ fila['tipo'] or '' }}</td>
+            <td style="text-transform: capitalize;">{{ (fila['categoria'] or '')|replace('_', ' ') }}</td>
+            <td>{{ fila['descripcion'] or '' }}</td>
+            <td>
+              {% if fila['origen'] == 'ventas' %}
+                <span class="badge bg-success">Ventas</span>
+              {% else %}
+                <span class="badge bg-secondary">Manual</span>
+              {% endif %}
+            </td>
+            <td class="text-success">
+              {% if (fila['tipo'] or '').lower() == 'ingreso' %}
+                <strong>${{ '%.2f' % (fila['monto'] or 0) }}</strong>
+              {% endif %}
+            </td>
+            <td class="text-danger">
+              {% if (fila['tipo'] or '').lower() == 'egreso' %}
+                <strong>${{ '%.2f' % (fila['monto'] or 0) }}</strong>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-body">
+        <div class="row text-center">
+          <div class="col-md-4">
+            <h5 class="text-success">💵 Total Ingresos</h5>
+            <p style="font-size: 1.6rem;" class="text-success fw-bold">${{ '%.2f' % total_ingresos }}</p>
+          </div>
+          <div class="col-md-4">
+            <h5 class="text-danger">💸 Total Egresos</h5>
+            <p style="font-size: 1.6rem;" class="text-danger fw-bold">${{ '%.2f' % total_egresos }}</p>
+          </div>
+          <div class="col-md-4">
+            <h5>🧮 Saldo Final</h5>
+            <p style="font-size: 1.8rem;" class="fw-bold {{ 'text-success' if saldo >= 0 else 'text-danger' }}">
+              ${{ '%.2f' % saldo }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  {% else %}
+    <div class="alert alert-info">No se encontraron movimientos con los filtros seleccionados.</div>
+  {% endif %}
+</div>
+{% endblock %}

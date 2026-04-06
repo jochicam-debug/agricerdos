@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}✏️ Editar Evento de Destete{% endblock %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 550px;">
+    <div class="card shadow p-4">
+        <h2 class="text-center mb-4 text-primary">✏️ Editar Evento de Destete</h2>
+        <form method="POST">
+            <div class="mb-3">
+                <label for="fecha" class="form-label fw-bold">Fecha</label>
+                <input type="date" class="form-control" id="fecha" name="fecha" value="{{ event['Fecha'] }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="sector" class="form-label fw-bold">Sector</label>
+                <input type="text" class="form-control" id="sector" name="sector" value="{{ event['Sector'] }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="cantidad" class="form-label fw-bold">Cantidad</label>
+                <input type="number" class="form-control" id="cantidad" name="cantidad" min="0" value="{{ event['Cantidad'] }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="peso_total" class="form-label fw-bold">Peso Total (kg)</label>
+                <input type="number" step="0.01" min="0" class="form-control" id="peso_total" name="peso_total" value="{{ event['Peso Total'] }}" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-3">💾 Guardar Cambios</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <a href="{{ url_for('ver_destete') }}" class="text-decoration-none text-muted fw-semibold">← Cancelar y volver</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

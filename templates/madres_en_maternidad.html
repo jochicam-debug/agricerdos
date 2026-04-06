@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Madres en Maternidad{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <h2 class="titulo-impresion mb-1">
+                🐖 Madres a Maternidad por Lote (semana) - Total: {{ total_madres }}
+            </h2>
+            {% if info_texto %}
+            <p class="text-muted mb-0"><small>{{ info_texto }}</small></p>
+            {% endif %}
+        </div>
+        <button class="btn btn-success" onclick="window.print()">
+            🖨️ Imprimir
+        </button>
+    </div>
+    
+    <div class="table-responsive mt-3">
+        <table class="table table-bordered text-center align-middle">
+            <thead class="table-primary">
+                <tr>
+                    {% for semana in semanas %}
+                        <th class="semana-header">
+                            <strong>{{ semana }}</strong><br>
+                            <small><strong>{{ conteo_por_semana[semana] }} madres</strong></small>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    {% for semana in semanas %}
+                        <td>
+                            {% for madre in madres_por_semana[semana] %}
+                                <div class="mb-2 madre-nombre">
+                                    <strong>{{ madre.madre }}</strong><br>
+                                    <span class="madre-fecha">
+                                        {{ madre.fecha_str if madre.fecha_str else (madre.fecha_entrada.strftime('%d/%m/%Y') if madre.fecha_entrada else '') }}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+/* === Tamaños y estilos generales === */
+.titulo-impresion {
+    font-size: 45px;
+    font-weight: bold;
+}
+
+.semana-header {
+    font-size: 24px !important;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.madre-nombre {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.madre-fecha {
+    font-weight: normal !important;
+    color: #6c757d; /* gris suave */
+}
+
+/* === Estilos para impresión === */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .container, .container * {
+        visibility: visible;
+    }
+    .container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    button {
+        display: none !important;
+    }
+    .titulo-impresion {
+        font-size: 45px !important;
+        font-weight: bold !important;
+    }
+    .madre-nombre {
+        font-size: 24px !important;
+        font-weight: bold !important;
+    }
+    .madre-fecha {
+        font-weight: normal !important;
+        color: #444 !important;
+    }
+}
+</style>
+{% endblock %}

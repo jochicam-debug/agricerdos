@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Listado de Madres{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #f8f9fa;
+        padding: 40px;
+    }
+    h1 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+    .contador-activas {
+        text-align: center;
+        font-size: 1.1rem;
+        color: #155724;
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        display: inline-block;
+    }
+    form {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    input[type="text"] {
+        padding: 10px;
+        width: 200px;
+        font-size: 1rem;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+    }
+    button {
+        padding: 10px 18px;
+        font-size: 1rem;
+        background-color: #28a745;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        margin-left: 10px;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #1e7e34;
+    }
+    .grupo {
+        margin-bottom: 40px;
+    }
+    .grupo h2 {
+        color: #004a99;
+        margin-bottom: 15px;
+        text-align: center;
+    }
+    .madre-lista {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+    }
+    .madre-card {
+        color: white;
+        padding: 12px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: bold;
+        width: 170px;
+        text-align: center;
+        box-shadow: 1px 1px 5px rgba(0,0,0,0.1);
+        transition: background-color 0.2s ease;
+    }
+    .madre-card small {
+        display: block;
+        font-weight: normal;
+        font-size: 0.85rem;
+        color: #e0e0e0;
+        margin-top: 4px;
+    }
+    .bg-success {
+        background-color: #28a745 !important;
+    }
+    .bg-secondary {
+        background-color: #6c757d !important;
+    }
+    .boton-agregar {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+</style>
+
+<h1>🐖 Listado de Madres Agrupadas por Rango</h1>
+
+<!-- ✅ Botón Agregar (sin url_for para evitar BuildError) -->
+<div class="boton-agregar">
+    <a href="#"
+       class="btn btn-primary btn-lg"
+       onclick="const i=document.getElementById('buscador'); if(i){ i.scrollIntoView({behavior:'smooth', block:'center'}); i.focus(); } return false;">
+        ➕ Agregar Nueva Madre
+    </a>
+</div>
+
+<!-- ✅ Botón Mostrar Todas o Solo Activas -->
+<div class="text-center mb-3">
+    <form method="get">
+        {% if not mostrar_todas %}
+            <button type="submit" name="mostrar_todas" value="1" class="btn btn-outline-primary">
+                👀 Ver también madres inactivas y retiradas
+            </button>
+        {% else %}
+            <a href="{{ url_for('lista_madres') }}" class="btn btn-outline-secondary">
+                ✅ Ver solo madres activas
+            </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- ✅ Contador de activas -->
+<div class="contador-activas">
+    🔢 Total de madres activas: <strong>{{ total_activas }}</strong>
+</div>
+
+<!-- 🔍 Buscador corregido -->
+<form onsubmit="buscarMadre(event)">
+    <input type="text" id="buscador" placeholder="Buscar madre..." required>
+    <button type="submit">🔍 Buscar</button>
+</form>
+
+<script>
+    function buscarMadre(event) {
+        event.preventDefault();
+        const madre = document.getElementById("buscador").value.trim();
+        if (madre) {
+            window.location.href = "/madres/" + encodeURIComponent(madre);
+        }
+    }
+</script>
+
+<!-- 📊 Agrupación por rango -->
+{% set grupos = {
+    '100–490': [],
+    '500–599': [],
+    '600–1000': [],
+    '2000–2999': [],
+    '3000–3999': [],
+    '4000–4999': [],
+    '6000–6999': [],
+    '8000–8999': []
+} %}
+
+{% for madre, datos in madres_info.items() %}
+    {% set numero = madre|int %}
+    {% if 100 <= numero <= 490 %}
+        {% set _ = grupos['100–490'].append((madre, datos)) %}
+    {% elif 500 <= numero <= 599 %}
+        {% set _ = grupos['500–599'].append((madre, datos)) %}
+    {% elif 600 <= numero <= 1000 %}
+        {% set _ = grupos['600–1000'].append((madre, datos)) %}
+    {% elif 2000 <= numero <= 2999 %}
+        {% set _ = grupos['2000–2999'].append((madre, datos)) %}
+    {% elif 3000 <= numero <= 3999 %}
+        {% set _ = grupos['3000–3999'].append((madre, datos)) %}
+    {% elif 4000 <= numero <= 4999 %}
+        {% set _ = grupos['4000–4999'].append((madre, datos)) %}
+    {% elif 6000 <= numero <= 6999 %}
+        {% set _ = grupos['6000–6999'].append((madre, datos)) %}
+    {% elif 8000 <= numero <= 8999 %}
+        {% set _ = grupos['8000–8999'].append((madre, datos)) %}
+    {% endif %}
+{% endfor %}
+
+{% for rango, lista in grupos.items() %}
+    {% if lista %}
+    <div class="grupo">
+        <h2>Grupo {{ rango }}</h2>
+        <div class="madre-lista">
+            {% for madre, datos in lista|sort %}
+                {% set estado = datos.get('estado', '')|lower %}
+                {% if estado != 'retirada' %}
+                    {% set clase_color = 'bg-success' if estado == 'activa' else 'bg-secondary' %}
+                    <a href="{{ url_for('madre_ficha', nombre=('%s' % madre).replace('.0', '').strip()) }}" class="madre-card {{ clase_color }}">
+                        {{ madre }}
+                        <small>📅 {{ datos.get('fecha', '—') }}</small>
+                        <small>🧬 {{ datos.get('genetica', '—') }}</small>
+                        <small>🔎 {{ datos.get('estado', '—') }}</small>
+                        <small title="Días no productivos (suma histórica)">📉 DNP {{ datos.get('dnp_total', 0) }} d</small>
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}

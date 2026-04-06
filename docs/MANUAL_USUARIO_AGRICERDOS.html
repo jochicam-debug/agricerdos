@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manual de usuario — AgriCerdos</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      color: #1e293b;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12px 16px 32px;
+    }
+    h1 { font-size: 1.65rem; border-bottom: 2px solid #0ea5e9; padding-bottom: 0.35rem; margin-top: 0; }
+    h2 { font-size: 1.2rem; color: #0369a1; margin-top: 1.4rem; page-break-after: avoid; }
+    h3 { font-size: 1.05rem; color: #0f172a; margin-top: 1rem; page-break-after: avoid; }
+    p { margin: 0.45rem 0; text-align: justify; }
+    ul, ol { margin: 0.35rem 0 0.6rem 1.2rem; padding-left: 0.9rem; }
+    li { margin: 0.2rem 0; }
+    code, .ruta { font-family: Consolas, "Courier New", monospace; font-size: 0.88em; background: #f1f5f9; padding: 0.08em 0.35em; border-radius: 3px; }
+    .meta { color: #64748b; font-size: 0.92rem; margin-bottom: 1.2rem; }
+    .note { background: #f0f9ff; border-left: 4px solid #0ea5e9; padding: 0.5rem 0.75rem; margin: 0.75rem 0; font-size: 0.95rem; }
+    .section { page-break-inside: avoid; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.5rem 0; }
+    th, td { border: 1px solid #cbd5e1; padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; }
+    @media print {
+      body { padding: 0; font-size: 10pt; }
+      a { color: #000; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Manual de usuario — AgriCerdos</h1>
+<p class="meta">Sistema de gestión para criaderos porcinos. Documento orientado al uso diario desde el navegador. Los datos se almacenan en base PostgreSQL; la interfaz es web con menú lateral y panel principal (dashboard).</p>
+<p class="note"><strong>Manual operativo completo (2026):</strong> la versión actual con portada, cada ítem del menú lateral, tablas “qué lee / qué calcula”, flujos, glosario y checklist de capturas reales está solo en la aplicación: abrí <span class="ruta">/manual-usuario</span> (menú Sistema o dashboard). Colocá PNG en <span class="ruta">static/manual/screenshots/</span> según <code>README_CAPTURAS.md</code>. Documento de referencia Markdown: <span class="ruta">docs/MANUAL_USUARIO_AGRICERDOS_COMPLETO.md</span>.</p>
+
+<div class="section">
+<h2>1. Introducción</h2>
+<p><strong>AgriCerdos</strong> integra registro reproductivo (nacimientos, inseminación, madres), crecimiento (destete, recría, terminación), sanidad, nutrición y formulación, población, lotes, finanzas básicas, indicadores y alertas. El acceso habitual es por red local o VPN, iniciando sesión con usuario y contraseña.</p>
+<p>La <strong>barra superior</strong> ofrece impresión y descarga de PDF cuando la pantalla lo permite. El <strong>menú lateral</strong> (icono ☰ en pantallas chicas) agrupa las secciones por tema. El <strong>dashboard</strong> (<span class="ruta">/dashboard</span>) concentra accesos rápidos y alertas resumidas.</p>
+</div>
+
+<div class="section">
+<h2>2. Primeros pasos</h2>
+<h3>2.1 Inicio de sesión</h3>
+<p>Abra la URL que le indique su administrador. En <span class="ruta">/login</span> ingrese correo y contraseña. Si la sesión expira o falla el token de formulario (CSRF), el sistema pedirá reintentar el envío.</p>
+<h3>2.2 Dashboard</h3>
+<p>Desde el inicio ve tarjetas por módulo (nacimientos, inseminación, madres, destete, recría, terminación, sanidad, lotes, población, formulación, precios, costo capón, IA, indicadores, alertas, ventas, recordatorios, configuración, respaldos, ingresos/egresos, etc.). Cada tarjeta enlaza a la sección correspondiente. Puede haber widgets de reloj, clima y cotizaciones de cereales (Rosario).</p>
+<h3>2.3 Cerrar sesión</h3>
+<p>Use el botón de salida en la barra superior para finalizar la sesión de forma segura.</p>
+</div>
+
+<div class="section">
+<h2>3. Reproducción y cría</h2>
+
+<h3>3.1 Nacimientos</h3>
+<p><strong>Rutas principales:</strong> listado y gestión en el blueprint de nacimientos (p. ej. <span class="ruta">/nacimientos</span>), alta en <span class="ruta">/nacimientos/nuevo</span>, edición y baja por formularios dedicados.</p>
+<ul>
+  <li><strong>Eventos:</strong> registro de partos vinculados a madre y fecha; conviene mantener coherencia con el número de madre usado en inseminación.</li>
+  <li><strong>Estadísticas e informes:</strong> <span class="ruta">/estadisticas_nacimientos</span>, estadísticas dinámicas e informe PDF desde el submenú.</li>
+  <li><strong>Peso lechones:</strong> informe en <span class="ruta">/peso_lechones</span> (reportes).</li>
+  <li><strong>Parámetros:</strong> pantallas bajo <span class="ruta">/parametros</span> para ajustes del módulo cuando estén habilitados.</li>
+</ul>
+
+<h3>3.2 Inseminación</h3>
+<p><strong>Registro:</strong> <span class="ruta">/inseminaciones</span> — listado de servicios; <span class="ruta">/inseminaciones/nuevo</span> para cargar uno nuevo. <strong>Editar / eliminar</strong> desde las acciones de cada fila (<span class="ruta">/editar_inseminacion/&lt;id&gt;</span>, POST a eliminar).</p>
+<ul>
+  <li><strong>Padrillos y dosis:</strong> <span class="ruta">/inseminaciones/padrillos</span> (extracciones) y <span class="ruta">/inseminaciones/padrillos/listado</span> para el catálogo.</li>
+  <li><strong>Estadísticas:</strong> <span class="ruta">/estadisticas_inseminacion</span>.</li>
+  <li><strong>Madres a maternidad</strong> e <strong>informe de madres inseminadas</strong> desde el menú correspondiente.</li>
+  <li><strong>Auditoría tasa de preñez:</strong> <span class="ruta">/inseminacion/auditoria-preniez</span>.</li>
+  <li><strong>Normalizar madres:</strong> acción administrativa que unifica formatos del campo madre en la tabla de inseminación (desde flujos previstos en la app).</li>
+</ul>
+
+<h3>3.3 Madres</h3>
+<p><strong>Listado:</strong> <span class="ruta">/madres</span>. <strong>Ficha y edición:</strong> <span class="ruta">/ficha_madre/&lt;nombre&gt;</span> y <span class="ruta">/editar_madre/&lt;madre&gt;</span> (o ruta equivalente <span class="ruta">/madres/editar/…</span>). <strong>DNP</strong> en <span class="ruta">/madres/dnp</span>. Informes de días caídos y producción por genética en reportes. <strong>Reposición</strong> en <span class="ruta">/reposicion</span>. <strong>Madres en maternidad</strong> en <span class="ruta">/madres_maternidad</span>.</p>
+
+<h3>3.4 Destete</h3>
+<p><strong>Vista principal:</strong> <span class="ruta">/destete</span>. <strong>Agregar</strong> evento: <span class="ruta">/add_destete</span>. <strong>Editar / eliminar</strong> por id. <strong>Estadísticas:</strong> <span class="ruta">/estadisticas_destete</span>. <strong>Exportar:</strong> <span class="ruta">/exportar_destete</span>. Existe utilidad para depurar duplicados vía ruta dedicada en el módulo destete.</p>
+
+<h3>3.5 Recría</h3>
+<p>Análogo al destete: <span class="ruta">/recria</span>, <span class="ruta">/add_recria</span>, edición y borrado por id, <span class="ruta">/estadisticas_recria</span>. Los resúmenes semanales pueden mostrar mensajes informativos cuando el cálculo es automático en base SQL.</p>
+
+<h3>3.6 Terminación (engorde)</h3>
+<p><strong>Listado:</strong> <span class="ruta">/ver_terminacion</span>. <strong>Alta:</strong> <span class="ruta">/agregar_terminacion</span>. <strong>Editar / eliminar</strong> por id. <strong>Estadísticas:</strong> <span class="ruta">/estadisticas_terminacion</span>. Acciones de cierre de semana si están disponibles en su despliegue.</p>
+
+<h3>3.7 Seguimiento cruce destete–recría</h3>
+<p>Las rutas <span class="ruta">/seguimiento-destete-recria</span> y <span class="ruta">/evolucion-promedios-drt</span> ofrecen vistas de seguimiento y evolución de promedios entre etapas; úselas para análisis conjunto.</p>
+</div>
+
+<div class="section">
+<h2>4. Sanidad</h2>
+<p><strong>Panel:</strong> <span class="ruta">/sanidad</span>. Desde allí se accede a:</p>
+<ul>
+  <li><strong>Eventos sanitarios:</strong> alta (<span class="ruta">/sanidad/eventos/nuevo</span>) e historial (<span class="ruta">/sanidad/eventos</span>), con posibilidad de eliminar según permisos.</li>
+  <li><strong>Vacunas:</strong> catálogo en <span class="ruta">/sanidad/vacunas</span>.</li>
+  <li><strong>Plan de vacunación:</strong> <span class="ruta">/sanidad/plan</span> y marcado de aplicaciones completadas.</li>
+  <li><strong>Análisis:</strong> listado <span class="ruta">/sanidad/analisis</span>, programación <span class="ruta">/sanidad/analisis/nuevo</span>, carga de resultado y bajas.</li>
+  <li><strong>Plan de análisis recurrente:</strong> <span class="ruta">/sanidad/plan_analisis</span>.</li>
+</ul>
+<p class="note">Las alertas del dashboard pueden tomar datos de sanidad (retiros, vencimientos, planes próximos) cuando estén configurados.</p>
+</div>
+
+<div class="section">
+<h2>5. Seguimiento por lote</h2>
+<p>Para esquemas de <strong>lote cerrado</strong>: <span class="ruta">/lotes</span> lista lotes y KPIs; <span class="ruta">/lotes/nuevo</span> crea uno. En la ficha de un lote (<span class="ruta">/lotes/&lt;id&gt;</span>) se registran <strong>pesadas</strong> y <strong>consumo</strong>; puede <strong>cerrar</strong> o <strong>eliminar</strong> el lote según política del establecimiento.</p>
+</div>
+
+<div class="section">
+<h2>6. Población y mortalidad</h2>
+<p><strong>Stock y movimientos:</strong> <span class="ruta">/poblacion</span> (población por etapa, ajustes vía <span class="ruta">/poblacion/editar/&lt;etapa&gt;</span>). <strong>Historial:</strong> <span class="ruta">/historial_poblacion</span> con edición/eliminación de líneas según reglas de la pantalla.</p>
+<p><strong>Mortalidad mensual:</strong> <span class="ruta">/mortalidad</span>.</p>
+</div>
+
+<div class="section">
+<h2>7. Alimentación, precios y costos</h2>
+
+<h3>7.1 Precios (fuente única)</h3>
+<p><span class="ruta">/precios</span> — Cada fila es un insumo. Los valores definidos aquí son la <strong>fuente única</strong> de precios para formulación y el resto de cálculos que lean la tabla <code>precios</code>. Puede indicar <strong>IVA 10,5 %</strong> o <strong>21 %</strong> por fila; el precio final usado en el sistema se calcula en esta pantalla a partir del importe base y el IVA elegido. Si no aplica IVA, el precio final coincide con el importe base. Guarde con el botón al pie del formulario.</p>
+
+<h3>7.2 Formulación</h3>
+<p><span class="ruta">/formulas</span> — Tabla de formulación por etapas e insumos; muestra costos por kg según los precios unificados. El guardado persiste cambios en la base; existen acciones para <strong>núcleos puros</strong> y, si está habilitado, <strong>restaurar</strong> desde respaldo interno (<span class="ruta">/formulas/restaurar</span>). Revise mensajes de confirmación o error tras guardar.</p>
+
+<h3>7.3 Nutrición</h3>
+<p><span class="ruta">/nutricion</span> — Parámetros y tablas nutricionales asociados al plan de alimentación; guardado mediante el flujo de la propia vista.</p>
+
+<h3>7.4 Elaboraciones</h3>
+<p><span class="ruta">/elaboraciones</span> para cargar elaboraciones; <span class="ruta">/historial-elaboraciones</span> para consultar historial; eliminación múltiple vía POST dedicado si la interfaz lo ofrece.</p>
+
+<h3>7.5 Stock de alimento</h3>
+<p><span class="ruta">/stock</span> — Movimientos y existencias según el diseño de su instalación.</p>
+
+<h3>7.6 Alimento consumido</h3>
+<p><span class="ruta">/alimento-consumido</span> — Registro o consulta de consumo.</p>
+
+<h3>7.7 Costos de alimentación</h3>
+<p><span class="ruta">/costos-alimentacion</span> — Vista de costos; puede existir eliminación de ítems puntuales (<span class="ruta">/eliminar-costo</span> POST).</p>
+
+<h3>7.8 Costo capón</h3>
+<p><span class="ruta">/costos_capon</span> — Integra formulados, consumos por capón y análisis económico. <strong>Gastos fijos:</strong> altas, edición y baja bajo <span class="ruta">/costos_capon/fijos/…</span>. Los precios de insumos provienen de la tabla de precios unificada.</p>
+
+<h3>7.9 Alimentos (legacy / auxiliar)</h3>
+<p>Si su menú incluye <span class="ruta">/alimentos</span>, úselo según la convención local del establecimiento (catálogo o ajustes complementarios).</p>
+</div>
+
+<div class="section">
+<h2>8. Finanzas</h2>
+<ul>
+  <li><strong>Venta de animales:</strong> <span class="ruta">/ventas_animales</span>, con edición, baja y <span class="ruta">/estadisticas_ventas_animales</span>.</li>
+  <li><strong>Registro e historial de ventas:</strong> <span class="ruta">/ventas</span> (altas, edición por id, eliminación).</li>
+  <li><strong>Ingresos y egresos:</strong> <span class="ruta">/ingresos-egresos</span>; historial en <span class="ruta">/historial-ingresos-egresos</span>; edición y eliminación de movimientos puntuales.</li>
+  <li><strong>Finanzas:</strong> <span class="ruta">/finanzas</span> — vista resumen si está implementada en su versión.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>9. Indicadores, KPIs y diagnóstico</h2>
+<ul>
+  <li><strong>Indicadores:</strong> <span class="ruta">/indicadores</span> — tablero de KPIs productivos.</li>
+  <li><strong>Evolución:</strong> <span class="ruta">/indicadores_evolucion</span>.</li>
+  <li><strong>Respaldos:</strong> <span class="ruta">/indicadores_backup</span> — historial de backups y restauración (según configuración del servidor).</li>
+  <li><strong>Mapa de diagnóstico:</strong> <span class="ruta">/mapa-diagnostico</span> — guía por áreas del sistema.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>10. Reportes en PDF y exportaciones</h2>
+<p>Desde el menú o las pantallas correspondientes puede generar, entre otros:</p>
+<ul>
+  <li>PDF de indicadores (<span class="ruta">/reportes/indicadores_pdf</span> u HTML previo).</li>
+  <li>PDF de ficha de madre, costo capón, elaboraciones, costos, historial de ingresos/egresos (rutas bajo prefijo <code>/reportes/</code> según versión).</li>
+  <li>Informes de nacimientos en PDF desde el submenú de nacimientos.</li>
+</ul>
+<p>La barra superior también ofrece <strong>Imprimir</strong> y <strong>Descargar PDF</strong> en páginas que lo soporten.</p>
+</div>
+
+<div class="section">
+<h2>11. Alertas, recordatorios y WhatsApp</h2>
+<ul>
+  <li><strong>Configurar / programar alertas:</strong> <span class="ruta">/alertas</span>, <span class="ruta">/programar_alertas</span> (mensajes programados, posible integración WhatsApp según configuración).</li>
+  <li><strong>Ejecutar envío</strong> y <strong>vista previa</strong> cuando existan (<span class="ruta">/alertas/ejecutar</span>, <span class="ruta">/alertas/vista_previa</span>).</li>
+  <li><strong>Historial de enviadas:</strong> <span class="ruta">/alertas_enviadas</span>.</li>
+  <li><strong>Recordatorios:</strong> <span class="ruta">/recordatorios</span> (altas y bajas por id).</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>12. Objetivos de producción</h2>
+<p><span class="ruta">/ver_objetivos</span> — consulta; <span class="ruta">/editar_objetivos</span> — edición; <span class="ruta">/objetivos_produccion</span> — objetivos vinculados a producción.</p>
+</div>
+
+<div class="section">
+<h2>13. Herramientas y utilidades</h2>
+<ul>
+  <li><strong>Calculadora:</strong> <span class="ruta">/abrir_calculadora</span>.</li>
+  <li><strong>IA (consultas):</strong> <span class="ruta">/ia</span> — preguntas en lenguaje natural sobre datos (disponibilidad según despliegue y permisos).</li>
+  <li><strong>Actualización de datos de padrillos:</strong> <span class="ruta">/actualizar_padrillos</span> si está publicada.</li>
+  <li><strong>Cierre de semana</strong> en módulos que lo conserven por compatibilidad (p. ej. terminación): puede mostrar efectos acotados según la versión SQL.</li>
+</ul>
+<p class="note"><strong>Cerrar servidor:</strong> en el menú lateral existe una acción para detener la aplicación. Use solo si es administrador del equipo y entiende el impacto en usuarios concurrentes.</p>
+</div>
+
+<div class="section">
+<h2>14. Vista pública (solo lectura)</h2>
+<p>Bajo el prefijo <span class="ruta">/publico/</span> hay vistas de solo consulta (por ejemplo dashboard público, listados de nacimientos, inseminaciones o terminación) pensadas para exposición limitada sin edición.</p>
+</div>
+
+<div class="section">
+<h2>15. Administración técnica breve</h2>
+<ul>
+  <li><strong>Salud de base de datos:</strong> <span class="ruta">/db_check</span>, <span class="ruta">/test_pg</span> (según entorno).</li>
+  <li><strong>Backups:</strong> suelen programarse al inicio/cierre del proceso; la pantalla de respaldos permite revisar historial y restaurar en entornos configurados para ello.</li>
+  <li><strong>Seguridad:</strong> formularios relevantes incluyen token CSRF; no comparta enlaces con sesión iniciada en equipos públicos.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>16. Glosario rápido de rutas (referencia)</h2>
+<table>
+  <thead><tr><th>Concepto</th><th>Ruta típica</th></tr></thead>
+  <tbody>
+    <tr><td>Inicio / dashboard</td><td><code>/dashboard</code></td></tr>
+    <tr><td>Login</td><td><code>/login</code></td></tr>
+    <tr><td>Precios insumos</td><td><code>/precios</code></td></tr>
+    <tr><td>Formulación</td><td><code>/formulas</code></td></tr>
+    <tr><td>Inseminación</td><td><code>/inseminaciones</code></td></tr>
+    <tr><td>Nacimientos</td><td><code>/nacimientos</code></td></tr>
+    <tr><td>Madres</td><td><code>/madres</code></td></tr>
+    <tr><td>Destete / Recría / Terminación</td><td><code>/destete</code>, <code>/recria</code>, <code>/ver_terminacion</code></td></tr>
+    <tr><td>Sanidad</td><td><code>/sanidad</code></td></tr>
+    <tr><td>Lotes</td><td><code>/lotes</code></td></tr>
+    <tr><td>Población</td><td><code>/poblacion</code></td></tr>
+    <tr><td>Indicadores</td><td><code>/indicadores</code></td></tr>
+  </tbody>
+</table>
+<p class="meta" style="margin-top:1.5rem;">— Fin del manual — Generado para impresión o exportación a PDF desde el navegador (marzo 2026).</p>
+</div>
+
+</body>
+</html>

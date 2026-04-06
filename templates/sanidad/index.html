@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Sanidad - AgriCerdos{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% macro tipo_evento_lbl(t) -%}
+{% if t == 'vacunacion' %}Vacunación{% elif t == 'tratamiento' %}Tratamiento{% elif t == 'diagnostico' %}Diagnóstico{% elif t == 'muerte' %}Muerte{% elif t == 'bioseguridad' %}Bioseguridad{% else %}{{ t }}{% endif %}
+{%- endmacro %}
+
+{% macro tipo_analisis_lbl(a) -%}
+{% set t = (a.tipo_analisis or '')|lower %}
+{% if t == 'otro' and a.nombre_personalizado %}{{ a.nombre_personalizado }}{% elif t == 'brucelosis' %}Brucelosis{% elif t == 'aujeszky' %}Aujeszky{% elif t == 'prrs' %}PRRS{% elif t == 'app' %}APP{% else %}{{ a.tipo_analisis|title }}{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<style>
+  .san-wrap { max-width: 1280px; margin: 0 auto; }
+  .san-kpi { background: linear-gradient(145deg, rgba(30,41,59,.95), rgba(15,23,42,.98));
+    border: 1px solid rgba(148,163,184,.28); border-radius: 14px; padding: 1rem 1.1rem; height: 100%; }
+  .san-kpi .lbl { font-size: .72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+  .san-kpi .val { font-size: 1.5rem; font-weight: 700; color: #f1f5f9; }
+  .san-chart-box { background: rgba(15,23,42,.55); border: 1px solid rgba(148,163,184,.25); border-radius: 14px; padding: 1rem; margin-top: 1.25rem; }
+</style>
+
+<div class="san-wrap">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">🩺 Sanidad</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-light btn-sm" href="{{ url_for('sanidad_vacunas') }}">Catálogo vacunas</a>
+      <a class="btn btn-outline-light btn-sm" href="{{ url_for('sanidad_eventos_lista') }}">Historial eventos</a>
+      <a class="btn btn-outline-light btn-sm" href="{{ url_for('sanidad_plan_analisis_config') }}">Plan análisis</a>
+    </div>
+  </div>
+
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="san-kpi"><div class="lbl">Retiros activos</div><div class="val">{{ retiros|length }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="san-kpi"><div class="lbl">Análisis venc. / ≤20 d</div><div class="val text-warning">{{ vencidos|length }} / {{ proximos|length }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="san-kpi"><div class="lbl">Vacunaciones 14 d</div><div class="val">{{ vacunaciones_proximas|length }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="san-kpi"><div class="lbl">Eventos este mes</div><div class="val">{{ eventos_mes|length }}</div></div>
+    </div>
+  </div>
+
+  {% if retiros|length > 0 or vencidos|length > 0 %}
+  <div class="alert alert-danger border-0 mb-3">
+    <strong>Alerta sanitaria</strong>
+    <ul class="mb-0 mt-2 small">
+      {% for e in retiros %}
+      <li>Retiro: <strong>{{ e.producto or '—' }}</strong> ({{ tipo_evento_lbl(e.tipo) }}, {{ e.etapa }})</li>
+      {% endfor %}
+      {% for a in vencidos %}
+      <li>Análisis vencido: <strong>{{ tipo_analisis_lbl(a) }}</strong> — vence/referencia {{ (a.fecha_vencimiento or a.fecha_programada)|fmt_fecha_rec }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if proximos|length > 0 %}
+  <div class="alert alert-warning border-0 mb-3 text-dark">
+    <strong>Análisis por vencer (≤ 20 días)</strong>
+    <ul class="mb-0 mt-2 small">
+      {% for a in proximos %}
+      <li>
+        <strong>{{ tipo_analisis_lbl(a) }}</strong>
+        {% if (a.tipo_analisis or '')|lower in ['brucelosis','aujeszky'] %}<span class="badge bg-danger">SENASA</span>{% endif %}
+        — {{ a.dias_restantes }} días
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('sanidad_evento_nuevo') }}">Registrar evento</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('sanidad_analisis_nuevo') }}">Programar análisis</a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('sanidad_analisis_lista') }}">Ver todos los análisis</a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('sanidad_plan') }}">Plan de vacunación</a>
+  </div>
+
+  <h2 class="h5 text-secondary mb-2">Próximas vacunaciones del plan</h2>
+  <div class="table-responsive mb-4 rounded border border-secondary border-opacity-25">
+    <table class="table table-dark table-striped table-sm mb-0">
+      <thead><tr><th>Fecha</th><th>Vacuna</th><th>Etapa</th><th></th></tr></thead>
+      <tbody>
+        {% for p in vacunaciones_proximas %}
+        <tr>
+          <td>{{ p.fecha_programada.strftime('%d/%m/%Y') if p.fecha_programada else '—' }}</td>
+          <td>{{ p.nombre_vacuna }}</td>
+          <td>{{ p.etapa }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('sanidad_plan_completar', plan_id=p.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-success btn-sm">Marcar como hecha</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-muted">No hay vacunaciones pendientes en los próximos 14 días.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="h5 text-secondary mb-2">Últimos 10 eventos sanitarios</h2>
+  <div class="table-responsive mb-4 rounded border border-secondary border-opacity-25">
+    <table class="table table-dark table-striped table-sm mb-0">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Etapa</th><th>Cant.</th><th>Retiro hasta</th></tr></thead>
+      <tbody>
+        {% for e in ultimos_10 %}
+        <tr>
+          <td>{{ e.fecha.strftime('%d/%m/%Y') if e.fecha else '—' }}</td>
+          <td>{{ tipo_evento_lbl(e.tipo) }}</td>
+          <td>{{ e.producto or '—' }}</td>
+          <td>{{ e.etapa }}</td>
+          <td>{{ e.cantidad_animales or '—' }}</td>
+          <td>{{ e.retiro_hasta.strftime('%d/%m/%Y') if e.retiro_hasta else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-muted">Sin eventos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="h5 text-secondary mb-2">Análisis vencidos y por vencer</h2>
+  <div class="table-responsive mb-4 rounded border border-secondary border-opacity-25">
+    <table class="table table-dark table-striped table-sm mb-0">
+      <thead><tr><th>Tipo</th><th>Etapa</th><th>Vencimiento</th><th>Días</th><th>Último resultado</th><th></th></tr></thead>
+      <tbody>
+        {% for a in venc_y_prox %}
+        <tr>
+          <td>{{ tipo_analisis_lbl(a) }}</td>
+          <td>{{ a.etapa }}</td>
+          <td>{{ (a.fecha_vencimiento or a.fecha_programada)|fmt_fecha_rec }}</td>
+          <td>
+            {% set d = a.dias_restantes %}
+            {% if d < 0 %}<span class="badge bg-danger">{{ d }}</span>
+            {% elif d <= 20 %}<span class="badge bg-warning text-dark">{{ d }}</span>
+            {% else %}<span class="badge bg-success">{{ d }}</span>{% endif %}
+          </td>
+          <td>{{ a.resultado or '—' }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-info" href="{{ url_for('sanidad_analisis_resultado', analisis_id=a.id) }}">Cargar resultado</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-muted">Sin análisis en alerta.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if chart_labels and chart_labels|length > 0 %}
+  <div class="san-chart-box">
+    <h2 class="h6 text-secondary mb-3">Eventos por tipo (últimos 60 días)</h2>
+    <canvas id="sanChartEventos" height="100"></canvas>
+  </div>
+  <script>
+    (function(){
+      const el = document.getElementById('sanChartEventos');
+      if (!el || typeof Chart === 'undefined') return;
+      const labels = {{ chart_labels|tojson }};
+      const data = {{ chart_values|tojson }};
+      new Chart(el, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Eventos',
+            data,
+            backgroundColor: 'rgba(14,165,233,0.65)',
+            borderColor: 'rgba(56,189,248,0.9)',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: { mode: 'index', intersect: false }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.15)' } },
+            y: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: 'rgba(148,163,184,0.15)' } }
+          }
+        }
+      });
+    })();
+  </script>
+  {% endif %}
+</div>
+{% endblock %}

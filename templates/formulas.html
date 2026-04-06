@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+
+{% block title %}Formulación de Alimentos - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  /* ——— Formulación: tabla tipo dashboard (oscuro, sticky, legible) ——— */
+  :root {
+    --formulas-bg: #0f172a;
+    --formulas-surface: #1e293b;
+    --formulas-border: rgba(148, 163, 184, 0.22);
+    --formulas-text: #e2e8f0;
+    --formulas-muted: #94a3b8;
+    --formulas-accent: #f59e0b;
+    --formulas-accent-soft: rgba(245, 158, 11, 0.18);
+    --formulas-insumo-bg: rgba(30, 41, 59, 0.65);
+    --formulas-nucleo-bg: rgba(245, 158, 11, 0.08);
+    --formulas-costo-bg: rgba(34, 197, 94, 0.12);
+    --formulas-precio-row: rgba(245, 158, 11, 0.15);
+    --formulas-th-h: 108px;
+    --formulas-z-head: 25;
+    --formulas-z-etapa: 26;
+    --formulas-z-costo: 27;
+  }
+
+  .wrap-full {
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+
+  .table-zone { margin-top: 12px; }
+
+  /* Contenedor scroll + tarjeta */
+  .formulas-table-shell {
+    background: var(--formulas-surface);
+    border: 1px solid var(--formulas-border);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  .formulas-table-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: min(72vh, 780px);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-color: rgba(148, 163, 184, 0.45) rgba(15, 23, 42, 0.5);
+    scrollbar-width: thin;
+  }
+  .formulas-table-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+  .formulas-table-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 8px;
+  }
+  .formulas-table-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.4);
+    border-radius: 8px;
+  }
+
+  #formulasTable {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+    color: var(--formulas-text);
+    background: var(--formulas-bg);
+  }
+
+  #formulasTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--formulas-z-head);
+    background: #1a2332;
+    color: var(--formulas-text);
+    font-weight: 600;
+    text-align: center;
+    vertical-align: bottom;
+    border-bottom: 2px solid var(--formulas-border);
+    border-right: 1px solid var(--formulas-border);
+    padding: 0;
+    line-height: 1.2;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  #formulasTable thead th:last-child {
+    border-right: none;
+  }
+
+  /* Encabezado etapa */
+  #formulasTable thead th.columna-etapa {
+    min-width: 128px;
+    width: 128px;
+    max-width: 160px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--formulas-muted);
+    background: linear-gradient(180deg, #1e293b 0%, #172033 100%);
+    position: sticky;
+    left: 0;
+    z-index: var(--formulas-z-etapa);
+    border-right: 2px solid var(--formulas-accent-soft);
+    box-shadow: 4px 0 12px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Encabezados insumos: texto horizontal multilínea (más legible que vertical) */
+  #formulasTable thead th.th-vertical {
+    min-width: 56px;
+    max-width: 76px;
+    width: 64px;
+    vertical-align: bottom;
+    padding: 0 4px 8px;
+  }
+
+  #formulasTable thead th.th-vertical .th-ing-wrap {
+    min-height: var(--formulas-th-h);
+    max-height: var(--formulas-th-h);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 6px 2px 8px;
+    box-sizing: border-box;
+  }
+
+  #formulasTable thead th.th-vertical .vtext {
+    display: block;
+    max-width: 100%;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
+    hyphens: auto;
+    color: #cbd5e1;
+  }
+
+  /* Grupos de columnas (tono + separador) */
+  #formulasTable thead th.th-col-insumo {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), #1a2332);
+  }
+  #formulasTable thead th.th-col-nucleo {
+    background: linear-gradient(180deg, rgba(120, 53, 15, 0.35), #1a2332);
+    border-left: 2px solid rgba(245, 158, 11, 0.35);
+  }
+  #formulasTable thead th.th-col-tonelada {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.12), #1a2332);
+    border-left: 2px solid rgba(59, 130, 246, 0.35);
+    min-width: 72px;
+    width: 76px;
+    font-size: 0.62rem;
+    padding: 8px 4px;
+    color: #93c5fd;
+  }
+
+  /* Columna premium Costo x kg */
+  #formulasTable thead th.columna-costo.formulas-sticky-costo {
+    min-width: 96px;
+    width: 100px;
+    padding: 12px 10px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #86efac;
+    background: linear-gradient(180deg, rgba(22, 163, 74, 0.35), #14532d) !important;
+    border-left: 3px solid rgba(34, 197, 94, 0.65);
+    position: sticky;
+    right: 0;
+    z-index: var(--formulas-z-costo);
+    box-shadow: -6px 0 16px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Cuerpo */
+  #formulasTable tbody td {
+    text-align: right;
+    vertical-align: middle;
+    padding: 8px 8px;
+    border-right: 1px solid var(--formulas-border);
+    border-bottom: 1px solid var(--formulas-border);
+    background: var(--formulas-insumo-bg);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--formulas-text);
+  }
+
+  #formulasTable tbody td:last-child {
+    border-right: none;
+  }
+
+  #formulasTable tbody td.columna-etapa,
+  #formulasTable tbody td[data-col="etapa"] {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+    min-width: 128px;
+    width: 128px;
+    max-width: 180px;
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+    font-weight: 600;
+    font-size: 0.78rem;
+    color: #f1f5f9;
+    background: #252f43 !important;
+    border-right: 2px solid var(--formulas-accent-soft);
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.2);
+  }
+
+  #formulasTable tbody td.td-col-nucleo {
+    background: rgba(245, 158, 11, 0.06);
+    border-left: 1px solid rgba(245, 158, 11, 0.15);
+  }
+
+  #formulasTable tbody td.td-col-tonelada {
+    background: rgba(59, 130, 246, 0.08);
+    color: #bfdbfe;
+    border-left: 2px solid rgba(59, 130, 246, 0.25);
+    font-weight: 600;
+  }
+
+  #formulasTable tbody td.columna-costo {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    min-width: 96px;
+    width: 100px;
+    text-align: right;
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: #86efac !important;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.2), rgba(20, 83, 45, 0.55)) !important;
+    border-left: 3px solid rgba(34, 197, 94, 0.5) !important;
+    box-shadow: -6px 0 14px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Fila precios ($/kg) */
+  #formulasTable tbody tr.formulas-row-precio td {
+    background: var(--formulas-precio-row);
+    color: #fef3c7;
+    font-weight: 700;
+    border-top: 2px solid rgba(245, 158, 11, 0.55);
+    border-bottom: 2px solid rgba(245, 158, 11, 0.55);
+  }
+  #formulasTable tbody tr.formulas-row-precio td[data-col="etapa"] {
+    background: rgba(120, 53, 15, 0.45) !important;
+    color: #fde68a !important;
+  }
+  #formulasTable tbody tr.formulas-row-precio td.columna-costo {
+    background: linear-gradient(90deg, rgba(120, 53, 15, 0.35), rgba(22, 101, 52, 0.5)) !important;
+    color: #bbf7d0 !important;
+  }
+
+  /* Celdas editables hover */
+  #formulasTable tbody td[contenteditable="true"]:hover {
+    outline: 1px solid rgba(245, 158, 11, 0.45);
+    outline-offset: -2px;
+    cursor: text;
+  }
+  #formulasTable tbody td[contenteditable="true"]:focus {
+    outline: 2px solid var(--formulas-accent);
+    outline-offset: -2px;
+    background: rgba(30, 41, 59, 0.95);
+  }
+
+  /* Zebra + hover fila */
+  #formulasTable tbody tr:nth-child(even):not(.formulas-row-precio) td:not([data-col="etapa"]):not(.columna-costo) {
+    background: rgba(15, 23, 42, 0.55);
+  }
+  #formulasTable tbody tr:not(.formulas-row-precio):hover td:not([data-col="etapa"]):not(.columna-costo) {
+    background: rgba(51, 65, 85, 0.55);
+  }
+  #formulasTable tbody tr:not(.formulas-row-precio):hover td[data-col="etapa"] {
+    background: #2d3a52 !important;
+  }
+  #formulasTable tbody tr:not(.formulas-row-precio):hover td.columna-costo {
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.35), rgba(22, 101, 52, 0.65)) !important;
+  }
+
+  .columna-precio { /* refuerzo dentro de fila precio */
+    font-variant-numeric: tabular-nums;
+  }
+
+  .valor-no-cero {
+    color: #fcd34d !important;
+    font-weight: 700;
+  }
+
+  .editable-icon::after {
+    content: " ✏️";
+    font-size: 0.65rem;
+    opacity: 0.45;
+  }
+
+  .btn-save {
+    padding: 8px 14px;
+    font-weight: 700;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 1200px) {
+    :root { --formulas-th-h: 96px; }
+    #formulasTable thead th.th-vertical { min-width: 52px; width: 58px; max-width: 68px; }
+  }
+  @media (max-width: 768px) {
+    :root { --formulas-th-h: 88px; }
+    #formulasTable thead th.th-vertical .vtext { font-size: 0.6rem; }
+    #formulasTable tbody td { padding: 6px 6px; font-size: 0.75rem; }
+  }
+</style>
+
+<div class="container-fluid wrap-full mt-3">
+    <p class="small text-muted mb-2">Los importes de la fila «Precio ($/kg)» son el valor final por insumo (IVA según <a href="{{ url_for('alimentacion.editar_precios') }}">Precios de insumos</a>). Los costos por etapa se calculan con esos valores.</p>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h2>🧪 Formulación de Alimentos</h2>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('alimentacion.editar_precios') }}" class="btn btn-outline-primary btn-sm" title="Precios maestros ($/kg)">💲 Precios de insumos</a>
+      <a href="{{ url_for('alimentacion.formulas_restaurar') }}" class="btn btn-outline-warning" onclick="return confirm('¿Restaurar formulación a valores por defecto? Se borrarán los datos actuales.');">🔄 Restaurar datos</a>
+      <button id="guardarBtn" class="btn btn-success btn-save">💾 Guardar Cambios</button>
+    </div>
+  </div>
+
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+      <div class="mt-2">
+        {% for categoria, mensaje in mensajes %}
+          <div class="alert alert-{{ categoria }}">{{ mensaje }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="table-zone">
+    <p class="small mb-2 d-flex flex-wrap gap-3 align-items-center" style="color:#64748b;">
+      <span><span class="d-inline-block align-middle rounded me-1" style="width:12px;height:12px;background:rgba(245,158,11,.25);border:1px solid rgba(245,158,11,.4);"></span> Columnas núcleo (nursery, transición, 0, 00)</span>
+      <span><span class="d-inline-block align-middle rounded me-1" style="width:12px;height:12px;background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.35);"></span> Costo x tonelada</span>
+      <span><span class="d-inline-block align-middle rounded me-1" style="width:12px;height:12px;background:rgba(34,197,94,.25);border:1px solid rgba(34,197,94,.4);"></span> Costo x kg (columna fija al desplazar →)</span>
+    </p>
+    <div class="formulas-table-shell">
+    <div class="formulas-table-scroll">
+      <table id="formulasTable" class="table table-borderless align-middle mb-0">
+        <thead>
+          <tr>
+            {% set columnas_limpias = [] %}
+            {% for col in columnas %}
+              {% if col and col not in columnas_limpias and col not in ['costo_x_tonelada_duplicado','costo_x_kg'] %}
+                {% set _ = columnas_limpias.append(col) %}
+                {% if col == 'etapa' %}
+                  <th scope="col" class="columna-cabecera columna-etapa" data-col="etapa" title="{{ col }}">{{ col }}</th>
+                {% else %}
+                  {% set col_slug = col|string|lower|replace(' ', '_') %}
+                  {% set th_grupo = 'th-col-insumo' %}
+                  {% if col == 'costo_x_tonelada' %}
+                    {% set th_grupo = 'th-col-tonelada' %}
+                  {% elif col_slug in ['nursery', 'transicion', 'nucleo_0', 'nucleo_00'] %}
+                    {% set th_grupo = 'th-col-nucleo' %}
+                  {% endif %}
+                  <th scope="col" class="columna-cabecera th-vertical {{ th_grupo }}" data-col="{{ col|e }}" title="{{ col|e }}">
+                    <div class="th-ing-wrap">
+                      <span class="vtext">{{ col }}</span>
+                    </div>
+                  </th>
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            <th scope="col" class="columna-cabecera columna-costo formulas-sticky-costo" title="Costo por kilogramo de fórmula">Costo x kg</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in tabla %}
+          <tr{% if fila['etapa'] == 'Precio ($/kg)' %} class="formulas-row-precio"{% endif %}>
+            {% for col in columnas_limpias %}
+              {% set valor = fila[col] if col in fila else '' %}
+              {% set es_editable = not col.startswith('costo') %}
+              {% set mostrar_icono = es_editable and valor not in [0, '0', '', none] and col != 'etapa' %}
+              {% set col_slug = col|string|lower|replace(' ', '_') %}
+              {% set td_grupo = '' %}
+              {% if col == 'costo_x_tonelada' %}
+                {% set td_grupo = 'td-col-tonelada' %}
+              {% elif col_slug in ['nursery', 'transicion', 'nucleo_0', 'nucleo_00'] %}
+                {% set td_grupo = 'td-col-nucleo' %}
+              {% endif %}
+              <td
+                {% if es_editable %}contenteditable="true"{% endif %}
+                data-col="{{ col }}"
+                class="{% if td_grupo %}{{ td_grupo }} {% endif %}{% if col == 'etapa' %}columna-etapa {% endif %}{% if fila['etapa'] == 'Precio ($/kg)' %}columna-precio {% endif %}{% if valor not in [0, '0', '', none] and col != 'etapa' %}valor-no-cero {% endif %}{% if mostrar_icono %}editable-icon{% endif %}">
+                {{ valor if valor is not none else '' }}
+              </td>
+            {% endfor %}
+            <td class="columna-costo formulas-sticky-costo {% if fila['etapa'] == 'Precio ($/kg)' %}columna-precio{% endif %}" contenteditable="false">0.00</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    </div>
+
+  {% if resumen_formulas %}
+  <section class="resumen-formulas mt-4 p-4 rounded shadow border-0" aria-labelledby="titulo-resumen-formulas"
+           style="background: linear-gradient(145deg, rgba(30,41,59,.95), rgba(15,23,42,.98)); border: 1px solid rgba(148,163,184,.22) !important; color: #e2e8f0;">
+    <h5 id="titulo-resumen-formulas" class="mb-3 fw-bold" style="color:#fbbf24; letter-spacing:.02em;">Resumen de fórmulas y costo final</h5>
+    <p class="small mb-3" style="color:#94a3b8;">Valores tomados de la columna «Costo x kg» de la tabla (mismo cálculo del servidor).</p>
+    <div class="row g-3">
+      {% for item in resumen_formulas %}
+      <div class="col-12 col-sm-6 col-lg-4">
+        <div class="h-100 p-3 rounded-3" style="background: rgba(15,23,42,.65); border: 1px solid rgba(148,163,184,.18);">
+          <div class="text-uppercase small mb-1" style="color:#94a3b8; font-size:0.72rem; letter-spacing:.04em;">Fórmula</div>
+          <div class="fw-semibold mb-2" style="color:#f1f5f9;">{{ item.nombre }}</div>
+          <div class="fs-5 fw-bold" style="color:#86efac;">$ {{ '%.2f'|format(item.costo_x_kg) }} <span class="fs-6 fw-normal" style="color:#cbd5e1;">/kg</span></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="nucleos-puros mt-4 p-3 border rounded bg-light" style="color:#1e293b;">
+    <h5 class="mb-3" style="color:#0f172a;font-weight:800;">Núcleos puros (se usan sin mezclar)</h5>
+    <p class="small mb-3" style="color:#475569;">Precio por kg de núcleos que no entran en la tabla de formulación. Estos precios se usan en Costo Capón.</p>
+    <div class="d-flex flex-wrap gap-4 align-items-center mb-3" style="color:#1e293b;">
+      <div class="d-flex align-items-center gap-2">
+        <label for="np_nursery" class="mb-0 fw-bold" style="color:#0f172a;">Nursery:</label>
+        <input type="number" id="np_nursery" class="form-control form-control-sm" style="width:100px;" step="0.01" min="0" value="{{ '%.2f'|format(nucleos_puros.get('nursery', 0) or 0) }}" data-nucleo="nursery">
+        <span style="color:#334155;">$/kg</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="np_transicion" class="mb-0 fw-bold" style="color:#0f172a;">Transición:</label>
+        <input type="number" id="np_transicion" class="form-control form-control-sm" style="width:100px;" step="0.01" min="0" value="{{ '%.2f'|format(nucleos_puros.get('transicion', 0) or 0) }}" data-nucleo="transicion">
+        <span style="color:#334155;">$/kg</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="np_0" class="mb-0 fw-bold" style="color:#0f172a;">0:</label>
+        <input type="number" id="np_0" class="form-control form-control-sm" style="width:100px;" step="0.01" min="0" value="{{ '%.2f'|format(nucleos_puros.get('0', 0) or 0) }}" data-nucleo="0">
+        <span style="color:#334155;">$/kg</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="np_00" class="mb-0 fw-bold" style="color:#0f172a;">00:</label>
+        <input type="number" id="np_00" class="form-control form-control-sm" style="width:100px;" step="0.01" min="0" value="{{ '%.2f'|format(nucleos_puros.get('00', 0) or 0) }}" data-nucleo="00">
+        <span style="color:#334155;">$/kg</span>
+      </div>
+    </div>
+    <button type="button" id="guardarNucleosBtn" class="btn btn-outline-primary btn-sm">💾 Guardar precios</button>
+  </div>
+  </div>
+</div>
+
+<script>
+  /** Igual que en app.py (formulas): no usar columnas de costo como insumos. */
+  function esColumnaCostoNoInsumo(nombreCol){
+    if(!nombreCol) return true;
+    const n = nombreCol.trim().toLowerCase().replace(/\s+/g, "_");
+    if(n === "etapa") return true;
+    if(n === "costo_x_tonelada" || n === "costo_x_kg") return true;
+    if(n.startsWith("costo_x_")) return true;
+    if(n.indexOf("costo") !== -1 && n.indexOf("tonelada") !== -1) return true;
+    if(n.indexOf("costo") !== -1 && (n.indexOf("_kg") !== -1 || n.endsWith("_kg"))) return true;
+    return false;
+  }
+
+  function celdaPorCol(row, col){
+    const tds = row.querySelectorAll("td[data-col]");
+    for(let k=0;k<tds.length;k++){
+      if(tds[k].getAttribute("data-col") === col) return tds[k];
+    }
+    return null;
+  }
+
+  function listaInsumosDesdeThead(table){
+    return Array.from(table.querySelectorAll("thead th.columna-cabecera[data-col]"))
+      .map(th => th.getAttribute("data-col"))
+      .filter(c => c && c !== "etapa" && !esColumnaCostoNoInsumo(c));
+  }
+
+  function recalcularCostos(){
+    const table = document.getElementById("formulasTable");
+    if(!table) return;
+    const rows  = table.querySelectorAll("tbody tr");
+    const insumos = listaInsumosDesdeThead(table);
+
+    const preciosBase = {};
+    rows.forEach(row=>{
+      const etapa = (celdaPorCol(row, "etapa")?.textContent||"").trim().toLowerCase();
+      if(etapa === 'precio ($/kg)'){
+        insumos.forEach(i=>{
+          const celda = celdaPorCol(row, i);
+          preciosBase[i] = parseFloat((celda?.textContent||"").replace(",", ".")) || 0;
+        });
+      }
+    });
+
+    rows.forEach(row=>{
+      const etapa = (celdaPorCol(row, "etapa")?.textContent||"").trim().toLowerCase();
+      if(etapa !== 'precio ($/kg)'){
+        let total = 0;
+        insumos.forEach(i=>{
+          const celda = celdaPorCol(row, i);
+          const cant  = parseFloat((celda?.textContent||"").replace(",", ".")) || 0;
+          const pUnit = preciosBase[i] || 0;
+          total += cant * pUnit;
+        });
+        const celdaCostoTn = celdaPorCol(row, "costo_x_tonelada");
+        if(celdaCostoTn) celdaCostoTn.textContent = total.toFixed(2);
+        const celdaCosto = row.querySelector(".columna-costo");
+        if(celdaCosto) celdaCosto.textContent = (total / 1000).toFixed(2);
+      }
+    });
+  }
+
+  function validarYFormatearCelda(celda){
+    const s = (celda.textContent||"").trim().replace(",", ".");
+    const n = parseFloat(s);
+    celda.textContent = (!isNaN(n) ? n.toFixed(2) : "0.00");
+    recalcularCostos();
+  }
+
+  function conectarEventosCeldas(){
+    document.querySelectorAll('#formulasTable td[contenteditable="true"]').forEach(td=>{
+      td.addEventListener("input",  recalcularCostos);
+      td.addEventListener("blur",   ()=>validarYFormatearCelda(td));
+      td.addEventListener("keydown", e=>{
+        if(e.key.length===1 && !/[0-9.,]/.test(e.key) && !e.ctrlKey && !e.metaKey){ e.preventDefault(); }
+      });
+    });
+  }
+
+  document.getElementById("guardarBtn").addEventListener("click", ()=>{
+    const table = document.getElementById("formulasTable");
+    const rows  = table.querySelectorAll("tbody tr");
+    const data  = [];
+    rows.forEach(row=>{
+      const fila = {};
+      row.querySelectorAll("td").forEach(td=>{
+        const col = td.getAttribute("data-col");
+        if(col){ fila[col] = td.textContent.trim(); }
+      });
+      const costo = row.querySelector(".columna-costo");
+      fila["costo_x_tonelada"] = costo ? (parseFloat(costo.textContent)*1000).toFixed(2) : "0";
+      data.push(fila);
+    });
+
+    const nucleosPuros = {};
+    document.querySelectorAll('.nucleos-puros input[data-nucleo]').forEach(inp=>{
+      nucleosPuros[inp.dataset.nucleo] = Math.round((parseFloat(inp.value) || 0) * 100) / 100;
+    });
+
+    fetch("/guardar_formulacion",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "X-CSRFToken": (document.querySelector('meta[name="csrf-token"]')||{}).content || ""
+      },
+      body:JSON.stringify({tabla:data, nucleos_puros:nucleosPuros})
+    })
+    .then(async r=>{
+      const j = await r.json().catch(()=> ({}));
+      if(r.ok) alert("✅ Cambios guardados exitosamente.");
+      else alert("⚠️ Error al guardar: " + (j.error || "Error desconocido"));
+    })
+    .catch(e=> alert("⚠️ Error al guardar: " + (e.message || "Error de conexión")));
+  });
+
+  document.getElementById("guardarNucleosBtn").addEventListener("click", ()=>{
+    const nucleosPuros = {};
+    document.querySelectorAll('.nucleos-puros input[data-nucleo]').forEach(inp=>{
+      nucleosPuros[inp.dataset.nucleo] = Math.round((parseFloat(inp.value) || 0) * 100) / 100;
+    });
+    fetch("/guardar_nucleos_puros",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "X-CSRFToken": (document.querySelector('meta[name="csrf-token"]')||{}).content || ""
+      },
+      body:JSON.stringify({nucleos_puros:nucleosPuros})
+    })
+    .then(async r=>{
+      const j = await r.json().catch(()=> ({}));
+      if(r.ok) alert("✅ Precios de núcleos puros guardados. Costo Capón los tomará automáticamente.");
+      else alert("⚠️ Error al guardar: " + (j.error || "Error desconocido"));
+    })
+    .catch(e=> alert("⚠️ Error al guardar: " + (e.message || "Error de conexión")));
+  });
+
+  window.addEventListener('load', ()=>{
+    recalcularCostos();
+    conectarEventosCeldas();
+  });
+</script>
+{% endblock %}

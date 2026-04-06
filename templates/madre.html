@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Eventos de {{ madre }}{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #f8f9fa;
+        padding: 40px;
+    }
+    h1 {
+        text-align: center;
+        color: #2c3e50;
+    }
+    p {
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 1.1rem;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        margin-bottom: 40px;
+    }
+    th, td {
+        border: 1px solid #dee2e6;
+        padding: 10px;
+        text-align: center;
+    }
+    th {
+        background-color: #0066cc;
+        color: white;
+    }
+    tr:nth-child(even) {
+        background-color: #f2f6fc;
+    }
+    .acciones a, .acciones button {
+        margin: 0 5px;
+        padding: 6px 10px;
+        font-size: 0.9rem;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .acciones a {
+        background-color: #28a745;
+        color: white;
+    }
+    .acciones a:hover {
+        background-color: #218838;
+    }
+    .acciones button {
+        background-color: #dc3545;
+        color: white;
+    }
+    .acciones button:hover {
+        background-color: #c82333;
+    }
+    .verde {
+        background-color: #d4edda;
+        color: #155724;
+        font-weight: bold;
+    }
+    .amarillo {
+        background-color: #fff3cd;
+        color: #856404;
+        font-weight: bold;
+    }
+    .rojo {
+        background-color: #f8d7da;
+        color: #721c24;
+        font-weight: bold;
+    }
+    .volver {
+        text-align: center;
+        margin-top: 30px;
+    }
+    .volver a {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+    .volver a:hover {
+        background-color: #0056b3;
+    }
+</style>
+
+<h1>📋 Eventos de la madre {{ madre }}</h1>
+<p>Cantidad de eventos: <strong>{{ eventos | length }}</strong></p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Fecha Destete</th>
+            <th>Nacidos Vivos</th>
+            <th>Muertos</th>
+            <th>Destetados</th>
+            <th>Peso Camada (kg)</th>
+            <th>Peso Promedio (kg)</th>
+            <th>Días Caídos</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for e in eventos %}
+        <tr>
+            <td>{{ e.Fecha }}</td>
+            <td>{{ e['fecha Destete'] }}</td>
+            <td>{{ e['Nacidos Vivos'] }}</td>
+            <td>{{ e.Muertos }}</td>
+            <td>{{ e.Destetados }}</td>
+            <td>{{ e['Peso camada'] | round(2) }}</td>
+            <td>{{ e['Peso Promedio'] | round(2) }}</td>
+            <td
+                {% if 'Dias Caidos' in e and e['Dias Caidos'] != '' %}
+                    class="{% if e['Dias Caidos'] <= 10 %}verde
+                           {% elif e['Dias Caidos'] <= 30 %}amarillo
+                           {% else %}rojo{% endif %}"
+                {% endif %}
+            >
+                {{ e['Dias Caidos'] if 'Dias Caidos' in e else '' }}
+            </td>
+            <td class="acciones">
+                <a href="{{ url_for('edit_event', event_id=e.id) }}">Editar</a>
+                <form method="post" action="{{ url_for('delete_event', event_id=e.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar este evento?');">
+                    <button type="submit">Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h1 style="margin-top: 60px;">💉 Inseminaciones de la madre {{ madre }}</h1>
+
+{% if inseminaciones and inseminaciones|length > 0 %}
+<table>
+    <thead>
+        <tr>
+            <th>Fecha </th>
+            <th>Fecha Parto</th>
+            <th>Padrillo</th>
+            <th>Llegó a parto</th>
+            <th>Observaciones</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ins in inseminaciones %}
+        <tr>
+            <td>{{ ins['Fecha'] }}</td>
+            <td>{{ ins['Fecha Parto'] }}</td>
+            <td>{{ ins['Padrillo'] }}</td>
+            <td>{{ ins['Llego a parto'] }}</td>
+            <td>{{ ins['Observaciones'] }}</td>
+            <td class="acciones">
+                <a href="{{ url_for('editar_inseminacion', id=ins['id']) }}">Editar</a>
+                <form method="post" action="{{ url_for('eliminar_inseminacion', id=ins['id']) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar esta inseminación?');">
+                    <button type="submit">Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <p style="text-align:center; margin-top:20px;">⚠️ No se encontraron inseminaciones registradas para esta madre.</p>
+{% endif %}
+
+<div class="volver">
+    <a href="{{ url_for('nacimientos.nacimientos') }}">⏪ Volver al resumen de nacimientos</a>
+</div>
+{% endblock %}

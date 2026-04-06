@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Estadísticas de Destete{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --card-radius: 16px;
+    --shadow-lg: 0 8px 24px rgba(0,0,0,.12);
+    --shadow-sm: 0 4px 12px rgba(0,0,0,.10);
+  }
+  body{
+    background:#f1f4f8;
+    margin:0;
+    padding:24px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial;
+  }
+  h1{
+    display:flex; align-items:center; justify-content:center; gap:.6rem;
+    margin:6px 0 22px; color:#223344; font-weight:800; letter-spacing:.2px;
+  }
+
+  /* Tarjeta full-bleed (ocupa 100% del viewport en ancho) */
+  .chart-card{
+    background:#fff; border-radius:var(--card-radius);
+    box-shadow: var(--shadow-lg);
+    padding: 18px 20px;
+    margin: 22px 0 40px;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+  }
+  /* Contenedor interno con tope para monitores muy grandes */
+  .chart-inner{ max-width: 1800px; margin: 0 auto; }
+
+  .chart-title{
+    display:flex; align-items:center; gap:.6rem;
+    margin: 4px 0 14px; color:#1e2a3a;
+  }
+  .chart-title span{ font-weight:800; font-size:1.35rem; }
+
+  /* Imágenes base64 de Matplotlib */
+  .chart-img{
+    width:100%;           /* ocupa todo el ancho disponible */
+    height:auto;
+    display:block;
+    border-radius:12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  @media (max-width: 576px){
+    body{ padding:16px; }
+  }
+  @media print{
+    body{ background:#fff; padding:0; }
+    .chart-card{ box-shadow:none; padding:0; margin:0 0 16px; }
+  }
+</style>
+
+<h1>📈 Estadísticas de Destete</h1>
+
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>📊 Destetados por Semana</span></div>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_semanal }}" alt="Gráfico semanal de cantidad">
+  </div>
+</section>
+
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>⚖️ Peso Promedio por Semana</span></div>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_peso_semanal }}" alt="Gráfico semanal de peso promedio">
+  </div>
+</section>
+
+{% if grafico_box_peso_semanal %}
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>📦 Peso por destete — box plot por semana</span></div>
+    <p class="text-muted small mb-2" style="max-width:900px;">
+      Cada caja resume los <strong>pesos promedio por registro de destete</strong> (evento/lote) en esa semana ISO:
+      mediana, cuartiles, bigotes y línea de <strong>media</strong>. Si hay un solo destete en la semana, la caja se ve casi como una línea.
+    </p>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_box_peso_semanal }}" alt="Box plot semanal de peso por evento de destete">
+  </div>
+</section>
+{% endif %}
+
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>📅 Destetados por Mes</span></div>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_mensual }}" alt="Gráfico mensual de cantidad">
+  </div>
+</section>
+
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>📦 Peso Promedio por Mes</span></div>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_peso_mensual }}" alt="Gráfico mensual de peso promedio">
+  </div>
+</section>
+
+{% if grafico_box_peso_mensual %}
+<section class="chart-card">
+  <div class="chart-inner">
+    <div class="chart-title"><span>📦 Peso por destete — box plot por mes</span></div>
+    <p class="text-muted small mb-2" style="max-width:900px;">
+      Misma lógica que el gráfico semanal: cada punto es el peso promedio de un <strong>evento de destete</strong> cargado en el mes (no peso individual de cada lechón, salvo que cargues un registro por animal).
+    </p>
+    <img class="chart-img" src="data:image/png;base64,{{ grafico_box_peso_mensual }}" alt="Box plot mensual de peso por evento de destete">
+  </div>
+</section>
+{% endif %}
+{% endblock %}

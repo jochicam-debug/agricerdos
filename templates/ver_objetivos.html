@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}🎯 Objetivos - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">🎯 Objetivos establecidos</h2>
+
+    <table class="table table-striped table-bordered">
+        <thead class="table-primary">
+            <tr>
+                <th>Sección</th>
+                <th>Métrica</th>
+                <th>Tipo</th>
+                <th>Valor Objetivo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for obj in objetivos %}
+                <tr>
+                    <td>{{ obj['seccion'] }}</td>
+                    <td>{{ obj['metrica'] }}</td>
+                    <td>{{ obj['tipo'] }}</td>
+                    <td>{{ obj['valor_objetivo'] }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

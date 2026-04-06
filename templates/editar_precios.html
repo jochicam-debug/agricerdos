@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Precios - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="mb-0">🛠️ Precios de insumos (fuente única)</h2>
+      <a href="{{ url_for('alimentacion.formulas') }}" class="btn btn-outline-primary btn-sm">← Formulación de alimentos</a>
+    </div>
+    <p class="text-muted small mb-4">
+      Cada fila corresponde a <strong>un insumo</strong>. Aquí se define el precio que <strong>Formulación</strong> y el resto de los cálculos del sistema utilizan como <strong>fuente única</strong>: los valores salen de la tabla <code>precios</code> y no se recalculan aparte en cada pantalla.
+      Si el insumo tiene <strong>IVA 10,5&nbsp;%</strong> o <strong>21&nbsp;%</strong>, el <strong>valor final</strong> (el que se usa en los cálculos) se determina aquí mismo a partir del <strong>precio base</strong> de «Precio ($/kg)»; si no aplica IVA, el precio final coincide con ese precio base.
+      Las etiquetas y los importes son editables; al guardar se persisten en <code>precios</code> y se reflejan en formulación, costo capón y demás módulos vinculados.
+      En formulación, un mismo insumo puede aparecer con nombres de columna distintos (p. ej. <code>nucleo_terminacion</code> y <code>nucleo terminacion</code>), pero la fila de esta tabla es la referencia única.
+    </p>
+
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% if mensajes %}
+        <div class="mb-3">
+          {% for categoria, mensaje in mensajes %}
+            <div class="alert alert-{{ categoria }}">{{ mensaje }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" id="form-precios">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered table-striped" id="tabla-precios">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width:220px;">Insumo (nombre visible)</th>
+                        <th style="min-width:120px;">Precio ($/kg)</th>
+                        <th class="text-center" style="min-width:90px;">IVA 10,5%</th>
+                        <th class="text-center" style="min-width:90px;">IVA 21%</th>
+                        <th style="min-width:130px;">Precio con IVA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in filas_precios %}
+                    <tr class="fila-precio" data-slug="{{ fila.slug }}">
+                        <td>
+                            <input type="text" name="etiqueta_{{ fila.slug }}" value="{{ fila.etiqueta }}" class="form-control input-etiqueta" required maxlength="120" autocomplete="off">
+                        </td>
+                        <td>
+                            <input type="number" name="precio_{{ fila.slug }}" value="{{ fila.precio }}"
+                                   step="0.01" min="0" class="form-control input-precio-base" required
+                                   data-slug="{{ fila.slug }}">
+                        </td>
+                        <td class="text-center align-middle">
+                            <input type="checkbox" name="iva_105_{{ fila.slug }}" value="on"
+                                   class="form-check-input iva-105-check" data-slug="{{ fila.slug }}"
+                                   {% if fila.iva_105 %}checked{% endif %}>
+                        </td>
+                        <td class="text-center align-middle">
+                            <input type="checkbox" name="iva_21_{{ fila.slug }}" value="on"
+                                   class="form-check-input iva-21-check" data-slug="{{ fila.slug }}"
+                                   {% if fila.iva_21 %}checked{% endif %}>
+                        </td>
+                        <td class="align-middle">
+                            <span class="precio-con-iva text-nowrap fw-semibold text-success" id="precio_final_{{ fila.slug }}">
+                                $ {{ '%.2f'|format(fila.precio_final|float) }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-end">
+            <button type="submit" class="btn btn-success">💾 Guardar cambios</button>
+        </div>
+    </form>
+</div>
+
+<script>
+(function() {
+  function parsePrecio(el) {
+    if (!el || el.value === '') return 0;
+    var v = parseFloat(String(el.value).replace(',', '.'));
+    return isNaN(v) ? 0 : v;
+  }
+
+  function factorIva(tr) {
+    var c21 = tr.querySelector('.iva-21-check');
+    var c105 = tr.querySelector('.iva-105-check');
+    if (c21 && c21.checked) return 1.21;
+    if (c105 && c105.checked) return 1.105;
+    return 1;
+  }
+
+  function actualizarFila(tr) {
+    var slug = tr.getAttribute('data-slug');
+    if (!slug) return;
+    var inp = tr.querySelector('.input-precio-base');
+    var out = document.getElementById('precio_final_' + slug);
+    if (!inp || !out) return;
+    var base = parsePrecio(inp);
+    var final = base * factorIva(tr);
+    out.textContent = '$ ' + final.toLocaleString('es-AR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  document.querySelectorAll('#tabla-precios tbody tr.fila-precio').forEach(function(tr) {
+    var c105 = tr.querySelector('.iva-105-check');
+    var c21 = tr.querySelector('.iva-21-check');
+    var inp = tr.querySelector('.input-precio-base');
+
+    if (c105) {
+      c105.addEventListener('change', function() {
+        if (c105.checked && c21) c21.checked = false;
+        actualizarFila(tr);
+      });
+    }
+    if (c21) {
+      c21.addEventListener('change', function() {
+        if (c21.checked && c105) c105.checked = false;
+        actualizarFila(tr);
+      });
+    }
+    if (inp) {
+      inp.addEventListener('input', function() { actualizarFila(tr); });
+      inp.addEventListener('change', function() { actualizarFila(tr); });
+    }
+    actualizarFila(tr);
+  });
+})();
+</script>
+{% endblock %}

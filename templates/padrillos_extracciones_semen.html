@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Padrillos — Extracciones de semen - AgriCerdos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<style>
+  body { background-color: #eaf2fb; font-family: 'Segoe UI', sans-serif; }
+  .wrap-pad {
+    background: #fff;
+    border-left: 6px solid #003399;
+    border-right: 6px solid #003399;
+    border-radius: 16px;
+    padding: 28px;
+    margin-top: 32px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+  }
+  .wrap-pad h2 { color: #003366; font-weight: 600; }
+  .wrap-pad h5 {
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .wrap-pad .form-label,
+  .wrap-pad .form-check-label {
+    color: #0f172a !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .form-nuevo .form-label { font-size: 0.9rem; font-weight: 600; color: #0f172a !important; }
+  .wrap-pad .form-control {
+    color: #0f172a;
+    background-color: #fff;
+    border-color: #94a3b8;
+  }
+  .wrap-pad .form-control::placeholder {
+    color: #475569;
+    opacity: 1;
+  }
+  .wrap-pad .border.rounded.bg-light {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+  .wrap-pad .text-muted {
+    color: #475569 !important;
+  }
+  .tbl-pad th {
+    background: #003399;
+    color: #fff;
+    text-align: center;
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+  .tbl-pad td { vertical-align: middle; text-align: center; color: #0f172a; }
+  .form-nuevo .form-label { font-size: 0.88rem; font-weight: 600; color: #334155; }
+  .tbl-pad td.col-detalle-pad {
+    text-align: left;
+    white-space: normal;
+    max-width: 22rem;
+    font-size: 0.88rem;
+    line-height: 1.35;
+  }
+  .ext-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.82rem;
+  }
+  .ext-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+  }
+  .ext-legend i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .sw-m { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .sw-y { background: linear-gradient(90deg, #059669, #10b981); }
+  .tbl-pad tbody tr.ext-sum td { font-weight: 700; }
+  .tbl-pad tbody tr.ext-sum-month td { background: linear-gradient(90deg, rgba(217,119,6,.22), rgba(245,158,11,.14)) !important; }
+  .tbl-pad tbody tr.ext-sum-year td { background: linear-gradient(90deg, rgba(5,150,105,.22), rgba(16,185,129,.14)) !important; }
+  .ext-badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-radius: 4px;
+    margin-right: 0.45rem;
+    vertical-align: middle;
+  }
+  .ext-sum-month .ext-badge { background: #ea580c; color: #fff; }
+  .ext-sum-year .ext-badge { background: #059669; color: #fff; }
+</style>
+
+<div class="container wrap-pad">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h2 class="mb-0">🐗 Padrillos — Extracciones de semen</h2>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <button type="button" class="btn btn-success btn-sm" id="btn-registrar-extraccion" aria-expanded="false">
+        ➕ Registrar extracción
+      </button>
+      <a href="{{ url_for('listado_padrillos') }}" class="btn btn-primary btn-sm">📋 Listado padrillos</a>
+      <a href="{{ url_for('ver_inseminacion') }}" class="btn btn-outline-secondary btn-sm">← Registro inseminaciones</a>
+    </div>
+  </div>
+
+  <p class="text-muted mb-4">Registro de cada extracción: fecha, padrillo, cantidad extraída y dosis. Usá <strong>Registrar extracción</strong> para abrir el formulario (hasta 5 filas). El historial agrupa por mes y muestra resúmenes mensuales y anuales por padrillo.</p>
+
+  <form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-4">
+      <label class="form-label mb-0">Filtrar por padrillo</label>
+      <input type="text" name="q" class="form-control" placeholder="Número o nombre..."
+             value="{{ request.args.get('q', '') }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-outline-primary w-100">Filtrar</button>
+    </div>
+    {% if request.args.get('q') %}
+    <div class="col-md-2">
+      <a href="{{ url_for('padrillos_extracciones') }}" class="btn btn-outline-secondary w-100">Ver todo</a>
+    </div>
+    {% endif %}
+  </form>
+
+  {% if request.args.get('q') %}
+  <p class="small text-muted mb-3">Con filtro activo se listan solo los eventos, sin resúmenes mensuales ni anuales.</p>
+  {% endif %}
+
+  <div id="wrap-nueva-extraccion" class="d-none mb-4">
+    <h5 class="mb-3">Nueva extracción (hasta 5 filas)</h5>
+    <form method="post" class="form-nuevo border rounded p-3 bg-light" id="form-nueva-extraccion">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      {% for idx in range(5) %}
+      <div class="row g-3 align-items-end mb-2">
+        <div class="col-lg-1 col-md-2 col-6">
+          <label class="form-label" for="fecha-{{ idx }}">{% if loop.first %}Fecha{% else %}&nbsp;{% endif %}</label>
+          <input type="date" class="form-control" id="fecha-{{ idx }}" name="fecha[]">
+        </div>
+        <div class="col-lg-2 col-md-2 col-6">
+          <label class="form-label" for="padrillo-{{ idx }}">{% if loop.first %}Padrillo{% else %}&nbsp;{% endif %}</label>
+          <input type="text" class="form-control" id="padrillo-{{ idx }}" name="padrillo[]" placeholder="Ej: 12">
+        </div>
+        <div class="col-lg-2 col-md-3 col-6">
+          <label class="form-label" for="cant-{{ idx }}">{% if loop.first %}Cant. extraída{% else %}&nbsp;{% endif %}</label>
+          <input type="text" class="form-control" id="cant-{{ idx }}" name="cantidad_extraida[]" placeholder="Ej: 150,5">
+        </div>
+        <div class="col-lg-2 col-md-2 col-6">
+          <label class="form-label" for="dosis-{{ idx }}">{% if loop.first %}Dosis{% else %}&nbsp;{% endif %}</label>
+          <input type="number" min="0" step="1" class="form-control" id="dosis-{{ idx }}" name="dosis[]" placeholder="Ej: 18">
+        </div>
+      </div>
+      {% endfor %}
+      <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+        <button type="submit" class="btn btn-primary">Guardar filas con datos</button>
+        <button type="button" class="btn btn-outline-secondary" id="btn-cerrar-form-extraccion">Cerrar</button>
+        <p class="small text-muted mb-0">Máximo 5 filas. Se guardan las que tengan fecha y padrillo; el resto se ignora.</p>
+      </div>
+    </form>
+  </div>
+
+  {% if vista_resumenes %}
+  <div class="ext-legend">
+    <span><i class="sw-m"></i> Resumen mensual (por padrillo)</span>
+    <span><i class="sw-y"></i> Resumen anual (por padrillo)</span>
+  </div>
+  {% endif %}
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle tbl-pad">
+      <thead>
+        <tr>
+          <th>Resumen</th>
+          <th>Fecha</th>
+          <th>Padrillo</th>
+          <th>Σ semen extraído</th>
+          <th>Prom. semanal (cant.)</th>
+          <th>Σ dosis</th>
+          <th>Prom. semanal (dosis)</th>
+          <th class="text-nowrap" style="width:1%">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if filas %}
+          {% for r in filas %}
+          {% set tr_class = '' %}
+          {% set badge = '' %}
+          {% if r.tipo == 'mes_pad' %}
+            {% set tr_class = 'ext-sum ext-sum-month' %}
+            {% set badge = 'Mes' %}
+          {% elif r.tipo == 'anio_pad' %}
+            {% set tr_class = 'ext-sum ext-sum-year' %}
+            {% set badge = 'Año' %}
+          {% endif %}
+          <tr class="{{ tr_class }}">
+            <td class="text-start">
+              {% if tr_class %}
+                <span class="ext-badge">{{ badge }}</span>
+              {% endif %}
+              {{ r.resumen or '—' }}
+            </td>
+            <td>{{ r.fecha.strftime('%Y-%m-%d') if r.fecha else '' }}</td>
+            <td class="col-detalle-pad"><strong>{{ r.padrillo if r.padrillo else '—' }}</strong></td>
+            <td>
+              {% if r.cantidad_extraida is not none %}
+                {{ '%.2f'|format(r.cantidad_extraida|float) }}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if r.promedio_semanal_cantidad is not none %}
+                {{ '%.2f'|format(r.promedio_semanal_cantidad|float) }}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if r.dosis is not none %}
+                {{ r.dosis }}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if r.promedio_semanal_dosis is not none %}
+                {{ '%.2f'|format(r.promedio_semanal_dosis|float) }}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if r.id %}
+              <form method="post" action="{{ url_for('padrillos_extraccion_eliminar', eid=r.id) }}" class="d-inline"
+                    onsubmit="return confirm('¿Eliminar esta extracción?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">🗑</button>
+              </form>
+              {% else %}
+              —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">No hay extracciones registradas{% if request.args.get('q') %} con ese criterio{% endif %}.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var wrap = document.getElementById('wrap-nueva-extraccion');
+  var btnOpen = document.getElementById('btn-registrar-extraccion');
+  var btnClose = document.getElementById('btn-cerrar-form-extraccion');
+  if (!wrap || !btnOpen) return;
+
+  function setOpen(open) {
+    if (open) {
+      wrap.classList.remove('d-none');
+      btnOpen.setAttribute('aria-expanded', 'true');
+    } else {
+      wrap.classList.add('d-none');
+      btnOpen.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  btnOpen.addEventListener('click', function () {
+    setOpen(wrap.classList.contains('d-none'));
+  });
+
+  if (btnClose) {
+    btnClose.addEventListener('click', function () {
+      setOpen(false);
+    });
+  }
+
+});
+</script>
+{% endblock %}

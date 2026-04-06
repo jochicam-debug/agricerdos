@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{% block title %}AgriCerdos{% endblock %}</title>
+
+  {% if pdf %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pdf.css') }}" />
+    <style>
+      @page { size: A4 portrait; margin: 16mm; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html, body { background: #fff; padding-top: 0; font-size: 13px; line-height: 1.35; }
+      .navbar, .btn-volver, .no-print { display: none !important; }
+      .container { box-shadow: none !important; padding: 0 !important; max-width: 100% !important; }
+      .card {
+        page-break-inside: avoid;
+        border-radius: .75rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 6px 18px rgba(0,0,0,.08) !important;
+        background: #fff !important;
+      }
+      .border-success { border-color:#198754 !important; }
+      .border-danger  { border-color:#dc3545 !important; }
+      .border-warning { border-color:#ffc107 !important; }
+      .border-info    { border-color:#0dcaf0 !important; }
+      .card-title { font-size:1.05rem; font-weight:600; letter-spacing:.2px; }
+      h1 { font-size:1.6rem; font-weight:700; letter-spacing:.2px; }
+      h3 { font-size:1.65rem; font-weight:800; }
+      .table { font-size:.92rem; border-color:#e5e7eb !important; }
+      .table th, .table td { vertical-align: middle; }
+      .table-dark th { background:#212529 !important; color:#fff !important; }
+      table { page-break-inside: auto; }
+      tr    { page-break-inside: avoid; page-break-after: auto; }
+    </style>
+
+  {% else %}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  {% endif %}
+
+  {% if not pdf %}
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AgriCerdos" />
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}" />
+  {% endif %}
+
+  {% block head_extra %}{% endblock %}
+</head>
+
+<body>
+
+  {% if pdf %}
+    <div class="container">
+      {% block content_pdf %}{% endblock %}
+    </div>
+
+  {% else %}
+    <div class="nav-overlay" id="navOverlay" aria-hidden="true"></div>
+
+    <button class="nav-toggle-btn" id="navToggle" type="button" aria-label="Menú principal">
+      <span>☰</span>
+    </button>
+
+    {% if request.endpoint != 'auth.login' %}
+    <div class="top-toolbar no-print">
+      <div class="top-toolbar-left">
+        <a href="#" onclick="window.print(); return false;" class="btn-action" title="Imprimir la página actual">
+          🖨️ Imprimir
+        </a>
+        {% if pdf_download_url %}
+          <a href="{{ pdf_download_url }}" class="btn-action btn-descargar-pdf" data-pdf-url="{{ pdf_download_url }}" data-pdf-filename="{{ pdf_download_filename | default('informe.pdf') }}" title="Descargar informe en PDF">
+            ⬇️ Descargar PDF
+          </a>
+        {% else %}
+          <a href="#" onclick="window.print(); return false;" class="btn-action" title="Imprimir → elegir &quot;Guardar como PDF&quot; como destino">
+            ⬇️ Descargar PDF
+          </a>
+        {% endif %}
+      </div>
+      <div class="top-toolbar-fill" aria-hidden="true"></div>
+      <div class="top-toolbar-right">
+        {% if session.get('user_id') and request.endpoint != 'auth.login' %}
+        <form method="post" action="{{ url_for('auth.logout') }}" class="m-0 d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button type="submit" class="btn-action" title="Cerrar sesión">🚪 Salir</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="glass-nav" id="glassNav" aria-label="Navegación principal">
+      <div class="glass-nav-header">
+        <a href="{{ url_for('dash.dashboard') }}" class="brand-row" style="text-decoration:none; color:inherit;">
+          <div class="brand-logo">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="AgriCerdos">
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">AgriCerdos</span>
+            <span class="brand-sub">Dashboard operacional</span>
+          </div>
+        </a>
+        <button class="nav-close-btn" id="navClose" type="button" aria-label="Cerrar menú">⟨</button>
+      </div>
+
+      <div class="glass-nav-scroll">
+
+        <!-- === SISTEMA === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button" disabled>
+            <span class="cat-label">Sistema</span>
+          </button>
+
+          <a class="nav-item-link nav-item-link--accent" href="{{ url_for('dash.dashboard') }}">
+            <span class="icon">🏠</span><span class="label">Dashboard</span>
+          </a>
+          <a class="nav-item-link" href="{{ url_for('gestion.mapa_diagnostico') }}">
+            <span class="icon">🗺️</span><span class="label">Mapa de diagnóstico</span>
+          </a>
+          <a class="nav-item-link{% if request.endpoint == 'gestion.manual_usuario' %} nav-item-link--active{% endif %}" href="{{ url_for('gestion.manual_usuario') }}">
+            <span class="icon">📘</span><span class="label">Manual de usuario</span>
+          </a>
+          <a class="nav-item-link" href="{{ url_for('indicadores_backup') }}">
+            <span class="icon">🔁</span><span class="label">Restaurar Backup</span>
+          </a>
+
+          <div class="nav-divider"></div>
+
+          <a class="nav-item-link" href="#" onclick="window.print(); return false;">
+            <span class="icon">📄</span><span class="label">Exportar PDF</span>
+          </a>
+          <a class="nav-item-link" href="{{ url_for('reportes.indicadores_pdf') }}">
+            <span class="icon">⬇️</span><span class="label">Descargar PDF</span>
+          </a>
+          <a class="nav-item-link" href="{{ url_for('misc.abrir_calculadora') }}">
+            <span class="icon">🧮</span><span class="label">Abrir Calculadora</span>
+          </a>
+          <a class="nav-item-link" href="{{ url_for('recordatorios') }}">
+            <span class="icon">📌</span><span class="label">Recordatorio</span>
+          </a>
+
+          <div class="nav-divider"></div>
+
+          <form action="{{ url_for('gestion.cerrar_servidor') }}" method="post"
+                onsubmit="return confirm('¿Estás seguro de que querés cerrar AgriCerdos?');">
+            <button type="submit" class="nav-item-link" style="width:100%; border:none; background:none;">
+              <span class="icon">🔴</span><span class="label text-danger">Cerrar Servidor</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- === NACIMIENTOS === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuNacimientos"
+                  aria-expanded="false" aria-controls="submenuNacimientos">
+            <span class="cat-label">Nacimientos</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuNacimientos">
+            <a class="nav-item-link" href="{{ url_for('nacimientos.nacimientos') }}">
+              <span class="icon">📋</span><span class="label">Eventos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('nacimientos.estadisticas_nacimientos') }}">
+              <span class="icon">📊</span><span class="label">Estadísticas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('nacimientos.estadisticas_nacimientos_dinamicas') }}">
+              <span class="icon">📈</span><span class="label">Estadísticas dinámicas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('reportes.peso_lechones') }}">
+              <span class="icon">⚖️</span><span class="label">Peso lechones</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('nacimientos.nacimientos_informe_pdf') }}">
+              <span class="icon">🖨️</span><span class="label">Informes PDF</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === INSEMINACIÓN === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuInseminacion"
+                  aria-expanded="false" aria-controls="submenuInseminacion">
+            <span class="cat-label">Inseminación</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuInseminacion">
+            <a class="nav-item-link" href="{{ url_for('ver_inseminacion') }}">
+              <span class="icon">📋</span><span class="label">Registro</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('padrillos_extracciones') }}">
+              <span class="icon">🐗</span><span class="label">Padrillos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('listado_padrillos') }}">
+              <span class="icon">📋</span><span class="label">Listado padrillos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('estadisticas_inseminacion') }}">
+              <span class="icon">📊</span><span class="label">Estadísticas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('madres_maternidad') }}">
+              <span class="icon">👩‍⚕️</span><span class="label">Madres a maternidad</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('informe_madres_inseminadas') }}">
+              <span class="icon">📑</span><span class="label">Informe madres inseminadas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('auditoria_preniez_semanal') }}">
+              <span class="icon">🔍</span><span class="label">Auditoría Tasa Preñez</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === MADRES === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuMadres"
+                  aria-expanded="false" aria-controls="submenuMadres">
+            <span class="cat-label">Madres</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuMadres">
+            <a class="nav-item-link" href="{{ url_for('lista_madres') }}">
+              <span class="icon">📋</span><span class="label">Listado</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('madres_dnp') }}">
+              <span class="icon">📊</span><span class="label">DNP</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('reportes.estadisticas_dias_caidos') }}">
+              <span class="icon">📉</span><span class="label">Días caídos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('gestion.produccion_por_genetica') }}">
+              <span class="icon">📊</span><span class="label">Producción por genética</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('gestion.reposicion') }}">
+              <span class="icon">🔄</span><span class="label">Reposición</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('madres_maternidad') }}">
+              <span class="icon">👩‍⚕️</span><span class="label">Madres en maternidad</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === DESTETE === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuDestete"
+                  aria-expanded="false" aria-controls="submenuDestete">
+            <span class="cat-label">Destete</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuDestete">
+            <a class="nav-item-link" href="{{ url_for('ver_destete') }}">
+              <span class="icon">📋</span><span class="label">Registro</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('estadisticas_destete') }}">
+              <span class="icon">📊</span><span class="label">Estadísticas</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === RECRÍA === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuRecria"
+                  aria-expanded="false" aria-controls="submenuRecria">
+            <span class="cat-label">Recría</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuRecria">
+            <a class="nav-item-link" href="{{ url_for('ver_recria') }}">
+              <span class="icon">📋</span><span class="label">Registro</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('estadisticas_recria') }}">
+              <span class="icon">📊</span><span class="label">Estadísticas</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === TERMINACIÓN === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuTerminacion"
+                  aria-expanded="false" aria-controls="submenuTerminacion">
+            <span class="cat-label">Terminación</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuTerminacion">
+            <a class="nav-item-link" href="{{ url_for('ver_terminacion') }}">
+              <span class="icon">📋</span><span class="label">Registro</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('estadisticas_terminacion') }}">
+              <span class="icon">📊</span><span class="label">Estadísticas</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === SANIDAD (módulo propio) === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuSanidad"
+                  aria-expanded="false" aria-controls="submenuSanidad">
+            <span class="cat-label">Sanidad</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuSanidad">
+            <a class="nav-item-link" href="{{ url_for('sanidad_index') }}">
+              <span class="icon">🩺</span><span class="label">Panel Sanidad</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_evento_nuevo') }}">
+              <span class="icon">➕</span><span class="label">Registrar evento</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_eventos_lista') }}">
+              <span class="icon">📜</span><span class="label">Historial eventos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_vacunas') }}">
+              <span class="icon">💉</span><span class="label">Catálogo vacunas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_plan') }}">
+              <span class="icon">📅</span><span class="label">Plan de vacunación</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_analisis_lista') }}">
+              <span class="icon">🧪</span><span class="label">Análisis programados</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_analisis_nuevo') }}">
+              <span class="icon">📋</span><span class="label">Programar análisis</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('sanidad_plan_analisis_config') }}">
+              <span class="icon">⚙️</span><span class="label">Plan análisis (recurrente)</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === SEGUIMIENTO POR LOTE === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuSeguimientoLote"
+                  aria-expanded="false" aria-controls="submenuSeguimientoLote">
+            <span class="cat-label">Seguimiento por lote</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuSeguimientoLote">
+            <a class="nav-item-link" href="{{ url_for('lotes_index') }}">
+              <span class="icon">📦</span><span class="label">Lotes (lista y KPIs)</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('lotes_nuevo') }}">
+              <span class="icon">➕</span><span class="label">Nuevo lote</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === POBLACIÓN === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuPoblacion"
+                  aria-expanded="false" aria-controls="submenuPoblacion">
+            <span class="cat-label">Población</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuPoblacion">
+            <a class="nav-item-link" href="{{ url_for('poblacion.poblacion') }}">
+              <span class="icon">📊</span><span class="label">Stock actual</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('gestion.ver_mortalidad') }}">
+              <span class="icon">💀</span><span class="label">Mortalidad mensual</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('poblacion.ver_historial_poblacion') }}">
+              <span class="icon">📜</span><span class="label">Historial de población</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === COSTO CAPÓN === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuCostoCapon"
+                  aria-expanded="false" aria-controls="submenuCostoCapon">
+            <span class="cat-label">Costo capón</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuCostoCapon">
+            <a class="nav-item-link" href="{{ url_for('nutricion.costos_capon') }}">
+              <span class="icon">🥣</span><span class="label">Costo total</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('nutricion.costos_capon') }}#costos-fijos">
+              <span class="icon">📊</span><span class="label">Gastos fijos</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === ALIMENTACIÓN === -->
+        {% set nav_alimentacion_open = request.endpoint in (
+          'alimentacion.formulas', 'nutricion.nutricion', 'alimentacion.elaboraciones', 'alimentacion.historial_elaboraciones',
+          'alimentacion.stock', 'alimentacion.alimento_consumido', 'alimentacion.costos_alimentacion', 'alimentacion.editar_precios'
+        ) %}
+        <div class="nav-section">
+          <button class="nav-category-btn{% if nav_alimentacion_open %} nav-category-btn--open{% endif %}" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuAlimentacion"
+                  aria-expanded="{{ 'true' if nav_alimentacion_open else 'false' }}" aria-controls="submenuAlimentacion">
+            <span class="cat-label">Alimentación</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu{% if nav_alimentacion_open %} show{% endif %}" id="submenuAlimentacion">
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.formulas' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.formulas') }}">
+              <span class="icon">🥣</span><span class="label">Fórmulas</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.editar_precios' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.editar_precios') }}">
+              <span class="icon">💵</span><span class="label">Precios</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'nutricion.nutricion' %} nav-item-link--active{% endif %}" href="{{ url_for('nutricion.nutricion') }}">
+              <span class="icon">📊</span><span class="label">Nutrición</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.elaboraciones' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.elaboraciones') }}">
+              <span class="icon">⚙️</span><span class="label">Elaboración</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.historial_elaboraciones' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.historial_elaboraciones') }}">
+              <span class="icon">🧾</span><span class="label">Historial elaboraciones</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.stock' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.stock') }}">
+              <span class="icon">📦</span><span class="label">Stock</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.alimento_consumido' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.alimento_consumido') }}">
+              <span class="icon">🍽️</span><span class="label">Alimento consumido</span>
+            </a>
+            <a class="nav-item-link{% if request.endpoint == 'alimentacion.costos_alimentacion' %} nav-item-link--active{% endif %}" href="{{ url_for('alimentacion.costos_alimentacion') }}">
+              <span class="icon">💰</span><span class="label">Costos alimentación</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === FINANZAS === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuFinanzas"
+                  aria-expanded="false" aria-controls="submenuFinanzas">
+            <span class="cat-label">Finanzas</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuFinanzas">
+            <a class="nav-item-link" href="{{ url_for('finanzas.ventas_animales') }}">
+              <span class="icon">🐖</span><span class="label">Venta de animales</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('finanzas.ventas') }}">
+              <span class="icon">📋</span><span class="label">Registro de ventas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('finanzas.ventas') }}">
+              <span class="icon">🗂️</span><span class="label">Historial de ventas</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('finanzas.ingresos_egresos') }}">
+              <span class="icon">💵</span><span class="label">Ingresos / Egresos</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === ALERTAS === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuAlertas"
+                  aria-expanded="false" aria-controls="submenuAlertas">
+            <span class="cat-label">Alertas</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuAlertas">
+            <a class="nav-item-link" href="{{ url_for('gestion.configurar_alertas') }}">
+              <span class="icon">⏰</span><span class="label">Programar alertas</span>
+            </a>
+            <a class="nav-item-link disabled" href="#" tabindex="-1">
+              <span class="icon">📨</span>
+              <span class="label">
+                Alertas enviadas
+                {% if hay_alertas is defined and hay_alertas is not none %}
+                  {% if hay_alertas %}<span style="color: #22c55e;"> ✅</span>{% else %}<span style="color:#ef4444;"> ❌</span>{% endif %}
+                {% endif %}
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <!-- === OBJETIVOS === -->
+        <div class="nav-section">
+          <button class="nav-category-btn" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#submenuObjetivos"
+                  aria-expanded="false" aria-controls="submenuObjetivos">
+            <span class="cat-label">Objetivos</span>
+            <span class="cat-caret">▾</span>
+          </button>
+          <div class="collapse nav-submenu" id="submenuObjetivos">
+            <a class="nav-item-link" href="{{ url_for('gestion.ver_objetivos') }}">
+              <span class="icon">📋</span><span class="label">Ver objetivos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('gestion.editar_objetivos') }}">
+              <span class="icon">✏️</span><span class="label">Editar objetivos</span>
+            </a>
+            <a class="nav-item-link" href="{{ url_for('gestion.objetivos_produccion') }}">
+              <span class="icon">📈</span><span class="label">Objetivos de producción</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="nav-footer">
+        <span>SQLite · Backups automáticos activos</span>
+      </div>
+    </nav>
+
+    <!-- Modal alerta recordatorios vencidos -->
+    {% if recordatorios_vencidos is defined and recordatorios_vencidos and request.endpoint != 'auth.login' %}
+    <div class="modal fade" id="modalRecordatorios" tabindex="-1" aria-labelledby="modalRecordatoriosLabel" aria-hidden="true" data-bs-backdrop="static">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:linear-gradient(145deg,rgba(30,41,59,.98),rgba(15,23,42,.98)); border:1px solid rgba(245,158,11,.5);">
+          <div class="modal-header" style="border-color:rgba(148,163,184,.3);">
+            <h5 class="modal-title" id="modalRecordatoriosLabel" style="color:#f59e0b;">📌 Recordatorios cumplidos</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body" style="color:#e5e7eb;">
+            <p class="mb-3">Estos recordatorios ya se cumplieron:</p>
+            <ul class="list-unstyled mb-0">
+              {% for r in recordatorios_vencidos %}
+              <li class="mb-2 p-2 rounded" style="background:rgba(245,158,11,.15);">
+                <strong>{{ r.dato }}</strong>
+                <span style="color:#94a3b8; font-size:.9rem;">
+                  — {{ r.fecha|fmt_fecha_rec }}{% if r.hora %} {{ r.hora|fmt_hora_rec }}{% endif %}
+                </span>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="modal-footer" style="border-color:rgba(148,163,184,.3);">
+            <a href="{{ url_for('recordatorios') }}" class="btn btn-primary">Ver recordatorios</a>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Entendido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.addEventListener('DOMContentLoaded', function(){
+        var el = document.getElementById('modalRecordatorios');
+        if(el){
+          var m = new bootstrap.Modal(el);
+          m.show();
+        }
+      });
+    </script>
+    {% endif %}
+
+    <div class="main-shell container-fluid">
+      {% if request.endpoint == 'dash.dashboard' %}
+      <div class="dashboard-widgets no-print">
+        <div class="weather-container">
+          <div class="clock-widget no-print">
+            <span class="clock-date" id="clock-date"></span>
+            <div class="clock-face" id="clock-face" aria-hidden="true">
+              <div class="clock-hand hour" id="clock-hour"></div>
+              <div class="clock-hand minute" id="clock-minute"></div>
+              <div class="clock-hand second" id="clock-second"></div>
+              <div class="clock-hand center"></div>
+            </div>
+          </div>
+          <div id="weather-widget-wrap" class="weather-widget-wrap" data-default-location="{{ weather_location|default('Buenos Aires')|e }}">
+            <div class="weather-city-row">
+              <input type="text" id="weather-city-input" class="weather-city-input" placeholder="Ciudad (ej: Córdoba, Rosario)" maxlength="80" aria-label="Ciudad del criadero">
+              <button type="button" id="weather-btn-apply" class="weather-btn-apply">Aplicar</button>
+            </div>
+            <div id="weather-widget" class="weather-widget" aria-label="Estado del tiempo"></div>
+          </div>
+          <div id="cereales-widget-wrap" class="cereales-widget-wrap no-print">
+            <span class="cereales-title">Pizarra Rosario · $/tn</span>
+            <div id="cereales-content">
+              <div class="cereales-row"><span class="cereales-name">Maíz</span><span><span class="cereales-precio" id="cereales-maiz">—</span><span class="cereales-var" id="cereales-maiz-var"></span></span></div>
+              <div class="cereales-row"><span class="cereales-name">Trigo</span><span><span class="cereales-precio" id="cereales-trigo">—</span><span class="cereales-var" id="cereales-trigo-var"></span></span></div>
+              <div class="cereales-row"><span class="cereales-name">Soja</span><span><span class="cereales-precio" id="cereales-soja">—</span><span class="cereales-var" id="cereales-soja-var"></span></span></div>
+            </div>
+            <span class="cereales-fecha" id="cereales-fecha"></span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      /* CSRF: inyecta token en formularios POST que aún no lo incluyen (compatibilidad con templates legacy). */
+      (function(){
+        document.addEventListener('DOMContentLoaded', function(){
+          var m = document.querySelector('meta[name="csrf-token"]');
+          var tok = m && m.getAttribute('content');
+          if(!tok) return;
+          document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(function(f){
+            if(f.querySelector('input[name="csrf_token"]')) return;
+            var i = document.createElement('input');
+            i.type = 'hidden';
+            i.name = 'csrf_token';
+            i.value = tok;
+            f.appendChild(i);
+          });
+        });
+      })();
+
+      /* Forzar descarga de PDF (evita que Chrome lo abra en pestaña) */
+      document.addEventListener('click', function(e) {
+        var a = e.target.closest('a.btn-descargar-pdf');
+        if (!a || !a.dataset.pdfUrl) return;
+        e.preventDefault();
+        var url = a.dataset.pdfUrl;
+        var fn = a.dataset.pdfFilename || 'informe.pdf';
+        fetch(url).then(function(r) {
+          if (!r.ok) throw new Error('Error '+r.status);
+          var ct = (r.headers.get('Content-Type') || '').toLowerCase();
+          if (ct.indexOf('application/pdf') === -1) throw new Error('No es PDF');
+          return r.blob();
+        }).then(function(blob) {
+          if (blob.size < 100) throw new Error('PDF vacío');
+          var o = URL.createObjectURL(blob);
+          var d = document.createElement('a');
+          d.href = o;
+          d.download = fn;
+          d.style.display = 'none';
+          document.body.appendChild(d);
+          d.click();
+          document.body.removeChild(d);
+          URL.revokeObjectURL(o);
+        }).catch(function(err) {
+          window.location.href = url;
+        });
+      }, true);
+
+      /* Tocar columna: expande al tocar, contrae al tocar de nuevo (móvil) */
+      (function(){
+        var lastTouchTarget=null;
+        function handleTap(e){
+          if(window.innerWidth>991)return;
+          var el=e.target.closest('th, td');
+          if(!el)return;
+          var table=el.closest('table');
+          if(!table||!table.closest('.main-shell'))return;
+          if(e.type==='click'&&lastTouchTarget===el){ lastTouchTarget=null; e.preventDefault(); e.stopPropagation(); return; }
+          var colIdx;
+          if(el.tagName==='TH'){
+            colIdx=Array.from(el.parentNode.children).indexOf(el);
+          }else{
+            colIdx=0; var c=el;
+            while(c.previousElementSibling){ c=c.previousElementSibling; colIdx++; }
+          }
+          var cur=parseInt(table.getAttribute('data-ag-expanded-col'),10);
+          var colExpanded=table.classList.contains('ag-col-expanded')&&cur===colIdx;
+          var tapOnLink=el.tagName==='TD'&&(e.target.closest('a[href]')||(el.querySelector('a[href]')&&el.contains(e.target)));
+          if(tapOnLink&&colExpanded)return;
+          if(e.type==='touchend')lastTouchTarget=el;
+          table.querySelectorAll('th.ag-col-expand, td.ag-col-expand').forEach(function(x){ x.classList.remove('ag-col-expand'); });
+          if(colExpanded){
+            table.classList.remove('ag-col-expanded');
+            table.removeAttribute('data-ag-expanded-col');
+          }else{
+            table.classList.add('ag-col-expanded');
+            table.setAttribute('data-ag-expanded-col',colIdx);
+            var nth=colIdx+1;
+            table.querySelectorAll('thead th:nth-child('+nth+'), tbody td:nth-child('+nth+')').forEach(function(x){ x.classList.add('ag-col-expand'); });
+          }
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        document.addEventListener('touchend',handleTap,true);
+        document.addEventListener('click',handleTap,true);
+      })();
+
+      /* Reloj analógico + fecha */
+      (function(){
+        const dateEl = document.getElementById('clock-date');
+        const hourEl = document.getElementById('clock-hour');
+        const minEl = document.getElementById('clock-minute');
+        const secEl = document.getElementById('clock-second');
+        if(!dateEl || !hourEl){ return; }
+        const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+        const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        function tick(){
+          const d = new Date();
+          const h = d.getHours() % 12;
+          const m = d.getMinutes();
+          const s = d.getSeconds();
+          const hourDeg = (h + m/60 + s/3600) * 30;
+          const minDeg = (m + s/60) * 6;
+          const secDeg = s * 6;
+          if(hourEl){ hourEl.style.transform = 'rotate('+hourDeg+'deg)'; }
+          if(minEl){ minEl.style.transform = 'rotate('+minDeg+'deg)'; }
+          if(secEl){ secEl.style.transform = 'rotate('+secDeg+'deg)'; }
+          if(dateEl){
+            dateEl.textContent = DIAS[d.getDay()]+' '+d.getDate()+' '+MESES[d.getMonth()]+' '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+          }
+        }
+        tick();
+        setInterval(tick, 1000);
+      })();
+
+      (function () {
+        const nav      = document.getElementById('glassNav');
+        const toggle   = document.getElementById('navToggle');
+        const closeBtn = document.getElementById('navClose');
+        const overlay  = document.getElementById('navOverlay');
+
+        function setNav(open) {
+          if (!nav) return;
+
+          if (open) {
+            nav.classList.add('glass-nav--open');
+            document.body.classList.add('nav-open');
+
+            if (overlay && window.innerWidth < 992) {
+              overlay.classList.add('is-on');
+            }
+          } else {
+            nav.classList.remove('glass-nav--open');
+            document.body.classList.remove('nav-open');
+
+            if (overlay) {
+              overlay.classList.remove('is-on');
+            }
+          }
+        }
+
+        function applyDefaultNav() {
+          setNav(false);
+        }
+
+        if (toggle) {
+          toggle.addEventListener('click', function () {
+            const isOpen = nav.classList.contains('glass-nav--open');
+            setNav(!isOpen);
+          });
+        }
+
+        if (closeBtn) closeBtn.addEventListener('click', () => setNav(false));
+        if (overlay) overlay.addEventListener('click', () => setNav(false));
+
+        document.addEventListener('keydown', function(e){
+          if (e.key === 'Escape') setNav(false);
+        });
+
+        if (nav) {
+          nav.addEventListener('click', function(e){
+            const a = e.target.closest('a');
+            if (!a) return;
+            if (window.innerWidth < 992) setNav(false);
+          });
+        }
+
+        document.addEventListener('DOMContentLoaded', applyDefaultNav);
+
+        window.addEventListener('resize', function () {
+          if (window.innerWidth < 992) {
+            setNav(false);
+          }
+        });
+      })();
+
+      /* Widget clima - Open-Meteo, selector de ciudad, guardado en localStorage */
+      (function(){
+        const STORAGE_KEY = 'agricerdos_weather_city';
+        const WMO_EMOJI = {0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌧️',53:'🌧️',55:'🌧️',56:'🌧️',57:'🌧️',61:'🌧️',63:'🌦️',65:'🌧️',66:'🌧️',67:'🌧️',71:'❄️',73:'❄️',75:'❄️',77:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',85:'❄️',86:'❄️',95:'⛈️',96:'⛈️',99:'⛈️'};
+        const DIAS = ['Do','Lu','Ma','Mi','Ju','Vi','Sa'];
+        function wmoEmoji(c){ return WMO_EMOJI[c]||'🌡️'; }
+        function fechaCorta(s){ const d=new Date(s); return DIAS[d.getDay()]; }
+
+        const wrap = document.getElementById('weather-widget-wrap');
+        const el = document.getElementById('weather-widget');
+        const input = document.getElementById('weather-city-input');
+        const btn = document.getElementById('weather-btn-apply');
+        if(!wrap || !el || !input){ return; }
+
+        if(!navigator.onLine){ wrap.classList.add('offline'); return; }
+
+        const defaultLoc = (wrap.dataset.defaultLocation || 'Buenos Aires').trim();
+        const savedCity = (localStorage.getItem(STORAGE_KEY) || defaultLoc).trim();
+        input.value = savedCity;
+
+        function loadWeather(loc){
+          const city = (loc || input.value || defaultLoc).trim();
+          if(!city){ return; }
+          el.classList.add('loading');
+          el.innerHTML = '<span>⏳ Cargando...</span>';
+
+          function doSearch(q, country){
+            const url = 'https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=5'+(country ? '&country='+encodeURIComponent(country) : '');
+            return fetch(url).then(r=>r.json());
+          }
+          function pickResult(geo){
+            const rs = geo.results || [];
+            if(rs.length>0) return rs[0];
+            return null;
+          }
+
+          doSearch(city).then(geo=>{
+            let r = pickResult(geo);
+            if(!r && city.includes(' ')){
+              const words = city.split(/\s+/);
+              const alt = words.slice(0, Math.min(2, words.length)).join(' ');
+              return doSearch(alt, 'Argentina').then(g2=> pickResult(g2));
+            }
+            return r;
+          }).then(r=>{
+            if(!r){ el.innerHTML='❌ Ciudad no encontrada: '+city; el.classList.remove('loading'); return null; }
+            const lat=r.latitude, lon=r.longitude, tz=r.timezone||'auto';
+            return fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone='+encodeURIComponent(tz)+'&forecast_days=4');
+          })
+            .then(r=>r && r.json())
+            .then(data=>{
+              if(!data){ return; }
+              const c = data.current, d = data.daily;
+              const temp = Math.round(c.temperature_2m);
+              const hum = c.relative_humidity_2m;
+              const code = c.weather_code;
+              let html = '<div class="w-now">'+wmoEmoji(code)+' <span class="w-temp">'+temp+' °C</span><span class="w-hum">'+hum+'% hum</span></div>';
+              if(d && d.time && d.time.length>1){
+                html += '<div class="w-forecast">';
+                for(let i=1;i<Math.min(4,d.time.length);i++){
+                  const mx = Math.round(d.temperature_2m_max[i]||0);
+                  html += '<div class="w-day"><span>'+fechaCorta(d.time[i])+'</span><span class="w-dtemp">'+mx+' °C</span></div>';
+                }
+                html += '</div>';
+              }
+              el.innerHTML = html;
+              el.classList.remove('loading');
+            })
+            .catch(()=>{ el.innerHTML='— Error al cargar'; el.classList.remove('loading'); });
+        }
+
+        function applyCity(){
+          const city = input.value.trim();
+          if(!city){ return; }
+          localStorage.setItem(STORAGE_KEY, city);
+          loadWeather(city);
+        }
+
+        if(btn) btn.addEventListener('click', applyCity);
+        if(input){ input.addEventListener('keydown', function(e){ if(e.key==='Enter') applyCity(); }); }
+        loadWeather(savedCity);
+
+        window.addEventListener('online', ()=>{ wrap.classList.remove('offline'); loadWeather(input.value.trim()||savedCity); });
+        window.addEventListener('offline', ()=>{ wrap.classList.add('offline'); });
+      })();
+
+      /* Widget cereales Bolsa Rosario - pesos y variación */
+      (function(){
+        const maizEl = document.getElementById('cereales-maiz');
+        const trigoEl = document.getElementById('cereales-trigo');
+        const sojaEl = document.getElementById('cereales-soja');
+        const maizVarEl = document.getElementById('cereales-maiz-var');
+        const trigoVarEl = document.getElementById('cereales-trigo-var');
+        const sojaVarEl = document.getElementById('cereales-soja-var');
+        const fechaEl = document.getElementById('cereales-fecha');
+        if(!maizEl){ return; }
+        function fmtPeso(v){ return (v!=null) ? '$'+v.toLocaleString('es-AR') : '—'; }
+        function fmtVar(v, el){
+          if(!el || v==null) return;
+          el.textContent = (v>=0 ? ' +' : ' ')+v+'%';
+          el.className = 'cereales-var '+(v>0 ? 'sube' : v<0 ? 'baja' : '');
+        }
+        fetch('{{ url_for("cereales.api_cereales_rosario") }}')
+          .then(r=>r.json())
+          .then(d=>{
+            if(maizEl) maizEl.textContent = fmtPeso(d.maiz);
+            if(trigoEl) trigoEl.textContent = fmtPeso(d.trigo);
+            if(sojaEl) sojaEl.textContent = fmtPeso(d.soja);
+            fmtVar(d.maiz_var, maizVarEl);
+            fmtVar(d.trigo_var, trigoVarEl);
+            fmtVar(d.soja_var, sojaVarEl);
+            if(fechaEl && d.fecha) fechaEl.textContent = 'Actualizado: '+d.fecha;
+          })
+          .catch(()=>{
+            if(maizEl) maizEl.textContent = '—';
+            if(trigoEl) trigoEl.textContent = '—';
+            if(sojaEl) sojaEl.textContent = '—';
+            if(fechaEl) fechaEl.textContent = 'Sin datos';
+          });
+      })();
+
+      /* PWA: service worker solo para /static/ (CSS, JS, imágenes, fuentes locales). No cachea HTML ni rutas Flask. */
+      (function () {
+        if (!('serviceWorker' in navigator)) return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register(
+            '{{ url_for("static", filename="service-worker.js") }}'
+          ).catch(function () {});
+        });
+      })();
+    </script>
+  {% endif %}
+</body>
+</html>

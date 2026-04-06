@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Configuración de destinatarios{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">📲 Configurar destinatarios de alertas</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Tipo de alerta</th>
+                    <th>Número de WhatsApp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tipo, numero in config.items() %}
+                <tr>
+                    <td><input type="text" class="form-control" name="tipo" value="{{ tipo }}"></td>
+                    <td><input type="text" class="form-control" name="numero" value="{{ numero }}"></td>
+                </tr>
+                {% endfor %}
+                <tr>
+                    <td><input type="text" class="form-control" name="tipo" placeholder="Nuevo tipo de alerta"></td>
+                    <td><input type="text" class="form-control" name="numero" placeholder="Nuevo número"></td>
+                </tr>
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-primary">💾 Guardar cambios</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}{{ lote.nombre }} - Lotes - AgriCerdos{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+  .lote-det { max-width: 1180px; margin: 0 auto; }
+  .kpi-card {
+    background: linear-gradient(145deg, rgba(30,41,59,.9), rgba(15,23,42,.95));
+    border: 1px solid rgba(148,163,184,.3); border-radius: 14px; padding: 1rem 1.1rem; height: 100%;
+  }
+  .kpi-card .lbl { font-size: .75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-card .val { font-size: 1.35rem; font-weight: 700; color: #f1f5f9; }
+  .lote-meta { color: #94a3b8; font-size: .9rem; margin-bottom: 1.25rem; }
+  .chart-box { background: rgba(15,23,42,.5); border: 1px solid rgba(148,163,184,.25); border-radius: 14px; padding: 1rem; margin-top: 1.5rem; }
+  .gdp-per small { color: #64748b; }
+</style>
+
+<div class="lote-det">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">{{ lote.nombre }}</h1>
+      <div class="lote-meta">
+        {% if lote.etapa == 'recria' %}<span class="badge bg-info text-dark">Recría</span>{% else %}<span class="badge bg-warning text-dark">Terminación</span>{% endif %}
+        · Entrada {{ lote.fecha_entrada.strftime('%d/%m/%Y') if lote.fecha_entrada else '—' }}
+        {% if lote.fecha_salida %}· Cerrado {{ lote.fecha_salida.strftime('%d/%m/%Y') }}{% else %}· <span class="text-success">Abierto</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-light btn-sm" href="{{ url_for('lotes_index') }}">← Lista</a>
+      {% if not lote.fecha_salida %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('lotes_agregar_pesada', lote_id=lote.id) }}">+ Pesada</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('lotes_agregar_consumo', lote_id=lote.id) }}">+ Consumo</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">GDP (kg/d/cabeza)</div><div class="val">{{ '%.3f'|format(kpis.gdp) }}</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">FCR</div><div class="val">{% if kpis.fcr is not none %}{{ '%.2f'|format(kpis.fcr) }}{% else %}—{% endif %}</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">Consumo kg/cab/día</div><div class="val">{% if kpis.consumo_diario_cabeza is not none %}{{ '%.3f'|format(kpis.consumo_diario_cabeza) }}{% else %}—{% endif %}</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">Mortalidad %</div><div class="val">{{ '%.1f'|format(kpis.mortalidad_pct) }}</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">Días en lote</div><div class="val">{{ kpis.dias_en_lote }}</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card"><div class="lbl">Peso actual / est.</div><div class="val">{{ '%.1f'|format(kpis.peso_estimado_hoy) }} kg</div></div>
+    </div>
+  </div>
+
+  {% if kpis.gdp_ultimo_tramo is not none %}
+  <p class="small text-muted mb-2">GDP último tramo (entre últimas dos pesadas): <strong>{{ '%.4f'|format(kpis.gdp_ultimo_tramo) }}</strong> kg/día/cabeza
+    {% if kpis.proyeccion_110_fecha %}· Proyección lineal a {{ target_kg|int }} kg/cabeza: ~{{ kpis.proyeccion_110_fecha.strftime('%d/%m/%Y') }}{% endif %}
+  </p>
+  {% endif %}
+
+  {% if kpis.gdp_periodos %}
+  <div class="mb-3 gdp-per">
+    <h2 class="h6 text-secondary">Ganancia diaria entre pesadas consecutivas</h2>
+    <div class="table-responsive">
+      <table class="table table-sm table-dark table-bordered mb-0" style="max-width: 640px;">
+        <thead><tr><th>Desde</th><th>Hasta</th><th>Días</th><th>GDP kg/d</th></tr></thead>
+        <tbody>
+          {% for g in kpis.gdp_periodos %}
+          <tr>
+            <td>{{ g.desde.strftime('%d/%m/%Y') }}</td>
+            <td>{{ g.hasta.strftime('%d/%m/%Y') }}</td>
+            <td>{{ g.dias }}</td>
+            <td>{{ '%.4f'|format(g.gdp) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <h2 class="h6 text-uppercase text-secondary mb-2">Pesadas</h2>
+      <div class="table-responsive border border-secondary rounded">
+        <table class="table table-dark table-sm table-striped mb-0">
+          <thead><tr><th>Fecha</th><th>Peso prom. kg</th><th>Cabezas</th><th>Obs.</th></tr></thead>
+          <tbody>
+            {% if pesadas %}
+              {% for p in pesadas %}
+              <tr>
+                <td>{{ p.fecha.strftime('%d/%m/%Y') if p.fecha else '—' }}</td>
+                <td>{% if p.peso_prom_kg is not none %}{{ '%.2f'|format(p.peso_prom_kg) }}{% else %}—{% endif %}</td>
+                <td>{{ p.cantidad if p.cantidad is not none else '—' }}</td>
+                <td class="small text-muted">{{ p.observaciones or '—' }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-3">Sin pesadas registradas (se usa peso al ingreso en el gráfico).</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <h2 class="h6 text-uppercase text-secondary mb-2">Consumo de alimento</h2>
+      <div class="table-responsive border border-secondary rounded">
+        <table class="table table-dark table-sm table-striped mb-0">
+          <thead><tr><th>Desde</th><th>Hasta</th><th>Kg</th><th>Obs.</th></tr></thead>
+          <tbody>
+            {% if consumos %}
+              {% for c in consumos %}
+              <tr>
+                <td>{{ c.fecha_desde.strftime('%d/%m/%Y') if c.fecha_desde else '—' }}</td>
+                <td>{{ c.fecha_hasta.strftime('%d/%m/%Y') if c.fecha_hasta else '—' }}</td>
+                <td>{% if c.kg_alimento is not none %}{{ '%.1f'|format(c.kg_alimento) }}{% else %}—{% endif %}</td>
+                <td class="small text-muted">{{ c.observaciones or '—' }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-3">Sin registros de consumo.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <h2 class="h6 text-secondary mb-2">Curva de peso (kg/cabeza)</h2>
+    <p class="small text-muted mb-2">Línea sólida: pesadas + ingreso. Línea punteada: proyección lineal desde las dos últimas pesadas hacia {{ target_kg|int }} kg.</p>
+    <canvas id="lotesPesoChart" height="120"></canvas>
+  </div>
+
+  {% if not lote.fecha_salida %}
+  <div class="card bg-dark border-secondary mt-4">
+    <div class="card-header">Cerrar lote</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('lotes_cerrar', lote_id=lote.id) }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="col-md-3">
+          <label class="form-label small">Fecha salida</label>
+          <input type="date" name="fecha_salida" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Cantidad salida (cabezas)</label>
+          <input type="number" name="cantidad_salida" class="form-control form-control-sm" min="0" step="1" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Peso final prom. (kg/cabeza)</label>
+          <input type="text" name="peso_final_kg" class="form-control form-control-sm" required inputmode="decimal" placeholder="Ej: 110">
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-warning btn-sm w-100" onclick="return confirm('¿Cerrar este lote?');">Cerrar lote</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="mt-4 pt-2 border-top border-secondary">
+    <form method="post" action="{{ url_for('lotes_eliminar', lote_id=lote.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar definitivamente este lote y todo su historial?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-outline-danger btn-sm">🗑️ Eliminar lote</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  const payload = {{ chart_payload|tojson }};
+  const el = document.getElementById('lotesPesoChart');
+  if (!el || typeof Chart === 'undefined') return;
+  const labels = payload.labels || [];
+  const act = payload.weights || [];
+  const proj = payload.proj_weights || [];
+  const hasProj = proj.some(function(v) { return v != null && !isNaN(Number(v)); });
+
+  new Chart(el, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Peso real (kg/cabeza)',
+          data: act,
+          borderColor: 'rgba(56, 189, 248, 0.95)',
+          backgroundColor: 'rgba(56, 189, 248, 0.15)',
+          tension: 0.15,
+          spanGaps: false,
+          pointRadius: 4,
+          fill: false
+        },
+        {
+          label: 'Proyección a ' + (payload.target_kg || 110) + ' kg',
+          data: proj,
+          borderColor: 'rgba(248, 250, 252, 0.55)',
+          borderDash: [6, 4],
+          pointRadius: 0,
+          tension: 0,
+          spanGaps: true,
+          hidden: !hasProj
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      aspectRatio: 2.2,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#cbd5e1' } },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              var v = ctx.parsed.y;
+              if (v == null) return ctx.dataset.label + ': —';
+              return ctx.dataset.label + ': ' + Number(v).toFixed(2) + ' kg';
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#94a3b8', maxRotation: 45 },
+          grid: { color: 'rgba(148,163,184,0.12)' }
+        },
+        y: {
+          title: { display: true, text: 'kg / cabeza', color: '#94a3b8' },
+          ticks: { color: '#94a3b8' },
+          grid: { color: 'rgba(148,163,184,0.12)' }
+        }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

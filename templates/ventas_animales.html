@@ -1,0 +1,1370 @@
+{% extends "base.html" %}
+{% block title %}Venta de animales{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --bg-body: radial-gradient(circle at top, #020617 0, #020617 45%, #000 100%);
+    --card-bg: rgba(15,23,42,.96);
+    --card-border: rgba(148,163,184,.35);
+    --card-shadow: 0 24px 60px rgba(15,23,42,.95);
+    --accent-blue: #0ea5e9;
+    --accent-blue-deep:#0369a1;
+    --accent-green: #22c55e;
+    --accent-amber: #f59e0b;
+    --accent-red: #ef4444;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --text-soft: #6b7280;
+    --radius-xl: 24px;
+    --radius-card: 20px;
+  }
+
+  body{
+    background: var(--bg-body);
+    color: var(--text-main);
+  }
+
+  .ventas-shell{
+    width: 100%;
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 22px 18px 40px;
+  }
+
+  .hero{
+    margin-top: 14px;
+    margin-bottom: 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding:22px 26px;
+    border-radius:var(--radius-xl);
+    background:
+      radial-gradient(circle at top left, rgba(56,189,248,.20), transparent 60%),
+      radial-gradient(circle at bottom right, rgba(34,197,94,.18), transparent 65%),
+      linear-gradient(120deg, #020617, #020617 30%, #020617 100%);
+    border:1px solid rgba(148,163,184,.42);
+    box-shadow: 0 24px 60px rgba(15,23,42,.95);
+  }
+
+  .hero h1{
+    margin:0 0 6px 0;
+    font-size:2rem;
+    font-weight:900;
+    color:#f9fafb;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+
+  .hero p{
+    margin:0;
+    color:var(--text-muted);
+    max-width:760px;
+  }
+
+  .back-link{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    border-radius:999px;
+    text-decoration:none;
+    color:#eff6ff;
+    font-weight:700;
+    background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-deep));
+    box-shadow:0 14px 30px rgba(37,99,235,.45);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.25fr .95fr;
+    gap:20px;
+  }
+
+  .card-panel{
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius-card);
+    box-shadow:var(--card-shadow);
+    padding:20px;
+  }
+
+  .panel-title{
+    margin:0 0 14px 0;
+    font-size:1.05rem;
+    font-weight:800;
+    color:#f9fafb;
+  }
+
+  .kpi-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:14px;
+    margin-bottom:20px;
+  }
+
+  .kpi{
+    background:rgba(2,6,23,.85);
+    border:1px solid rgba(148,163,184,.22);
+    border-radius:18px;
+    padding:16px;
+  }
+
+  .kpi-label{
+    color:var(--text-soft);
+    font-size:.82rem;
+    margin-bottom:6px;
+  }
+
+  .kpi-value{
+    color:#f9fafb;
+    font-size:1.35rem;
+    font-weight:800;
+  }
+  .num-entero{ font-size:1.08em; font-weight:700; }
+  .num-decimal{ font-size:0.82em; opacity:0.9; font-weight:500; }
+
+  .resumen-tipos{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:12px;
+  }
+
+  .tipo-box{
+    background:rgba(2,6,23,.78);
+    border:1px solid rgba(148,163,184,.18);
+    border-radius:16px;
+    padding:14px;
+  }
+
+  .tipo-box h4{
+    margin:0 0 10px 0;
+    font-size:.95rem;
+    color:#f9fafb;
+    text-transform:capitalize;
+  }
+
+  .tipo-box div{
+    font-size:.88rem;
+    color:var(--text-muted);
+    line-height:1.7;
+  }
+
+  .form-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+  }
+
+  .form-grid-3{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:14px;
+  }
+
+  .form-grid-2{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+    margin-top:14px;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  .field label{
+    font-size:.84rem;
+    color:var(--text-muted);
+    font-weight:700;
+  }
+
+  .field input,
+  .field select,
+  .field textarea{
+    width:100%;
+    background:#020617;
+    color:var(--text-main);
+    border:1px solid rgba(148,163,184,.35);
+    border-radius:14px;
+    padding:11px 12px;
+    outline:none;
+  }
+
+  .field textarea{
+    min-height:96px;
+    resize:vertical;
+  }
+
+  .section-sep{
+    margin:18px 0 12px 0;
+    padding-top:14px;
+    border-top:1px solid rgba(148,163,184,.18);
+    color:#cbd5e1;
+    font-size:.9rem;
+    font-weight:800;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+  }
+
+  .btn-submit{
+    margin-top:16px;
+    width:100%;
+    border:none;
+    border-radius:999px;
+    padding:13px 18px;
+    font-weight:800;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:#ecfdf5;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    box-shadow:0 14px 30px rgba(22,163,74,.38);
+  }
+
+  .table-wrap{
+    overflow-x:auto;
+    margin-top:18px;
+  }
+
+  table{
+    width:100%;
+    min-width:1300px;
+    border-collapse:collapse;
+  }
+
+  thead th{
+    position:sticky;
+    top:0;
+    background:#0b1220;
+    color:#cbd5e1;
+    font-size:.82rem;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    padding:12px 10px;
+    border-bottom:1px solid rgba(148,163,184,.2);
+    white-space:nowrap;
+  }
+
+  tbody td{
+    padding:12px 10px;
+    border-bottom:1px solid rgba(148,163,184,.12);
+    color:#e5e7eb;
+    font-size:.88rem;
+    white-space:nowrap;
+    vertical-align:top;
+  }
+
+  tbody tr:hover{
+    background:rgba(255,255,255,.03);
+  }
+
+  .tipo-pill{
+    display:inline-block;
+    border-radius:999px;
+    padding:5px 10px;
+    font-size:.76rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    background:rgba(14,165,233,.18);
+    color:#bae6fd;
+    border:1px solid rgba(14,165,233,.35);
+  }
+
+  .empty-msg{
+    color:var(--text-soft);
+    font-size:.9rem;
+    padding:10px 0;
+  }
+
+  .table-resumen-clientes{
+    min-width:920px;
+    width:100%;
+  }
+  .table-resumen-clientes thead th{
+    font-size:.78rem;
+    padding:10px 8px;
+    text-align:left;
+    vertical-align:bottom;
+  }
+  .table-resumen-clientes thead .th-grupo{
+    font-size:.72rem;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--text-soft);
+    border-bottom:none;
+    padding-bottom:4px;
+  }
+  .table-resumen-clientes tbody td{
+    padding:10px 8px;
+    font-size:.88rem;
+  }
+  .table-resumen-clientes .resumen-cliente-montos td{
+    background:rgba(2,6,23,.55);
+    border-top:none;
+    padding-top:8px;
+  }
+  .table-resumen-clientes .resumen-cliente-sep td{
+    padding:0;
+    height:0;
+    border:none;
+  }
+  .table-resumen-clientes .resumen-cliente-sep .sep-bar{
+    display:block;
+    height:7px;
+    margin:18px 0 14px;
+    border-radius:999px;
+    box-shadow:0 1px 0 rgba(0,0,0,.25);
+    background:linear-gradient(90deg, rgba(34,197,94,.55), rgba(22,163,74,.65), rgba(56,189,248,.4), rgba(34,197,94,.5));
+  }
+  .table-historial-ventas .historial-cliente-sep td{
+    padding:0;
+    height:0;
+    border:none;
+    overflow:visible;
+    max-width:none;
+  }
+  .table-historial-ventas .historial-cliente-sep .sep-bar{
+    display:block;
+    height:10px;
+    margin:20px 0 16px;
+    border-radius:999px;
+    box-shadow:0 2px 0 rgba(0,0,0,.28);
+    background:linear-gradient(90deg, rgba(34,197,94,.72), rgba(22,163,74,.85), rgba(52,211,153,.55), rgba(34,197,94,.68));
+  }
+  .table-resumen-clientes .td-empty-montos{
+    background:rgba(2,6,23,.25);
+    color:var(--text-soft);
+    font-size:.85rem;
+  }
+
+  .fila-resumen td{
+    font-weight:800;
+    border-bottom-color: rgba(255,255,255,.08);
+  }
+
+  .fila-semanal td{
+    background:rgba(203,213,225,.78);
+    color:#f8fafc;
+    text-shadow:0 1px 1px rgba(0,0,0,.25);
+  }
+
+  .fila-mensual td{
+    background:linear-gradient(135deg, rgba(22,163,74,.93) 0%, rgba(21,128,61,.97) 100%);
+    color:#ecfdf5;
+    text-shadow:0 1px 1px rgba(0,0,0,.22);
+    font-size:1.08rem;
+  }
+
+  .fila-anual td{
+    background:linear-gradient(155deg, #aeb4bd 0%, #6b7280 42%, #4b5563 72%, #9ca3af 100%);
+    color:#f8fafc;
+    text-shadow:0 1px 2px rgba(0,0,0,.35);
+    font-size:1.08rem;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+  }
+
+  .fila-mensual .resumen-label,
+  .fila-anual .resumen-label{
+    font-size:1.12rem;
+  }
+
+  .fila-mensual .resumen-sub,
+  .fila-anual .resumen-sub{
+    font-size:1.02rem;
+  }
+
+  .resumen-label{
+    font-size:.94rem;
+    font-weight:900;
+  }
+
+  .resumen-sub{
+    font-size:.88rem;
+    opacity:.98;
+  }
+
+  .resumen-valor{
+    font-weight:900;
+  }
+
+  .resumen-vacio{
+    opacity:.55;
+  }
+
+  .btn-accion{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:36px;
+    height:36px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    font-size:1rem;
+    text-decoration:none;
+  }
+  .btn-editar{
+    background:rgba(14,165,233,.25);
+    color:#7dd3fc;
+    border:1px solid rgba(14,165,233,.4);
+    margin-right:6px;
+  }
+  .btn-editar:hover{
+    background:rgba(14,165,233,.4);
+    color:#fff;
+  }
+  .btn-eliminar{
+    background:rgba(239,68,68,.2);
+    color:#fca5a5;
+    border:1px solid rgba(239,68,68,.35);
+  }
+  .btn-eliminar:hover{
+    background:rgba(239,68,68,.35);
+    color:#fff;
+  }
+
+  .th-acciones,
+  .td-acciones{
+    position:sticky;
+    right:0;
+    background:#0f172a;
+    box-shadow:-6px 0 14px rgba(0,0,0,.5);
+    white-space:nowrap;
+    z-index:4;
+    min-width:92px;
+    width:92px;
+    max-width:104px;
+    box-sizing:border-box;
+  }
+  thead th.th-acciones{ background:#0b1220; z-index:5; }
+
+  .table-historial-ventas{
+    table-layout:auto;
+    width:max-content;
+    min-width:100%;
+    max-width:none;
+  }
+  .table-historial-ventas thead th{
+    white-space:normal;
+    vertical-align:bottom;
+    line-height:1.25;
+    font-size:.72rem;
+    padding:10px 11px;
+  }
+  .table-historial-ventas tbody td{
+    overflow:visible;
+    text-overflow:clip;
+    max-width:none;
+    padding:9px 12px;
+    font-size:.8rem;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .table-historial-ventas tbody td.obs-historial{
+    max-width:none;
+    white-space:normal;
+    word-break:break-word;
+    overflow:visible;
+  }
+  .table-historial-ventas thead tr:first-child th:nth-child(1){
+    min-width:112px;
+    width:112px;
+  }
+  .table-historial-ventas thead tr:first-child th:nth-child(2){
+    min-width:120px;
+  }
+  .table-historial-ventas thead tr:first-child th:nth-child(3){
+    min-width:88px;
+    width:88px;
+  }
+  .table-historial-ventas thead tr:first-child th:nth-child(4){
+    min-width:52px;
+    width:52px;
+  }
+  .table-historial-ventas tbody td.td-tipo-historial{
+    min-width:88px;
+    max-width:120px;
+    width:88px;
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    font-size:.74rem;
+    font-weight:700;
+    color:#a5b4fc;
+    line-height:1.25;
+    vertical-align:middle;
+  }
+  .historial-filtros{
+    margin-bottom:18px;
+    padding:16px 18px;
+    border-radius:14px;
+    background:rgba(2,6,23,.55);
+    border:1px solid rgba(148,163,184,.2);
+  }
+  .historial-filtros .filtros-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
+    gap:12px 14px;
+    align-items:end;
+  }
+  .historial-filtros label{
+    display:block;
+    font-size:.72rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--text-soft);
+    margin-bottom:6px;
+  }
+  .historial-filtros input,
+  .historial-filtros select{
+    width:100%;
+    box-sizing:border-box;
+    padding:9px 11px;
+    border-radius:10px;
+    border:1px solid rgba(148,163,184,.28);
+    background:rgba(15,23,42,.9);
+    color:#e2e8f0;
+    font-size:.88rem;
+  }
+  .historial-filtros .filtros-acciones{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    margin-top:14px;
+  }
+  .historial-filtros .btn-filtrar{
+    padding:10px 18px;
+    border-radius:999px;
+    border:none;
+    font-weight:800;
+    cursor:pointer;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#ecfdf5;
+    box-shadow:0 8px 20px rgba(22,163,74,.3);
+  }
+  .historial-filtros .btn-limpiar{
+    padding:10px 16px;
+    border-radius:999px;
+    text-decoration:none;
+    font-weight:700;
+    color:#94a3b8;
+    border:1px solid rgba(148,163,184,.35);
+  }
+  .historial-filtros .filtro-hint{
+    margin:0;
+    font-size:.76rem;
+    color:var(--text-soft);
+    line-height:1.4;
+  }
+  .table-historial-ventas tbody td.td-fecha-historial{
+    min-width:112px;
+    width:112px;
+    max-width:none;
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+    font-variant-numeric:tabular-nums;
+  }
+  .table-historial-ventas tbody td.td-cliente-historial{
+    min-width:120px;
+    max-width:none;
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    word-break:break-word;
+  }
+  .table-historial-ventas tbody td.td-cant-historial{
+    min-width:52px;
+    width:52px;
+    max-width:none;
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+    text-align:center;
+  }
+  .table-historial-ventas .td-hint-montos{
+    background:rgba(2,6,23,.35);
+    color:var(--text-soft);
+    font-size:.74rem;
+    text-align:center;
+    white-space:normal;
+    max-width:11rem;
+  }
+  .table-historial-ventas .td-muted-dash{
+    background:rgba(2,6,23,.2);
+    color:var(--text-soft);
+    text-align:center;
+  }
+  .table-historial-ventas tr.historial-venta-montos td{
+    background:rgba(2,6,23,.4);
+    border-top:none;
+  }
+  .table-historial-ventas tr.fila-mensual.historial-venta-montos td{
+    background:linear-gradient(135deg, rgba(22,163,74,.88) 0%, rgba(21,128,61,.92) 100%);
+    color:#ecfdf5;
+  }
+  .table-historial-ventas tr.fila-anual.historial-venta-montos td{
+    background:linear-gradient(155deg, #9ca3af 0%, #6b7280 48%, #4b5563 100%);
+    color:#f8fafc;
+  }
+  .table-historial-ventas tbody tr.fila-resumen td.resumen-label{
+    max-width:22rem;
+    min-width:300px;
+    white-space:normal;
+    word-break:break-word;
+    overflow:visible;
+    text-overflow:clip;
+    vertical-align:middle;
+    line-height:1.35;
+    font-size:.78rem;
+  }
+  .table-historial-ventas tbody tr.fila-resumen .td-hint-montos{
+    max-width:12rem;
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+  }
+  .table-historial-ventas tbody tr.fila-resumen td.resumen-valor,
+  .table-historial-ventas tbody tr.fila-resumen td.td-muted-dash{
+    white-space:nowrap;
+    overflow:visible;
+    text-overflow:clip;
+    max-width:none;
+    padding-left:11px;
+    padding-right:11px;
+  }
+  .table-historial-ventas tbody tr.fila-resumen td.resumen-vacio.td-acciones{
+    max-width:none;
+    min-width:92px;
+    width:92px;
+  }
+  tbody tr:hover .td-acciones{ background:rgba(255,255,255,.04); }
+  .fila-semanal .td-acciones{ background:rgba(203,213,225,.78); }
+  .fila-mensual .td-acciones{
+    background:linear-gradient(135deg, rgba(22,163,74,.93) 0%, rgba(21,128,61,.97) 100%);
+  }
+  .fila-anual .td-acciones{
+    background:linear-gradient(155deg, #aeb4bd 0%, #6b7280 42%, #4b5563 72%, #9ca3af 100%);
+    box-shadow:-4px 0 8px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+
+  .btn-historial{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:10px 16px;
+    border-radius:999px;
+    text-decoration:none;
+    color:#eff6ff;
+    font-weight:800;
+    background:linear-gradient(135deg,#64748b,#475569);
+    box-shadow:0 8px 20px rgba(71,85,105,.3);
+    white-space:nowrap;
+    border:none;
+    cursor:pointer;
+  }
+  .btn-historial:hover{ background:linear-gradient(135deg,#475569,#334155); color:#fff; }
+
+  .sumatoria-facturacion{
+    margin-top:20px;
+    padding-top:18px;
+    border-top:1px solid rgba(148,163,184,.25);
+  }
+  .sumatoria-title{
+    margin:0 0 12px 0;
+    font-size:1rem;
+    font-weight:800;
+    color:#cbd5e1;
+  }
+  .tabla-sumatoria{
+    width:100%;
+    max-width:400px;
+    border-collapse:collapse;
+    font-size:.92rem;
+  }
+  .tabla-sumatoria th,
+  .tabla-sumatoria td{
+    border:1px solid rgba(148,163,184,.3);
+    padding:10px 14px;
+    text-align:left;
+  }
+  .tabla-sumatoria th{ background:rgba(2,6,23,.6); color:#94a3b8; }
+  .tabla-sumatoria td{ color:#e2e8f0; }
+  .sumatoria-total td{ background:rgba(34,197,94,.15); font-weight:800; color:#86efac; }
+
+  @media print{
+    body *{ visibility:hidden; }
+    .historial-print-area,
+    .historial-print-area *{ visibility:visible; }
+    .historial-print-area{
+      position:absolute;
+      left:0;
+      top:0;
+      width:100%;
+    }
+    .no-print{ display:none !important; }
+    .td-acciones, .th-acciones{ display:none !important; }
+  }
+
+  @media (max-width: 1200px){
+    .grid{ grid-template-columns:1fr; }
+    .kpi-grid{ grid-template-columns:repeat(2, 1fr); }
+    .resumen-tipos{ grid-template-columns:1fr; }
+  }
+
+  @media (max-width: 700px){
+    .form-grid,
+    .form-grid-2,
+    .form-grid-3,
+    .kpi-grid{
+      grid-template-columns:1fr;
+    }
+  }
+</style>
+
+<div class="ventas-shell">
+
+  <section class="hero">
+    <div>
+      <h1>Venta de animales</h1>
+      <p>
+        Registro unificado de ventas de capones, madres de descarte y lechones,
+        con pesos comerciales, pesos de faena y cálculo automático de rinde.
+      </p>
+    </div>
+    <div>
+      <a href="{{ url_for('dash.dashboard') }}" class="back-link">← Volver al dashboard</a>
+    </div>
+  </section>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Animales vendidos este mes</div>
+      <div class="kpi-value">{{ animales_vendidos_mes }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Kg vendidos este mes</div>
+      <div class="kpi-value">{{ (kg_vendidos_mes or 0)|num_2dec }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">$/kg promedio este mes</div>
+      <div class="kpi-value">{{ (precio_promedio_kg_mes or 0)|num_2dec }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Facturación este mes</div>
+      <div class="kpi-value">${{ (facturacion_mes or 0)|num_2dec }}</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card-panel">
+      <h3 class="panel-title">Registrar venta</h3>
+
+      <form method="post" id="formVentaAnimales">
+        <div class="form-grid">
+          <div class="field">
+            <label for="fecha">Fecha</label>
+            <input type="text" id="fecha" name="fecha" value="{{ hoy }}" placeholder="DD/MM/AAAA" readonly required autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="tipo_venta">Tipo de venta</label>
+            <select id="tipo_venta" name="tipo_venta" required>
+              <option value="capones">Capones</option>
+              <option value="madres_descarte">Madres de descarte</option>
+              <option value="madre_reproductora">Madre reproductora</option>
+              <option value="padrillo_reproductor">Padrillo reproductor</option>
+              <option value="lechones">Lechones</option>
+            </select>
+          </div>
+
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="cliente">Cliente</label>
+            <input type="text" id="cliente" name="cliente" placeholder="Nombre del cliente" required>
+          </div>
+        </div>
+
+        <div class="section-sep">Datos comerciales</div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="cantidad">Cantidad</label>
+            <input type="number" id="cantidad" name="cantidad" min="0" step="1" placeholder="Opcional">
+          </div>
+
+          <div class="field">
+            <label for="peso_total">Peso Total Criadero (kg)</label>
+            <input type="number" id="peso_total" name="peso_total" min="0" step="0.01" placeholder="Opcional">
+          </div>
+
+          <div class="field">
+            <label for="peso_promedio">Peso promedio criadero (kg)</label>
+            <input type="number" id="peso_promedio" name="peso_promedio" min="0" step="0.01" readonly placeholder="Calculado">
+          </div>
+        </div>
+
+        <div class="section-sep">Pesos matadero</div>
+        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+          <strong>Peso total reses</strong>, <strong>peso total matadero</strong> y <strong>rinde</strong> están enlazados: con dos datos se calcula el tercero (rinde = peso total reses ÷ peso total matadero × 100).
+          <strong>Peso promedio matadero</strong> = peso total matadero ÷ cantidad.
+        </p>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="peso_res">Peso total reses (kg)</label>
+            <input type="number" id="peso_res" name="peso_res" min="0" step="0.01" placeholder="Opcional" title="Peso total de las reses en matadero">
+          </div>
+
+          <div class="field">
+            <label for="peso_frigorifico">Peso total matadero (kg)</label>
+            <input type="number" id="peso_frigorifico" name="peso_frigorifico" min="0" step="0.01" placeholder="Opcional" title="Peso total en matadero / ingreso a frío">
+          </div>
+
+          <div class="field">
+            <label for="rinde">Rinde (%)</label>
+            <input type="number" id="rinde" name="rinde" min="0" max="100" step="0.01" placeholder="Opcional" title="Informado o calculado: res ÷ peso total matadero × 100">
+          </div>
+
+          <div class="field">
+            <label for="peso_promedio_matadero">Peso promedio matadero (kg)</label>
+            <input type="number" id="peso_promedio_matadero" readonly step="0.01" min="0" placeholder="Calculado" title="Peso total matadero ÷ cantidad">
+          </div>
+
+          <div class="field">
+            <label for="peso_en_pie_display">Peso en pie estimado (kg)</label>
+            <input type="number" id="peso_en_pie_display" readonly step="0.01" min="0" placeholder="Calculado" title="peso total reses ÷ (rinde/100)">
+          </div>
+          <div class="field">
+            <label for="rinde_control">Rinde — vista</label>
+            <input type="text" id="rinde_control" readonly tabindex="-1" placeholder="—" title="Mismo % que rinde">
+          </div>
+        </div>
+
+        <div class="section-sep">Facturación</div>
+        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+          Subtotal = <strong>peso total matadero (kg)</strong> × precio por kg. IVA como <strong>porcentaje</strong> sobre el subtotal. Total = subtotal + IVA.
+        </p>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="precio_kg">Precio por kg</label>
+            <input type="number" id="precio_kg" name="precio_kg" min="0" step="0.01" placeholder="Opcional">
+          </div>
+
+          <div class="field">
+            <label for="precio">Precio (subtotal)</label>
+            <input type="number" id="precio" name="precio" min="0" step="0.01" readonly style="opacity:.9;" placeholder="Auto: peso matadero × $/kg" title="Calculado: peso matadero × $/kg">
+          </div>
+
+          <div class="field">
+            <label for="iva">IVA (% sobre subtotal, editable)</label>
+            <input type="number" id="iva" name="iva" min="0" step="0.01" value="10.5" placeholder="Ej. 10.5">
+          </div>
+
+          <div class="field">
+            <label for="precio_total">Precio total (subtotal + IVA)</label>
+            <input type="number" id="precio_total" min="0" step="0.01" readonly placeholder="Calculado" tabindex="-1">
+          </div>
+
+          <div class="field">
+            <label for="numero_factura">Nº de factura</label>
+            <input type="text" id="numero_factura" name="numero_factura" placeholder="Opcional">
+          </div>
+
+          <div class="field">
+            <label for="remito">Remito</label>
+            <input type="text" id="remito" name="remito" placeholder="Opcional">
+          </div>
+
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="observaciones">Observaciones</label>
+            <textarea id="observaciones" name="observaciones" placeholder="Detalle adicional, destino, comentario de balanza, etc."></textarea>
+          </div>
+        </div>
+
+        <div class="section-sep">Criadero vs matadero</div>
+        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+          Diferencia = peso criadero (o <strong>peso total criadero</strong> si no cargás el otro) <strong>menos</strong> peso total matadero. Podés guardar datos parciales y completar en <strong>Editar</strong>.
+        </p>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="peso_criadero">Peso en criadero (kg)</label>
+            <input type="number" id="peso_criadero" name="peso_criadero" min="0" step="0.01" placeholder="Opcional">
+          </div>
+
+          <div class="field">
+            <label for="diferencia_peso">Diferencia criadero vs matadero (kg)</label>
+            <input type="number" id="diferencia_peso" step="0.01" readonly placeholder="Calculado" tabindex="-1" title="Criadero − matadero (merma)">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Guardar venta</button>
+      </form>
+    </div>
+
+    <div class="card-panel">
+      <h3 class="panel-title">Resumen del mes por tipo</h3>
+
+      <div class="resumen-tipos">
+        {% for row in resumen_tipos %}
+          <div class="tipo-box">
+            <h4>{{ row["tipo_venta"]|replace('_', ' ') }}</h4>
+            <div><strong>Cantidad:</strong> {{ row["cantidad"] or 0 }}</div>
+            <div><strong>Peso total criadero:</strong> {{ (row["peso_total"] or 0)|num_2dec }}</div>
+            <div><strong>Facturación:</strong> ${{ (row["precio_total"] or 0)|num_2dec }}</div>
+          </div>
+        {% else %}
+          <div class="empty-msg">Todavía no hay ventas registradas este mes.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card-panel" style="margin-top:20px;">
+    <h3 class="panel-title">Resumen del mes por cliente (capones)</h3>
+    <p style="margin:0 0 14px;font-size:.82rem;color:var(--text-soft);line-height:1.45;">
+      Cada cliente ocupa <strong>dos filas</strong>: arriba totales de peso (criadero, matadero, diferencia en kg y %);
+      abajo promedios por animal y montos (subtotal, total con IVA, precio promedio de venta por animal).
+      Los pesos se suman desde cada venta: criadero usa “peso en criadero” o, si falta, el peso total criadero; matadero usa el peso total matadero (frigorífico).
+    </p>
+    <div class="table-wrap">
+      <table class="table-resumen-clientes">
+        <thead>
+          <tr>
+            <th rowspan="3">Cliente</th>
+            <th rowspan="3">Cant.<br><span style="font-weight:600;opacity:.85">capones</span></th>
+            <th colspan="4" class="th-grupo">Pesos (kg)</th>
+            <th colspan="3" class="th-grupo">Facturación</th>
+          </tr>
+          <tr>
+            <th>Peso total criadero</th>
+            <th>Peso total matadero</th>
+            <th>Dif. (kg)</th>
+            <th>Dif. (%)</th>
+            <th>Subtotal</th>
+            <th>Total + IVA</th>
+            <th>Precio prom. venta</th>
+          </tr>
+          <tr>
+            <th colspan="4" style="font-size:.68rem;font-weight:600;color:var(--text-soft);text-transform:none;letter-spacing:0;">Fila 1 arriba: totales · Fila 2 abajo: prom. kg/animal</th>
+            <th colspan="3" style="font-size:.68rem;font-weight:600;color:var(--text-soft);text-transform:none;letter-spacing:0;">Fila 2 abajo: montos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resumen_clientes %}
+            <tr class="resumen-cliente-pesos">
+              <td rowspan="2"><strong>{{ r.cliente }}</strong></td>
+              <td rowspan="2">{{ r.cantidad }}</td>
+              <td>{{ (r.peso_total_criadero or 0)|num_2dec }}</td>
+              <td>{{ (r.peso_total_matadero or 0)|num_2dec }}</td>
+              <td>{{ (r.diferencia_kg or 0)|num_2dec }}</td>
+              <td>{{ (r.diferencia_pct or 0)|num_2dec }}%</td>
+              <td colspan="3" class="td-empty-montos">Fila siguiente → montos</td>
+            </tr>
+            <tr class="resumen-cliente-montos">
+              <td>{{ (r.peso_prom_criadero or 0)|num_2dec }}</td>
+              <td>{{ (r.peso_prom_matadero or 0)|num_2dec }}</td>
+              <td colspan="2" class="td-empty-montos" style="text-align:center">—</td>
+              <td>${{ (r.precio or 0)|num_2dec }}</td>
+              <td>${{ (r.precio_total or 0)|num_2dec }}</td>
+              <td>${{ (r.precio_prom_venta or 0)|num_2dec }}</td>
+            </tr>
+            <tr class="resumen-cliente-sep"><td colspan="9"><span class="sep-bar"></span></td></tr>
+          {% else %}
+            <tr>
+              <td colspan="9" class="empty-msg">No hay ventas de capones este mes.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-panel historial-print-area" style="margin-top:20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+    <div>
+      <h3 class="panel-title" style="margin:0;">Historial de ventas</h3>
+      <p style="margin:6px 0 0;font-size:.8rem;color:var(--text-soft);max-width:720px;line-height:1.45;">
+        Por defecto muestra <strong>capones</strong>; podés filtrar por fechas, cliente, factura, remito o tipo. Misma lógica que el resumen del mes: <strong>primera fila</strong> totales de peso; <strong>segunda fila</strong> promedios y montos. “P. criadero (campo)” solo si lo cargaste en la venta.
+      </p>
+    </div>
+    <div class="no-print" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button type="button" onclick="window.print()" class="btn-historial no-print"
+        title="Imprimir historial">
+        🖨️ Imprimir
+      </button>
+      <a href="{{ url_for('finanzas.ventas_animales', exportar_pdf='1', hist_fecha_desde=hist_fecha_desde, hist_fecha_hasta=hist_fecha_hasta, hist_cliente=hist_cliente, hist_factura=hist_factura, hist_remito=hist_remito, hist_tipo=hist_tipo) }}" class="btn-historial no-print" target="_blank"
+         title="Exportar a PDF con los mismos filtros">
+        📄 Exportar PDF
+      </a>
+      <a href="{{ url_for('finanzas.estadisticas_ventas_animales') }}"
+         style="
+           display:inline-flex;
+           align-items:center;
+           gap:8px;
+           padding:10px 16px;
+           border-radius:999px;
+           text-decoration:none;
+           color:#eff6ff;
+           font-weight:800;
+           background:linear-gradient(135deg,#0ea5e9,#0369a1);
+           box-shadow:0 14px 30px rgba(14,165,233,.35);
+           white-space:nowrap;
+         ">
+        📊 Ver estadísticas
+      </a>
+    </div>
+  </div>
+
+  <form class="historial-filtros no-print" method="get" action="{{ url_for('finanzas.ventas_animales') }}">
+    <div class="filtros-grid">
+      <div class="field">
+        <label for="hist_fecha_desde">Fecha desde</label>
+        <input type="date" id="hist_fecha_desde" name="hist_fecha_desde" value="{{ hist_fecha_desde or '' }}">
+      </div>
+      <div class="field">
+        <label for="hist_fecha_hasta">Fecha hasta</label>
+        <input type="date" id="hist_fecha_hasta" name="hist_fecha_hasta" value="{{ hist_fecha_hasta or '' }}">
+      </div>
+      <div class="field" style="grid-column:span 2; min-width:200px;">
+        <label for="hist_cliente">Cliente</label>
+        <input type="text" id="hist_cliente" name="hist_cliente" value="{{ hist_cliente or '' }}" placeholder="Contiene…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="hist_factura">Nº factura</label>
+        <input type="text" id="hist_factura" name="hist_factura" value="{{ hist_factura or '' }}" placeholder="Contiene…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="hist_remito">Remito</label>
+        <input type="text" id="hist_remito" name="hist_remito" value="{{ hist_remito or '' }}" placeholder="Contiene…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="hist_tipo">Tipo de venta</label>
+        <select id="hist_tipo" name="hist_tipo">
+          <option value="capones" {% if hist_tipo == 'capones' %}selected{% endif %}>Capón</option>
+          <option value="todos" {% if hist_tipo == 'todos' %}selected{% endif %}>Todos los tipos</option>
+          <option value="cerdas" {% if hist_tipo == 'cerdas' %}selected{% endif %}>Cerdas (descarte y reproductora)</option>
+          <option value="madres_descarte" {% if hist_tipo == 'madres_descarte' %}selected{% endif %}>Cerda — madre descarte</option>
+          <option value="madre_reproductora" {% if hist_tipo == 'madre_reproductora' %}selected{% endif %}>Cerda — reproductora / cachorra</option>
+          <option value="lechones" {% if hist_tipo == 'lechones' %}selected{% endif %}>Lechón</option>
+          <option value="padrillo_reproductor" {% if hist_tipo == 'padrillo_reproductor' %}selected{% endif %}>Padrillo</option>
+        </select>
+      </div>
+    </div>
+    <div class="filtros-acciones">
+      <button type="submit" class="btn-filtrar">Buscar</button>
+      <a class="btn-limpiar" href="{{ url_for('finanzas.ventas_animales') }}">Limpiar filtros</a>
+      <p class="filtro-hint">Mostrando hasta <strong>{{ hist_limit }}</strong> registros{% if hist_tiene_filtros %} con los filtros activos{% else %} (capones, sin filtros){% endif %}.</p>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+      <table class="table-historial-ventas">
+        <thead>
+          <tr>
+            <th rowspan="2">Fecha</th>
+            <th rowspan="2">Cliente</th>
+            <th rowspan="2">Tipo</th>
+            <th rowspan="2">Cant.</th>
+            <th colspan="4">Pesos (kg)</th>
+            <th colspan="3">Facturación</th>
+            <th rowspan="2">Nº factura</th>
+            <th rowspan="2">Remito</th>
+            <th rowspan="2">P. criadero<br><span style="font-weight:600">(campo)</span></th>
+            <th rowspan="2">P. frigorífico</th>
+            <th rowspan="2">P. reses</th>
+            <th rowspan="2">Rinde</th>
+            <th rowspan="2">P. pie</th>
+            <th rowspan="2">Observaciones</th>
+            <th rowspan="2" class="th-acciones">Acciones</th>
+          </tr>
+          <tr>
+            <th>Tot. criadero</th>
+            <th>Tot. matadero</th>
+            <th>Dif. (kg)</th>
+            <th>Dif. (%)</th>
+            <th>Subtotal</th>
+            <th>Total + IVA</th>
+            <th>Precio prom. venta</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in filas_historial %}
+            {% if row["tipo_fila"] == "venta" %}
+              {% if loop.index0 > 0 and filas_historial[loop.index0 - 1]["tipo_fila"] == "venta" %}
+              <tr class="historial-cliente-sep"><td colspan="20"><span class="sep-bar"></span></td></tr>
+              {% endif %}
+              <tr>
+                <td rowspan="2" class="td-fecha-historial">{% set _fh = row["fecha"] or "" %}{% if _fh|length >= 10 and _fh[4:5] == '-' %}{{ _fh[8:10] }}/{{ _fh[5:7] }}/{{ _fh[0:4] }}{% else %}{{ _fh }}{% endif %}</td>
+                <td rowspan="2" class="td-cliente-historial">{{ row["cliente"] or "" }}</td>
+                <td rowspan="2" class="td-tipo-historial">{% set _tv = ((row.get('tipo_venta') or '')|lower|trim) or 'capones' %}{{ historial_etiquetas_tipo.get(_tv, (row.get('tipo_venta') or '')|replace('_', ' ')) }}</td>
+                <td rowspan="2" class="td-cant-historial">{{ row["cantidad"] or 0 }}</td>
+                <td>{{ (row["peso_total_criadero_v"] if row.get("peso_total_criadero_v") is not none else row["peso_total"] or 0)|num_2dec }}</td>
+                <td>{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td>{{ row["diferencia_peso"]|num_2dec if row["diferencia_peso"] is not none else "" }}</td>
+                <td>{% if row.get("diferencia_pct_v") is not none %}{{ row["diferencia_pct_v"]|num_2dec }}%{% endif %}</td>
+                <td colspan="3" class="td-hint-montos">Montos en la fila inferior</td>
+                <td rowspan="2">{{ row.get("numero_factura") or "" }}</td>
+                <td rowspan="2">{{ row.get("remito") or "" }}</td>
+                <td rowspan="2">{% if row["peso_criadero"] is not none %}{{ row["peso_criadero"]|num_2dec }}{% endif %}</td>
+                <td rowspan="2">{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td rowspan="2">{{ row["peso_res"]|num_2dec if row["peso_res"] is not none else "" }}</td>
+                <td rowspan="2">{% if row["rinde"] is not none %}{{ row["rinde"] }}%{% endif %}</td>
+                <td rowspan="2">{{ row["peso_en_pie"]|num_2dec if row["peso_en_pie"] is not none else "" }}</td>
+                <td rowspan="2" class="obs-historial">{{ row["observaciones"] or "" }}</td>
+                <td rowspan="2" class="td-acciones">
+                  <a href="{{ url_for('finanzas.editar_venta_animal', venta_id=row['id']) }}"
+                     class="btn-accion btn-editar"
+                     title="Editar">✏️</a>
+                  <form method="post" action="{{ url_for('finanzas.eliminar_venta_animal', venta_id=row['id']) }}"
+                        style="display:inline;" onsubmit="return confirm('¿Eliminar esta venta?');">
+                    <button type="submit" class="btn-accion btn-eliminar" title="Eliminar">🗑️</button>
+                  </form>
+                </td>
+              </tr>
+              <tr class="historial-venta-montos">
+                <td>{{ (row["peso_promedio_criadero_v"] if row.get("peso_promedio_criadero_v") is not none else row["peso_promedio"] or 0)|num_2dec }}</td>
+                <td>{% if row.get("peso_promedio_matadero_v") is not none %}{{ row["peso_promedio_matadero_v"]|num_2dec }}{% endif %}</td>
+                <td>{{ (row["precio_kg"] or 0)|num_2dec }}</td>
+                <td class="td-muted-dash">—</td>
+                <td>${{ (row["precio"] or 0)|num_2dec }}</td>
+                <td>${{ (row["precio_total"] or 0)|num_2dec }}</td>
+                <td>{% if row.get("precio_prom_venta_v") is not none %}${{ row["precio_prom_venta_v"]|num_2dec }}{% endif %}</td>
+              </tr>
+
+            {% elif row["tipo_fila"] == "resumen_mensual" %}
+              <tr class="fila-resumen fila-mensual">
+                <td colspan="3" rowspan="2" class="resumen-label">Resumen mensual · {{ row["periodo_mes"] or "" }}<br><span class="resumen-sub" style="font-weight:600">{{ row["titulo"] or "" }}</span></td>
+                <td rowspan="2" class="resumen-valor">{{ row["cantidad"] or 0 }}</td>
+                <td class="resumen-valor">{{ (row["peso_total"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td class="resumen-valor">{{ row["diferencia_kg_periodo"]|num_2dec if row.get("diferencia_kg_periodo") is not none else "" }}</td>
+                <td class="resumen-valor">{% if row.get("diferencia_pct_periodo") is not none %}{{ row["diferencia_pct_periodo"]|num_2dec }}%{% endif %}</td>
+                <td colspan="3" class="td-hint-montos">Resumen del período</td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_criadero"]|num_2dec if row["peso_criadero"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_res"]|num_2dec if row["peso_res"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">
+                  {% if row["rinde"] is not none %}{{ row["rinde"] }}%{% else %}<span class="resumen-vacio"></span>{% endif %}
+                </td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_en_pie"]|num_2dec if row["peso_en_pie"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-vacio td-acciones"></td>
+              </tr>
+              <tr class="fila-resumen fila-mensual historial-venta-montos">
+                <td class="resumen-valor">{{ (row["peso_promedio"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ (row["peso_promedio_matadero"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ (row["precio_kg"] or 0)|num_2dec }}</td>
+                <td class="td-muted-dash">—</td>
+                <td colspan="3" class="td-muted-dash">—</td>
+              </tr>
+
+            {% elif row["tipo_fila"] == "resumen_anual" %}
+              <tr class="fila-resumen fila-anual">
+                <td colspan="3" rowspan="2" class="resumen-label">Resumen anual · {{ row["periodo_anio"] or "" }}<br><span class="resumen-sub" style="font-weight:600">{{ row["titulo"] or "" }}</span></td>
+                <td rowspan="2" class="resumen-valor">{{ row["cantidad"] or 0 }}</td>
+                <td class="resumen-valor">{{ (row["peso_total"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td class="resumen-valor">{{ row["diferencia_kg_periodo"]|num_2dec if row.get("diferencia_kg_periodo") is not none else "" }}</td>
+                <td class="resumen-valor">{% if row.get("diferencia_pct_periodo") is not none %}{{ row["diferencia_pct_periodo"]|num_2dec }}%{% endif %}</td>
+                <td colspan="3" class="td-hint-montos">Resumen del período</td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_criadero"]|num_2dec if row["peso_criadero"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_frigorifico"]|num_2dec if row["peso_frigorifico"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_res"]|num_2dec if row["peso_res"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-valor">
+                  {% if row["rinde"] is not none %}{{ row["rinde"] }}%{% else %}<span class="resumen-vacio"></span>{% endif %}
+                </td>
+                <td rowspan="2" class="resumen-valor">{{ row["peso_en_pie"]|num_2dec if row["peso_en_pie"] is not none else "" }}</td>
+                <td rowspan="2" class="resumen-vacio"></td>
+                <td rowspan="2" class="resumen-vacio td-acciones"></td>
+              </tr>
+              <tr class="fila-resumen fila-anual historial-venta-montos">
+                <td class="resumen-valor">{{ (row["peso_promedio"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ (row["peso_promedio_matadero"] or 0)|num_2dec }}</td>
+                <td class="resumen-valor">{{ (row["precio_kg"] or 0)|num_2dec }}</td>
+                <td class="td-muted-dash">—</td>
+                <td colspan="3" class="td-muted-dash">—</td>
+              </tr>
+            {% endif %}
+          {% else %}
+            <tr>
+              <td colspan="20" class="empty-msg">No hay ventas que coincidan con los filtros (o todavía no hay datos cargados).</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if sumatoria_mensual %}
+    <div class="sumatoria-facturacion">
+      <h4 class="sumatoria-title">Facturación por mes (suma de resúmenes)</h4>
+      <table class="tabla-sumatoria">
+        <thead>
+          <tr>
+            <th>Mes</th>
+            <th>Facturación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in sumatoria_mensual %}
+          <tr>
+            <td>{{ item.periodo_mes or "" }}</td>
+            <td>${{ (item.facturacion or 0)|num_2dec }}</td>
+          </tr>
+          {% endfor %}
+          <tr class="sumatoria-total">
+            <td><strong>Total</strong></td>
+            <td><strong>${{ (total_facturacion_historial or 0)|num_2dec }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const cantidad = document.getElementById("cantidad");
+  const pesoTotal = document.getElementById("peso_total");
+  const pesoPromedio = document.getElementById("peso_promedio");
+  const precioKg = document.getElementById("precio_kg");
+  const precio = document.getElementById("precio");
+  const iva = document.getElementById("iva");
+  const precioTotal = document.getElementById("precio_total");
+  const pesoCriadero = document.getElementById("peso_criadero");
+  const pesoFrigorifico = document.getElementById("peso_frigorifico");
+  const pesoRes = document.getElementById("peso_res");
+  const rinde = document.getElementById("rinde");
+  const diferenciaPeso = document.getElementById("diferencia_peso");
+
+  function num(v) {
+    const n = parseFloat(v);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function updatePesoPromedio() {
+    const cant = num(cantidad.value);
+    const pt = num(pesoTotal.value);
+    pesoPromedio.value = (cant > 0 && pt > 0) ? (pt / cant).toFixed(2) : "";
+  }
+
+  function updatePesoPromedioMatadero() {
+    const c = num(cantidad.value);
+    const pf = num(pesoFrigorifico.value);
+    const el = document.getElementById("peso_promedio_matadero");
+    if (el) el.value = (c > 0 && pf > 0) ? (pf / c).toFixed(2) : "";
+  }
+
+  function pesoCriaderoEfectivo() {
+    const pc = num(pesoCriadero.value);
+    if (pc > 0) return pc;
+    return num(pesoTotal.value);
+  }
+
+  function updateDiferencia() {
+    const pc = pesoCriaderoEfectivo();
+    const pf = num(pesoFrigorifico.value);
+    if (pc > 0 && pf > 0) diferenciaPeso.value = (pc - pf).toFixed(2);
+    else diferenciaPeso.value = "";
+  }
+
+  function updateFacturacion() {
+    const pf = num(pesoFrigorifico.value);
+    const pkg = num(precioKg.value);
+    const ivaPct = num(iva.value);
+    let sub = 0;
+    if (pf > 0 && pkg >= 0) sub = Math.round(pf * pkg * 100) / 100;
+    precio.value = sub > 0 ? sub.toFixed(2) : "";
+    const ivaMonto = sub > 0 && ivaPct > 0 ? Math.round(sub * (ivaPct / 100) * 100) / 100 : 0;
+    const total = Math.round((sub + ivaMonto) * 100) / 100;
+    precioTotal.value = total > 0 ? total.toFixed(2) : "";
+  }
+
+  function updatePesoEnPie() {
+    const pr = num(pesoRes.value);
+    const r = num(rinde.value);
+    const pe = document.getElementById("peso_en_pie_display");
+    const rc = document.getElementById("rinde_control");
+    if (rc) rc.value = (r > 0) ? (r.toFixed(2) + " %") : "";
+    if (!pe) return;
+    if (pr > 0 && r > 0 && r <= 100) pe.value = (pr / (r / 100)).toFixed(2);
+    else pe.value = "";
+  }
+
+  /** peso_res, peso_frigorífico y rinde: con dos datos se obtiene el tercero (rinde = res/frigorífico×100). */
+  function updateFaenaTriangulo(ev) {
+    if (window._faenaTriSync) return;
+    window._faenaTriSync = true;
+    try {
+      const src = ev && ev.target ? ev.target.id : "";
+      const pr = num(pesoRes.value);
+      const pf = num(pesoFrigorifico.value);
+      const r = num(rinde.value);
+
+      if (src === "peso_res") {
+        if (pf > 0 && pr > 0) rinde.value = ((pr / pf) * 100).toFixed(2);
+        else if (r > 0 && pr > 0 && r <= 100) pesoFrigorifico.value = (pr / (r / 100)).toFixed(2);
+      } else if (src === "peso_frigorifico") {
+        if (pr > 0 && pf > 0) rinde.value = ((pr / pf) * 100).toFixed(2);
+        else if (r > 0 && pf > 0 && r <= 100) pesoRes.value = (pf * (r / 100)).toFixed(2);
+      } else if (src === "rinde") {
+        if (r > 0 && r <= 100) {
+          if (pr > 0) pesoFrigorifico.value = (pr / (r / 100)).toFixed(2);
+          else if (pf > 0) pesoRes.value = (pf * (r / 100)).toFixed(2);
+        }
+      }
+    } finally {
+      window._faenaTriSync = false;
+    }
+
+    updateDiferencia();
+    updatePesoEnPie();
+    updatePesoPromedioMatadero();
+    updateFacturacion();
+  }
+
+  // Calendario desplegable para Fecha (como nacimientos)
+  flatpickr("#fecha", {
+    locale: "es",
+    dateFormat: "Y-m-d",
+    altInput: true,
+    altFormat: "d/m/Y",
+    allowInput: false
+  });
+
+  cantidad.addEventListener("input", function() {
+    updatePesoPromedio();
+    updatePesoPromedioMatadero();
+  });
+  pesoTotal.addEventListener("input", function() {
+    updatePesoPromedio();
+    updateDiferencia();
+  });
+  precioKg.addEventListener("input", updateFacturacion);
+  iva.addEventListener("input", updateFacturacion);
+  pesoCriadero.addEventListener("input", updateFaenaTriangulo);
+  [pesoFrigorifico, pesoRes, rinde].forEach(function(el) {
+    if (el) el.addEventListener("input", updateFaenaTriangulo);
+  });
+  updateFaenaTriangulo({ target: { id: "" } });
+  updatePesoPromedioMatadero();
+</script>
+{% endblock %}

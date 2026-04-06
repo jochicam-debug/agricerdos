@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}📊 Producción por Genética{% endblock %}
+
+{% block content %}
+<style>
+  .graf-gen-card {
+    background: linear-gradient(145deg, rgba(30,41,59,.96), rgba(15,23,42,.98));
+    border-radius: 20px;
+    padding: 28px 32px 32px;
+    margin-bottom: 28px;
+    border: 1px solid rgba(148,163,184,.2);
+    box-shadow: 0 4px 24px rgba(0,0,0,.35);
+  }
+  .graf-gen-card .card-title { font-size: 1.1rem; font-weight: 700; color: #e2e8f0; }
+  .graf-gen-card .card-subtitle { font-size: .9rem; color: #94a3b8; }
+  .graf-gen-wrap {
+    min-height: 580px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .graf-gen-wrap .plotly { margin: 0 auto; }
+</style>
+<div class="container mt-4">
+    <h2 class="text-center mb-4">📈 Producción por Genética</h2>
+
+    <div class="text-end mb-4">
+        <a href="{{ url_for('dash.dashboard') }}" class="btn btn-secondary">← Volver al Dashboard</a>
+    </div>
+
+    <!-- Gráfico 1: Madres activas -->
+    <div class="card graf-gen-card">
+        <h5 class="card-title text-center mb-1">Distribución de Madres Activas por Genética</h5>
+        <p class="text-center card-subtitle mb-4">Incluye cantidad y porcentaje de madres activas por genética. Pasá el cursor sobre cada porción para ver el detalle.</p>
+        <div class="card-body text-center graf-gen-wrap">
+            {{ grafico1|safe }}
+        </div>
+    </div>
+
+    <!-- Gráfico 2: Producción promedio -->
+    <div class="card graf-gen-card">
+        <h5 class="card-title text-center mb-1">Producción Promedio por Genética</h5>
+        <p class="text-center card-subtitle mb-4">
+            Basado en eventos con destetados &gt; 0. Porcentaje según total destetados. Ver tabla para promedios detallados.
+        </p>
+        <div class="card-body text-center graf-gen-wrap mb-4">
+            {{ grafico2|safe }}
+        </div>
+
+        <!-- Tabla resumen -->
+        <div class="table-responsive mt-3">
+            <table class="table table-striped table-bordered align-middle">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th>Genética</th>
+                        <th>🍼 Prom. Nacidos</th>
+                        <th>👶 Prom. Destetados</th>
+                        <th>⚖️ Peso Prom. Destetados (kg)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in resumen %}
+                    <tr class="text-center">
+                        <td>{{ fila.genetica_normalizada }}</td>
+                        <td>{{ "%.1f"|format(fila.prom_nacidos) }}</td>
+                        <td>{{ "%.1f"|format(fila.prom_destetados) }}</td>
+                        <td>{{ "%.2f"|format(fila.peso_prom_destetado) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

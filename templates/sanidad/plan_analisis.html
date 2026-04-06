@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Plan análisis (recurrentes) - AgriCerdos{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:0 auto;">
+  <h1 class="h4 mb-3">Plan de análisis programados</h1>
+  <p class="text-secondary small mb-4">Frecuencias sugeridas y obligaciones SENASA. Los ítems se crean por granja; al primera visita se cargan Brucelosis, Aujeszky y PRRS por defecto.</p>
+
+  <div class="table-responsive mb-4 rounded border border-secondary border-opacity-25">
+    <table class="table table-dark table-striped table-sm mb-0">
+      <thead>
+        <tr><th>Tipo</th><th>Etapa</th><th>Frec. días</th><th>Mes pref.</th><th>Activo</th><th>Obs.</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for p in planes %}
+        <tr>
+          <td>{{ p.tipo_analisis }}</td>
+          <td>{{ p.etapa }}</td>
+          <td>{{ p.frecuencia_dias }}</td>
+          <td>{{ p.mes_preferido or '—' }}</td>
+          <td>{% if p.activo %}Sí{% else %}No{% endif %}</td>
+          <td class="small">{{ p.observaciones or '—' }}</td>
+          <td class="text-end">
+            <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar esta fila del plan?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <input type="hidden" name="eliminar_id" value="{{ p.id }}"/>
+              <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted">Sin plan cargado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="h6 text-secondary">Agregar ítem al plan</h2>
+  <form method="post" class="card card-body bg-dark text-light border-secondary">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="row g-2">
+      <div class="col-md-4 mb-2">
+        <label class="form-label">Tipo análisis *</label>
+        <input type="text" name="tipo_analisis" class="form-control bg-dark text-light border-secondary" required placeholder="ej. brucelosis"/>
+      </div>
+      <div class="col-md-4 mb-2">
+        <label class="form-label">Frecuencia (días) *</label>
+        <input type="number" name="frecuencia_dias" class="form-control bg-dark text-light border-secondary" required min="1" step="1"/>
+      </div>
+      <div class="col-md-4 mb-2">
+        <label class="form-label">Mes preferido (1–12)</label>
+        <input type="number" name="mes_preferido" class="form-control bg-dark text-light border-secondary" min="1" max="12" step="1"/>
+      </div>
+      <div class="col-md-6 mb-2">
+        <label class="form-label">Etapa *</label>
+        <input type="text" name="etapa" class="form-control bg-dark text-light border-secondary" required/>
+      </div>
+      <div class="col-md-6 mb-2">
+        <label class="form-label">Activo</label>
+        <select name="activo" class="form-select bg-dark text-light border-secondary">
+          <option value="1" selected>Sí</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+      <div class="col-12 mb-2">
+        <label class="form-label">Observaciones</label>
+        <textarea name="observaciones" class="form-control bg-dark text-light border-secondary" rows="2"></textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Agregar</button>
+  </form>
+  <p class="mt-3"><a href="{{ url_for('sanidad_index') }}">← Sanidad</a></p>
+</div>
+{% endblock %}

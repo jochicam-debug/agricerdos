@@ -1,0 +1,61 @@
+{% from 'manual/_macros.html' import captura %}
+
+<h2 id="costo_capon">12. Costo capón</h2>
+<p><span class="ruta">/costos_capon</span> — análisis de costo por capón con consumos y formulaciones. Ancla <span class="ruta">#costos-fijos</span> desplaza a gastos fijos en la misma página.</p>
+{{ captura('costos_capon_principal', 'Pantalla costo capón', 'Tabla principal de consumos y sección de totales.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Lee</th><td>Tabla <code>formulas</code> (porcentajes y estructura por etapa), tabla <code>precios</code> (precio final por insumo con IVA según columnas), consumos configurados para capón (<code>costos_capon_consumo</code> u equivalente), y filas de precio efectivo derivadas de precios unificados.</td></tr>
+  <tr><th scope="row">Calcula</th><td>Costo de ración por kg según formulación y precios finales; extensión a costo por animal según kg consumidos; totalización con gastos fijos opcionales.</td></tr>
+  <tr><th scope="row">Depende de</th><td>Precios actualizados y formulación coherente; si faltan precios en <code>precios</code>, los costos pueden quedar en cero o subestimados.</td></tr>
+  <tr><th scope="row">Gastos fijos</th><td>Rutas <span class="ruta">/costos_capon/fijos/nuevo</span>, editar, eliminar — persisten líneas de costo fijo asociadas al análisis.</td></tr>
+</tbody></table>
+{{ captura('costos_capon_fijos', 'Gastos fijos costo capón', 'Sección o formulario de gastos fijos (usar ancla #costos-fijos si aplica).') }}
+
+<h2 id="alimentacion">13. Alimentación (submenú completo)</h2>
+
+<h3>13.1 Fórmulas</h3>
+<p><span class="ruta">/formulas</span> · guardado vía <span class="ruta">/guardar_formulacion</span> y núcleos <span class="ruta">/guardar_nucleos_puros</span> · restaurar <span class="ruta">/formulas/restaurar</span></p>
+{{ captura('alimentacion_formulas', 'Formulación de alimentos', 'Tabla grande por etapas e insumos; fila de costo por kg visible.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>formulas</code> (matriz insumo × etapa + filas especiales de costo/precio).</td></tr>
+  <tr><th scope="row">Lee precios</th><td>Desde <code>precios</code>: valores finales (tras IVA) como fuente única para la fila de precios mostrada y para costos.</td></tr>
+  <tr><th scope="row">Calcula</th><td>Costo por kg de ración por columna de etapa a partir de % de inclusión y precio final de cada insumo; totales por tonelada donde aplique.</td></tr>
+  <tr><th scope="row">Impacto</th><td>Costo capón, reportes económicos, y sincronización de precios hacia formulación al guardar precios.</td></tr>
+  <tr><th scope="row">Errores comunes</th><td>Editar porcentajes que no suman 100% por etapa; mezclar insumos duplicados con distinto nombre de columna.</td></tr>
+</tbody></table>
+
+<h3>13.2 Precios</h3>
+<p><span class="ruta">/precios</span></p>
+{{ captura('alimentacion_precios', 'Edición de precios de insumos', 'Tabla con insumo, precio base, IVA 10,5/21, precio final.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>precios</code> (insumo/slug, etiqueta, columna de precio, flags <code>iva_105</code>, <code>iva_21</code>).</td></tr>
+  <tr><th scope="row">Regla de negocio</th><td>Fuente única: formulación, costo capón y demás módulos deben leer estos valores finales, no recalcular IVA por su cuenta en pantalla.</td></tr>
+</tbody></table>
+
+<h3>13.3 Nutrición</h3>
+<p><span class="ruta">/nutricion</span> · <span class="ruta">/guardar_nutricion</span></p>
+{{ captura('alimentacion_nutricion', 'Módulo nutrición', 'Vista de parámetros nutricionales.') }}
+
+<h3>13.4 Elaboración</h3>
+<p><span class="ruta">/elaboraciones</span></p>
+{{ captura('alimentacion_elaboraciones', 'Elaboraciones', 'Registro de elaboración de dietas.') }}
+
+<h3>13.5 Historial elaboraciones</h3>
+<p><span class="ruta">/historial-elaboraciones</span> · eliminación múltiple POST dedicado</p>
+{{ captura('alimentacion_historial_elaboraciones', 'Historial de elaboraciones', 'Listado histórico.') }}
+
+<h3>13.6 Stock</h3>
+<p><span class="ruta">/stock</span></p>
+{{ captura('alimentacion_stock', 'Stock de alimento', 'Existencias y movimientos de almacén.') }}
+
+<h3>13.7 Alimento consumido</h3>
+<p><span class="ruta">/alimento-consumido</span></p>
+{{ captura('alimentacion_consumido', 'Alimento consumido', 'Registro o consulta de consumo.') }}
+
+<h3>13.8 Costos alimentación</h3>
+<p><span class="ruta">/costos-alimentacion</span> · <span class="ruta">/eliminar-costo</span> POST</p>
+{{ captura('alimentacion_costos', 'Costos de alimentación', 'Vista de costos y enlaces a PDF si existen.') }}
+
+<h3>13.9 Alimentos (pantalla auxiliar)</h3>
+<p><span class="ruta">/alimentos</span> — mantenimiento complementario si se usa en su proceso.</p>
+{{ captura('alimentacion_alimentos', 'Pantalla alimentos', 'Si está en uso en su instalación.') }}

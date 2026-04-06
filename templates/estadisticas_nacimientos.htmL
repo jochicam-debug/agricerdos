@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Estadísticas de Nacimientos - AgriCerdos{% endblock %}
+
+{% block content %}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<style>
+  body{
+    background: radial-gradient(circle at top, #1f2937 0, #020617 55%, #000 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .page-wrap{
+    width:100%;
+    max-width:1400px;
+    margin:24px auto 40px;
+    padding:0 16px;
+  }
+
+  .page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .page-title-group{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .page-title-group h2{
+    margin:0;
+    font-size:1.4rem;
+    font-weight:800;
+    color:#e5e7eb;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .page-title-group h2 span.icon{
+    font-size:1.5rem;
+  }
+  .page-title-group small{
+    color:#9ca3af;
+    font-size:.88rem;
+  }
+
+  .btn-print{
+    border-radius:999px;
+    font-size:.85rem;
+    padding:7px 14px;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid rgba(148,163,184,.6);
+    background:#020617;
+    color:#e5e7eb;
+    box-shadow:0 10px 26px rgba(15,23,42,.7);
+  }
+  .btn-print:hover{
+    background:#0b1120;
+    color:#f9fafb;
+  }
+
+  .section-title{
+    margin:32px 0 16px;
+    font-size:1.15rem;
+    font-weight:800;
+    color:#e5e7eb;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    letter-spacing:.02em;
+  }
+  .section-title:first-of-type{ margin-top:0; }
+  .section-title span.badge{
+    border-radius:999px;
+    font-size:.7rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    background:linear-gradient(135deg,rgba(14,165,233,.2),rgba(99,102,241,.2));
+    border:1px solid rgba(14,165,233,.4);
+    color:#7dd3fc;
+  }
+
+  .grafico-card{
+    background:linear-gradient(145deg, rgba(30,41,59,.98), rgba(15,23,42,.98));
+    border-radius:20px;
+    padding:20px 22px 18px;
+    margin-bottom:24px;
+    box-shadow:
+      0 4px 24px rgba(0,0,0,.4),
+      0 0 0 1px rgba(148,163,184,.12);
+    border:1px solid rgba(148,163,184,.2);
+    color:#e5e7eb;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+
+  .grafico-card:hover{
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 32px rgba(0,0,0,.5),
+      0 0 0 1px rgba(14,165,233,.25);
+    border-color: rgba(14,165,233,.3);
+  }
+
+  .grafico-container{
+    width:100%;
+    overflow:hidden;
+    border-radius:14px;
+  }
+
+  .grafico-plotly{
+    width:100%;
+    min-height:350px;
+  }
+  .grafico-plotly .plotly,
+  .grafico-plotly .js-plotly-plot{
+    width:100% !important;
+  }
+
+  img.grafico-img{
+    width:100%;
+    height:auto;
+    border-radius:12px;
+    display:block;
+    background:#0f172a;
+  }
+
+  .texto-objetivo{
+    margin-top:10px;
+    font-size:.95rem;
+    font-weight:600;
+    padding:6px 10px;
+    border-radius:999px;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid transparent;
+  }
+  .texto-objetivo-cumplido{
+    background:rgba(22,163,74,.12);
+    border-color:rgba(22,163,74,.6);
+    color:#bbf7d0;
+  }
+  .texto-objetivo-no-cumplido{
+    background:rgba(239,68,68,.12);
+    border-color:rgba(248,113,113,.75);
+    color:#fecaca;
+  }
+
+  /* Canvas legacy (mantengo por compatibilidad aunque no se use) */
+  #graficoDinamico{
+    width:100% !important;
+    height:460px !important;
+    display:block;
+  }
+
+  @media (max-width: 768px){
+    .page-header{
+      flex-direction:column;
+      align-items:flex-start;
+    }
+    .btn-print{
+      align-self:flex-end;
+    }
+  }
+
+  @media (max-width: 576px){
+    #graficoDinamico{ height:520px !important; }
+  }
+
+  @media print{
+    body{
+      background:#fff;
+    }
+    .btn,
+    .form-control,
+    .form-select,
+    form{
+      display:none !important;
+    }
+    .page-wrap{
+      max-width:100%;
+      margin:0;
+      padding:0 8px;
+    }
+    .grafico-card{
+      box-shadow:none;
+      padding:0;
+      border-radius:0;
+      border:none;
+      background:#fff;
+    }
+    img.grafico-img{
+      box-shadow:none;
+      border-radius:0;
+    }
+    #graficoDinamico{ height:420px !important; }
+  }
+</style>
+
+<div class="container-fluid page-wrap">
+  <div class="page-header">
+    <div class="page-title-group">
+      <h2><span class="icon">📊</span><span>Estadísticas de Nacimientos</span></h2>
+      <small>Visualización de promedios, objetivos y evolución histórica de nacidos y destetados.</small>
+    </div>
+    <button onclick="window.print()" class="btn btn-print">
+      <i class="bi bi-printer"></i> <span>Imprimir</span>
+    </button>
+  </div>
+
+  <!-- 📦 Gráficos fijos con objetivos -->
+  {% if graficos_fijos %}
+    <div class="section-title">
+      <span>Promedios por madre con objetivos</span>
+      <span class="badge">Objetivos de producción</span>
+    </div>
+    {% for html, texto in graficos_fijos %}
+    <div class="grafico-card">
+      <div class="grafico-container">
+        <div class="grafico-plotly">{{ html|safe }}</div>
+        {# Color del texto según cumpla o no el objetivo #}
+        {% set texto_lower = texto|lower %}
+        {% set clase_texto = 'texto-objetivo-cumplido' if 'cumplido' in texto_lower else 'texto-objetivo-no-cumplido' %}
+        <p class="texto-objetivo {{ clase_texto }}">
+          {% if 'cumplido' in texto_lower %}
+            ✅
+          {% else %}
+            ⚠️
+          {% endif %}
+          {{ texto }}
+        </p>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- 📦 Gráficos históricos preprocesados -->
+  {% if imagenes %}
+    <div class="section-title">
+      <span>Gráficos generales preprocesados con líneas de objetivo</span>
+      <span class="badge">Evolución histórica</span>
+    </div>
+    {% for html in imagenes %}
+    <div class="grafico-card">
+      <div class="grafico-container">
+        <div class="grafico-plotly">{{ html|safe }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

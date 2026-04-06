@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% block title %}Agregar Nacimiento - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background-color: #f4f8fa;
+        font-family: 'Segoe UI', sans-serif;
+        padding: 40px;
+    }
+
+    .container {
+        max-width: 1100px;
+        background-color: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    h2 {
+        text-align: center;
+        margin-bottom: 18px;
+        color: #2c3e50;
+    }
+
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+
+    .hint-top {
+        font-size: 0.95rem;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .btn-mini {
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+    }
+    .btn-mini-primary { background: #198754; color: #fff; }
+    .btn-mini-primary:hover { filter: brightness(0.95); }
+    .btn-mini-danger { background: #dc3545; color: #fff; }
+    .btn-mini-danger:hover { filter: brightness(0.95); }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 14px;
+        margin-top: 10px;
+    }
+
+    thead th {
+        background: #f8fafc;
+        color: #2c3e50;
+        font-weight: 800;
+        text-align: left;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        border: 1px solid #e5e7eb;
+        padding: 12px;
+    }
+
+    tbody td {
+        background: #ffffff;
+        border-top: 1px solid #e5e7eb;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 12px;
+        vertical-align: top;
+    }
+
+    tbody tr.row-item td:first-child {
+        border-left: 1px solid #e5e7eb;
+        border-top-left-radius: 14px;
+        border-bottom-left-radius: 14px;
+        position: relative;
+        padding-top: 44px;
+    }
+    tbody tr.row-item td:last-child {
+        border-right: 1px solid #e5e7eb;
+        border-top-right-radius: 14px;
+        border-bottom-right-radius: 14px;
+    }
+
+    tbody tr.row-item {
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        transition: transform .12s ease, box-shadow .12s ease;
+    }
+    tbody tr.row-item:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    tbody tr.row-item:nth-child(even) td {
+        background: #fbfdff;
+    }
+
+    .event-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #0f172a;
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.85rem;
+        letter-spacing: .2px;
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+        user-select: none;
+    }
+    .event-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34,197,94,0.18);
+        flex: 0 0 auto;
+    }
+
+    label {
+        font-weight: bold;
+        color: #34495e;
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .form-control { margin-bottom: 8px; }
+    .form-control[readonly] {
+        background-color: #e9ecef;
+        font-weight: bold;
+        color: #495057;
+    }
+
+    .btn-submit { width: 100%; font-weight: bold; }
+    .row-gap { row-gap: 8px; }
+
+    .hint {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: -4px;
+        margin-bottom: 8px;
+    }
+
+    .actions-col {
+        width: 140px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .btn-row {
+        width: 100%;
+        border-radius: 10px;
+        font-weight: 700;
+        border: none;
+        padding: 10px 12px;
+        cursor: pointer;
+    }
+    .btn-row-danger { background: #dc3545; color: #fff; }
+    .btn-row-danger:hover { filter: brightness(0.95); }
+
+    /* ✅ feedback visual si hay fila incompleta */
+    tr.row-item.row-error td{
+        outline: 2px solid #dc3545;
+        outline-offset: -2px;
+        background: #fff5f5 !important;
+    }
+
+    .mini-note {
+        font-size: .85rem;
+        color: #6c757d;
+        margin-top: 6px;
+    }
+
+    @media (max-width: 720px) {
+        body { padding: 16px; }
+        .container { padding: 18px; }
+        thead th { font-size: 0.9rem; }
+        table { border-spacing: 0 10px; }
+        tbody tr.row-item td:first-child { padding-top: 48px; }
+        .event-badge { top: 10px; left: 10px; }
+    }
+</style>
+
+<div class="container">
+    <h2>➕ Registrar Nacimientos (hasta 10)</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="alert alert-{{ 'success' if category=='success' else ('warning' if category=='warning' else 'danger') }}">
+                    {{ msg }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post" id="form-nacimientos" novalidate>
+        <div class="toolbar">
+            <div class="hint-top">
+                Completá hasta <b>10</b> nacimientos y guardá todo junto. Podés copiar la fecha y luego limpiar filas sobrantes.
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini btn-mini-primary" id="btn-copy-fecha">📅 Copiar fecha 1 → todas</button>
+                <button type="button" class="btn-mini btn-mini-danger" id="btn-clear-all">🧹 Limpiar 10 filas</button>
+            </div>
+        </div>
+
+        <div class="mini-note">
+            ✅ Se guardan solo las filas completas (Fecha + Madre + Nacidos Vivos). Las filas vacías se ignoran.
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Evento</th>
+                        <th>Datos</th>
+                        <th class="actions-col">Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody id="rows">
+                    {% for i in range(10) %}
+                    <tr class="row-item">
+                        <td style="min-width:160px;">
+                            <div class="event-badge">
+                                <span class="event-dot"></span>
+                                Evento {{ loop.index }}
+                            </div>
+
+                            <label>Fecha</label>
+                            <!-- ✅ type=date (manda YYYY-MM-DD). autocomplete off para evitar pegados raros -->
+                            <input type="date" name="fecha[]" class="form-control fecha" autocomplete="off">
+
+                            <label>Madre</label>
+                            <input type="text" name="madre[]" class="form-control madre" autocomplete="off">
+
+                            <label>Padrillo</label>
+                            <input type="text" name="padrillo[]" class="form-control padrillo" placeholder="(auto si se deja vacío)" autocomplete="off">
+                        </td>
+
+                        <td style="min-width:720px;">
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Nacidos Vivos</label>
+                                    <input type="number" name="nacidos_vivos[]" class="form-control nv" step="1" min="0" inputmode="numeric">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Destetados</label>
+                                    <input type="number" name="destetados[]" class="form-control destetados" step="1" min="0" placeholder="0" inputmode="numeric">
+                                </div>
+                            </div>
+
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Momias</label>
+                                    <input type="number" name="momias[]" class="form-control momias" step="1" min="0" placeholder="0" inputmode="numeric">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Nacidos Muertos</label>
+                                    <input type="number" name="nacidos_muertos[]" class="form-control nacidos_muertos" step="1" min="0" placeholder="0" inputmode="numeric">
+                                </div>
+                            </div>
+
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Ced</label>
+                                    <input type="text" name="ced[]" class="form-control ced" inputmode="decimal" placeholder="0" autocomplete="off">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Rec</label>
+                                    <input type="text" name="rec[]" class="form-control rec" inputmode="decimal" placeholder="0" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Muertos post parto</label>
+                                    <input type="text" name="muertos_postparto[]" class="form-control mpp" inputmode="decimal" placeholder="0" autocomplete="off">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Ced post Parto</label>
+                                    <input type="text" name="ced_post_parto[]" class="form-control ced-post-parto" inputmode="decimal" placeholder="0" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Lechones considerados</label>
+                                    <input type="number" class="form-control considerada" readonly placeholder="—">
+                                    <div class="hint">Cálculo: nacidos_vivos + rec − ced − muertos_postparto</div>
+                                </div>
+                                <div class="col-md-6"></div>
+                            </div>
+
+                            <div class="row row-gap">
+                                <div class="col-md-6">
+                                    <label>Peso total de la camada (kg)</label>
+                                    <input type="text" name="peso_camada[]" class="form-control peso" inputmode="decimal" placeholder="0,00" autocomplete="off">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Peso promedio (kg)</label>
+                                    <!-- ✅ Visible, pero NO se envía (tu backend lo calcula; evitar name="peso_promedio[]") -->
+                                    <input type="text" class="form-control prom" readonly value="">
+                                    <div class="hint">peso_promedio = peso_camada / lechones considerados</div>
+                                </div>
+                            </div>
+
+                            <label>Observaciones</label>
+                            <textarea name="observaciones[]" class="form-control observaciones" rows="2" placeholder="Notas, incidencias, etc."></textarea>
+                        </td>
+
+                        <td class="actions-col">
+                            <button type="button" class="btn-row btn-row-danger btn-clear-row">Limpiar</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-success btn-submit mt-3" id="btn-submit">
+            💾 Guardar eventos
+        </button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('form-nacimientos');
+    const btnSubmit = document.getElementById('btn-submit');
+    const btnClearAll = document.getElementById('btn-clear-all');
+    const btnCopyFecha = document.getElementById('btn-copy-fecha');
+
+    const norm = (val) => (val || '').toString().trim().replace(/,/g, '.');
+
+    function readIntFromInput(input) {
+        if (!input) return 0;
+        const n = parseFloat(norm(input.value));
+        if (Number.isNaN(n) || n < 0) return 0;
+        return Math.floor(n);
+    }
+
+    function readFloatFromInput(input) {
+        if (!input) return 0;
+        const n = parseFloat(norm(input.value));
+        if (Number.isNaN(n) || n < 0) return 0;
+        return n;
+    }
+
+    // ✅ Si alguien pega DD/MM/YYYY o DD-MM-YYYY en un input date (raro, pero pasa),
+    // intentamos normalizar a YYYY-MM-DD si el navegador lo acepta.
+    function normalizeDateInput(inp){
+        if (!inp) return;
+        const v = (inp.value || '').trim();
+        // Si ya está en YYYY-MM-DD, no tocar.
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+
+        // intentar parsear DD/MM/YYYY o DD-MM-YYYY
+        const m = v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (!m) return;
+        const dd = String(m[1]).padStart(2,'0');
+        const mm = String(m[2]).padStart(2,'0');
+        const yy = m[3];
+        const iso = `${yy}-${mm}-${dd}`;
+        inp.value = iso;
+    }
+
+    function recalcularFila(tr) {
+        const nv = tr.querySelector('.nv');
+        const rec = tr.querySelector('.rec');
+        const ced = tr.querySelector('.ced');
+        const mpp = tr.querySelector('.mpp');
+        const peso = tr.querySelector('.peso');
+        const prom = tr.querySelector('.prom');
+        const considerada = tr.querySelector('.considerada');
+
+        const n  = readIntFromInput(nv);
+        const r  = readFloatFromInput(rec);
+        const c  = readFloatFromInput(ced);
+        const mp = readFloatFromInput(mpp);
+        const kg = readFloatFromInput(peso);
+
+        let considerados = n + r - c - mp;
+        if (considerados < 0) considerados = 0;
+
+        if (considerada) considerada.value = considerados > 0 ? (considerados % 1 === 0 ? considerados : considerados.toFixed(2)) : '';
+
+        if (kg > 0 && considerados > 0) prom.value = (kg / considerados).toFixed(2);
+        else prom.value = '';
+    }
+
+    function limpiarFila(tr) {
+        tr.classList.remove('row-error');
+        tr.querySelectorAll('input, textarea').forEach(el => {
+            if (el.classList.contains('considerada')) { el.value = ''; return; }
+            if (el.classList.contains('prom')) { el.value = ''; return; }
+            el.value = '';
+            el.disabled = false;
+        });
+        recalcularFila(tr);
+    }
+
+    function filaEstado(tr){
+        const fechaEl = tr.querySelector('input.fecha');
+        normalizeDateInput(fechaEl);
+        const fecha = (fechaEl?.value || '').trim();
+
+        const madre = (tr.querySelector('input.madre')?.value || '').trim();
+        const nv    = (tr.querySelector('input.nv')?.value || '').trim();
+
+        const any =
+            Boolean(fecha || madre || nv) ||
+            Array.from(tr.querySelectorAll('input:not(.fecha):not(.madre):not(.nv), textarea'))
+                .some(inp => ((inp.value || '').toString().trim() !== ''));
+
+        const complete = Boolean(fecha && madre && nv !== '');
+        return { any, complete };
+    }
+
+    function deshabilitarFila(tr, disabled){
+        tr.querySelectorAll('input, textarea').forEach(inp => {
+            if (inp.classList.contains('considerada') || inp.classList.contains('prom')) return;
+            inp.disabled = disabled;
+        });
+    }
+
+    function contarEventosCompletos(){
+        const filas = Array.from(document.querySelectorAll('tr.row-item'));
+        let completos = 0;
+        filas.forEach(tr => {
+            const st = filaEstado(tr);
+            if (st.complete) completos++;
+        });
+        return completos;
+    }
+
+    // listeners por fila - input, change y blur para que peso promedio se actualice al cargar peso (pegar, tab, etc.)
+    document.querySelectorAll('tr.row-item').forEach(tr => {
+        const recalc = () => recalcularFila(tr);
+        tr.querySelectorAll('.nv,.rec,.ced,.mpp,.peso').forEach(inp => {
+            inp.addEventListener('input', recalc);
+            inp.addEventListener('change', recalc);
+            inp.addEventListener('blur', recalc);
+        });
+
+        // normalizar fecha si el usuario escribe/pega raro
+        const fechaInp = tr.querySelector('input.fecha');
+        if (fechaInp){
+            fechaInp.addEventListener('change', () => {
+                normalizeDateInput(fechaInp);
+                tr.classList.remove('row-error');
+            });
+            fechaInp.addEventListener('blur', () => normalizeDateInput(fechaInp));
+        }
+
+        const btn = tr.querySelector('.btn-clear-row');
+        btn.addEventListener('click', () => limpiarFila(tr));
+
+        tr.querySelectorAll('input, textarea').forEach(inp => {
+            inp.addEventListener('input', () => tr.classList.remove('row-error'));
+        });
+
+        recalcularFila(tr);
+    });
+
+    btnClearAll.addEventListener('click', () => {
+        document.querySelectorAll('tr.row-item').forEach(tr => limpiarFila(tr));
+    });
+
+    // ✅ copiar fecha 1 -> todas
+    btnCopyFecha.addEventListener('click', () => {
+        const first = document.querySelector('input[name="fecha[]"]');
+        const v = first ? first.value : '';
+        if (!v) return;
+        document.querySelectorAll('input[name="fecha[]"]').forEach((inp, idx) => {
+            if (idx === 0) return;
+            inp.value = v;
+            // disparar change por si hay validación visual
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+
+    // ✅ submit: solo enviar filas completas; filas vacías se deshabilitan; filas incompletas se marcan
+    form.addEventListener('submit', (e) => {
+        const filas = Array.from(document.querySelectorAll('tr.row-item'));
+        let hayError = false;
+
+        filas.forEach(tr => tr.classList.remove('row-error'));
+
+        filas.forEach(tr => {
+            const st = filaEstado(tr);
+
+            if (!st.any){
+                deshabilitarFila(tr, true);
+                return;
+            }
+
+            if (st.any && !st.complete){
+                hayError = true;
+                tr.classList.add('row-error');
+                deshabilitarFila(tr, false);
+                return;
+            }
+
+            deshabilitarFila(tr, false);
+        });
+
+        const completos = contarEventosCompletos();
+        if (completos <= 0){
+            e.preventDefault();
+            alert('No hay eventos completos para guardar. Completá al menos una fila con Fecha, Madre y Nacidos Vivos.');
+            filas.forEach(tr => deshabilitarFila(tr, false));
+            return;
+        }
+
+        if (hayError){
+            e.preventDefault();
+            alert('Tenés filas incompletas. Completá Fecha, Madre y Nacidos Vivos en las filas marcadas en rojo, o limpiá esas filas.');
+            filas.forEach(tr => deshabilitarFila(tr, false));
+            return;
+        }
+
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Guardando...';
+    });
+});
+</script>
+{% endblock %}

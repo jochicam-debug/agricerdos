@@ -1,0 +1,76 @@
+# =========================
+# ENTORNO / SECRETOS
+# =========================
+.env
+.env.*
+*.pem
+
+# =========================
+# PYTHON
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+
+# =========================
+# DATOS (CRÍTICO)
+# =========================
+data/
+config/backups/
+utils/logs/
+
+# =========================
+# BACKUPS / EXPORTS
+# =========================
+*.sql
+*.xlsx
+*.csv
+
+# =========================
+# SISTEMA / BASURA
+# =========================
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# =========================
+# BINARIOS / DRIVERS
+# =========================
+drivers/
+*.exe
+
+# =========================
+# ARCHIVOS PERSONALES / TEST
+# =========================
+templates/colegio 2024/
+
+# =========================
+# STATIC GENERADO
+# =========================
+static/graficos/
+static/manual/screenshots/
+
+# =========================
+# LEGACY / DEPRECATED (RECOMENDADO)
+# =========================
+_deprecated/
+
+# =========================
+# IDE / EDITORES
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# CACHE / TESTS
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/

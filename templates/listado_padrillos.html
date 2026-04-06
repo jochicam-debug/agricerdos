@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Listado padrillos - AgriCerdos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<style>
+  body { background-color: #eaf2fb; font-family: 'Segoe UI', sans-serif; }
+  .wrap-pad {
+    background: #fff;
+    border-left: 6px solid #003399;
+    border-right: 6px solid #003399;
+    border-radius: 16px;
+    padding: 28px;
+    margin-top: 32px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+  }
+  .wrap-pad h2 { color: #003366; font-weight: 600; }
+  /* Contraste: base.html fuerza labels claros; aquí forzamos texto oscuro sobre formularios claros */
+  .wrap-pad h5 {
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .wrap-pad .form-label,
+  .wrap-pad .form-check-label {
+    color: #0f172a !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .wrap-pad .form-control {
+    color: #0f172a;
+    background-color: #fff;
+    border-color: #94a3b8;
+  }
+  .wrap-pad .form-control::placeholder {
+    color: #475569;
+    opacity: 1;
+  }
+  .wrap-pad .border.rounded.bg-light {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+  .wrap-pad .form-check-input {
+    border-color: #64748b;
+  }
+  .wrap-pad .text-muted {
+    color: #475569 !important;
+  }
+  .tbl-pad th {
+    background: #003399;
+    color: #fff;
+    text-align: center;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+  .tbl-pad td {
+    vertical-align: middle;
+    text-align: center;
+    font-size: 0.92rem;
+    color: #0f172a;
+  }
+  .tbl-pad td.td-left { text-align: left; }
+  .acciones { white-space: nowrap; }
+</style>
+
+<div class="container wrap-pad">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0">📋 Listado padrillos</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('padrillos_extracciones') }}" class="btn btn-outline-secondary btn-sm">← Extracciones de semen</a>
+      <a href="{{ url_for('ver_inseminacion') }}" class="btn btn-outline-secondary btn-sm">Registro inseminaciones</a>
+    </div>
+  </div>
+  <p class="text-muted mb-4">Alta, baja y edición del catálogo de padrillos. El <strong>código</strong> es único (ej. número de caravana).</p>
+
+  <form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-5">
+      <label class="form-label mb-0">Buscar</label>
+      <input type="text" name="q" class="form-control" placeholder="Código, nombre o raza..."
+             value="{{ request.args.get('q', '') }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-outline-primary w-100">Buscar</button>
+    </div>
+    {% if request.args.get('q') %}
+    <div class="col-md-2">
+      <a href="{{ url_for('listado_padrillos') }}" class="btn btn-outline-secondary w-100">Ver todo</a>
+    </div>
+    {% endif %}
+  </form>
+
+  <h5 class="mb-3">Agregar padrillo</h5>
+  <form method="post" class="row g-3 border rounded p-3 mb-4 bg-light">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="col-md-2">
+      <label class="form-label" for="codigo">Código <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="codigo" name="codigo" required maxlength="80" placeholder="Ej: 12">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="nombre">Nombre</label>
+      <input type="text" class="form-control" id="nombre" name="nombre" maxlength="200" placeholder="Opcional">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="raza">Raza</label>
+      <input type="text" class="form-control" id="raza" name="raza" maxlength="120" placeholder="Opcional">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="observaciones">Observaciones</label>
+      <input type="text" class="form-control" id="observaciones" name="observaciones" maxlength="500" placeholder="Opcional">
+    </div>
+    <div class="col-md-1 d-flex align-items-end">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="activo" name="activo" value="1" checked>
+        <label class="form-check-label" for="activo">Activo</label>
+      </div>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button type="submit" class="btn btn-primary w-100">Guardar</button>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle tbl-pad">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Raza</th>
+          <th>Activo</th>
+          <th>Observaciones</th>
+          <th style="width:1%">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if filas %}
+          {% for r in filas %}
+          <tr>
+            <td><strong>{{ r.codigo }}</strong></td>
+            <td class="td-left">{{ r.nombre or '—' }}</td>
+            <td class="td-left">{{ r.raza or '—' }}</td>
+            <td>{% if r.activo %}Sí{% else %}No{% endif %}</td>
+            <td class="td-left text-start small">{{ r.observaciones or '—' }}</td>
+            <td class="acciones">
+              <a href="{{ url_for('padrillo_editar', pid=r.id) }}" class="btn btn-sm btn-outline-primary" title="Editar">✏️</a>
+              <form method="post" action="{{ url_for('padrillo_eliminar', pid=r.id) }}" class="d-inline"
+                    onsubmit="return confirm('¿Eliminar este padrillo del listado?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">🗑</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">No hay padrillos cargados{% if request.args.get('q') %} con ese criterio{% endif %}.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Registrar Recelo - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Nuevo evento de recelo</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        <div class="mb-3">
+            <label for="madre" class="form-label">Nombre o número de madre <span style="color:red">*</span></label>
+            <input type="text" class="form-control" name="madre" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="fecha" class="form-label">Fecha del recelo <span style="color:red">*</span></label>
+            <input type="date" class="form-control" name="fecha" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="observaciones" class="form-label">Observaciones</label>
+            <textarea class="form-control" name="observaciones" rows="3" placeholder="Opcional..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar recelo</button>
+    </form>
+</div>
+{% endblock %}

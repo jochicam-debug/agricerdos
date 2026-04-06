@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Restaurar Backup - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow-sm p-4">
+        <h4 class="mb-3 text-primary">🔁 Restaurar backup de AgriCerdos</h4>
+
+        <!-- Mensajes flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if backups %}
+        <form method="POST" class="row g-3 align-items-end" onsubmit="return confirm('¿Estás seguro de que querés restaurar este backup? Esto sobrescribirá el archivo actual.');">
+            <div class="col-md-6">
+                <label for="backup" class="form-label">Seleccionar backup:</label>
+                <select class="form-select" name="backup" id="backup" required>
+                    {% for backup in backups %}
+                        <option value="{{ backup }}">{{ backup }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-danger">🔁 Restaurar</button>
+            </div>
+            <div class="col-md-auto">
+                <a id="descargar-link" href="{{ url_for('descargar_backup', nombre=backups[0]) }}" class="btn btn-outline-secondary" download>
+                    📥 Descargar
+                </a>
+            </div>
+        </form>
+        {% else %}
+        <div class="alert alert-warning mt-3">
+            ⚠️ No se encontraron backups disponibles en <code>data/backups/</code>.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const selector = document.getElementById('backup');
+    const link = document.getElementById('descargar-link');
+
+    if (selector && link) {
+        selector.addEventListener('change', function () {
+            const selected = this.value;
+            link.href = "/descargar_backup/" + encodeURIComponent(selected);
+        });
+    }
+</script>
+{% endblock %}
+

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Recordatorio - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  .rec-card { max-width: 720px; margin: 0 auto; }
+  .rec-form { background: linear-gradient(135deg, rgba(30,41,59,.95), rgba(15,23,42,.98)); border: 1px solid rgba(148,163,184,.35); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+  .rec-list { list-style: none; padding: 0; margin: 0; }
+  .rec-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; margin-bottom: 10px; background: rgba(15,23,42,.6); border: 1px solid rgba(148,163,184,.25); border-radius: 12px; }
+  .rec-item:hover { border-color: rgba(56,189,248,.4); }
+  .rec-dato { flex: 1; font-weight: 600; color: #f1f5f9; }
+  .rec-fecha { font-size: .88rem; color: #94a3b8; }
+  .rec-btn-del { padding: 6px 14px; font-size: .8rem; border-radius: 8px; border: 1px solid rgba(239,68,68,.5); background: rgba(239,68,68,.2); color: #fca5a5; cursor: pointer; text-decoration: none; }
+  .rec-btn-del:hover { background: rgba(239,68,68,.35); color: #fecaca; }
+  .rec-empty { text-align: center; padding: 40px 20px; color: #64748b; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #94a3b8; font-size: .9rem; }
+  .form-group input { width: 100%; max-width: 360px; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(148,163,184,.5); background: rgba(15,23,42,.7); color: #e5e7eb; }
+  .form-group input:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 2px rgba(14,165,233,.25); }
+  .form-hint { font-size: .78rem; color: #64748b; margin-top: 4px; }
+  .rec-add-btn { padding: 12px 24px; border-radius: 10px; border: none; background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: #fff; font-weight: 700; cursor: pointer; }
+  .rec-add-btn:hover { filter: brightness(1.1); }
+</style>
+
+<div class="rec-card">
+  <h2 class="mb-4">📌 Recordatorio</h2>
+  <p class="text-muted mb-4">Agregá datos a recordar con fecha (y opcionalmente hora). Al abrir AgriCerdos se mostrará una alerta cuando la fecha se haya cumplido.</p>
+
+  <div class="rec-form">
+    <form method="post">
+      <div class="form-group">
+        <label for="dato">Dato a recordar</label>
+        <input type="text" id="dato" name="dato" required placeholder="Ej: Llamar al veterinario, Revisar stock de alimento..." maxlength="500">
+      </div>
+      <div class="form-group">
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" name="fecha" required>
+      </div>
+      <div class="form-group">
+        <label for="hora">Hora (opcional)</label>
+        <input type="time" id="hora" name="hora" placeholder="HH:MM">
+        <div class="form-hint">Si no indicás hora, el recordatorio se considera cumplido al empezar el día.</div>
+      </div>
+      <button type="submit" class="rec-add-btn">➕ Agregar recordatorio</button>
+    </form>
+  </div>
+
+  <h3 class="mb-3" style="font-size:1.1rem;">Recordatorios programados</h3>
+  {% if recordatorios %}
+    <ul class="rec-list">
+      {% for r in recordatorios %}
+        <li class="rec-item">
+          <div>
+            <div class="rec-dato">{{ r.dato }}</div>
+            <div class="rec-fecha">
+              {% if r.fecha %}{{ r.fecha.strftime('%d/%m/%Y') }}{% else %}-{% endif %}
+              {% if r.hora %} · {{ r.hora.strftime('%H:%M') }}{% endif %}
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('recordatorio_eliminar', rid=r.id) }}" style="margin:0;" onsubmit="return confirm('¿Eliminar este recordatorio?');">
+            <button type="submit" class="rec-btn-del">🗑️ Eliminar</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="rec-empty">No hay recordatorios. Agregá uno arriba.</div>
+  {% endif %}
+</div>
+{% endblock %}

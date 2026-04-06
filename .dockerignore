@@ -1,0 +1,17 @@
+# Exclusiones para el build de Docker (imagen mas liviana)
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.env
+*.db
+*.sqlite
+empacado/
+migraciones/
+backup/
+*.md
+.DS_Store
+Thumbs.db

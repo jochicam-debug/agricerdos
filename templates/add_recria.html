@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Nuevo Evento - Recría (Carga múltiple){% endblock %}
+
+{% block content %}
+<style>
+  body { background-color:#f4f8fa; font-family:'Segoe UI', sans-serif; padding:30px; }
+  .container { max-width:1100px; margin:auto; background:#fff; padding:25px; border-radius:12px;
+               box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+  h2 { text-align:center; margin-bottom:10px; color:#1f2f3f; font-weight:650; }
+  .subtitulo { text-align:center; color:#516273; margin-bottom:18px; font-size:.95rem; }
+
+  .tabla-carga { border-radius:12px; overflow:hidden; border:1px solid #dee2e6; }
+  table { margin-bottom:0; }
+  thead th { background:#0d6efd; color:#fff; text-align:center; vertical-align:middle; white-space:nowrap;
+             font-size:.95rem; padding:.6rem .5rem; }
+  tbody td { vertical-align:middle; padding:.35rem .5rem; }
+  tbody tr:hover { background-color:#f6f9ff; }
+
+  .input-compacto { padding:.35rem .5rem; font-size:.95rem; line-height:1.15; }
+  .readonly { background:#f2f4f7; }
+
+  .acciones { display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:16px; }
+  .btn-guardar { min-width:220px; }
+  .btn-limpiar { min-width:220px; }
+
+  .nota { font-size:.9rem; color:#5b6b7c; margin-top:10px; }
+</style>
+
+<div class="container">
+  <h2>➕ Agregar Eventos - Recría (hasta 10)</h2>
+  <div class="subtitulo">Cargá varios registros en una sola pantalla y guardá todo junto.</div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for categoria, mensaje in messages %}
+        <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+          {{ mensaje }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" id="form-multi-recria">
+    <div class="tabla-carga table-responsive">
+      <table class="table table-bordered align-middle text-center">
+        <thead>
+          <tr>
+            <th style="width:140px;">📅 Fecha</th>
+            <th style="width:160px;">🏷️ Sector</th>
+            <th style="width:170px;">🐷 Cantidad</th>
+            <th style="width:200px;">⚖️ Peso total (kg)</th>
+            <th style="width:200px;">📏 Peso promedio (kg)</th>
+            <th style="min-width:240px;">📝 Observaciones</th>
+          </tr>
+        </thead>
+
+        <tbody id="tbody-recria">
+          {% for i in range(10) %}
+          <tr>
+            <td>
+              <input type="date"
+                     name="fecha[]"
+                     class="form-control input-compacto"
+                     value="{{ (request.form.getlist('fecha[]')[i] if request.form.getlist('fecha[]')|length > i else '') }}">
+            </td>
+
+            <td>
+              <input type="text"
+                     name="sector[]"
+                     class="form-control input-compacto"
+                     placeholder="Ej: Recría 1"
+                     value="{{ (request.form.getlist('sector[]')[i] if request.form.getlist('sector[]')|length > i else '') }}">
+            </td>
+
+            <td>
+              <input type="number"
+                     name="cantidad[]"
+                     class="form-control input-compacto text-center cantidad"
+                     min="1" step="1"
+                     placeholder="Ej: 50"
+                     value="{{ (request.form.getlist('cantidad[]')[i] if request.form.getlist('cantidad[]')|length > i else '') }}">
+            </td>
+
+            <td>
+              <input type="number"
+                     name="peso_total[]"
+                     class="form-control input-compacto text-center peso_total"
+                     min="0" step="0.01"
+                     placeholder="Ej: 1200.50"
+                     value="{{ (request.form.getlist('peso_total[]')[i] if request.form.getlist('peso_total[]')|length > i else '') }}">
+            </td>
+
+            <td>
+              <input type="text"
+                     class="form-control input-compacto readonly peso_promedio"
+                     placeholder="—"
+                     readonly>
+            </td>
+
+            <td>
+              <input type="text"
+                     name="observaciones[]"
+                     class="form-control input-compacto"
+                     placeholder="Opcional"
+                     value="{{ (request.form.getlist('observaciones[]')[i] if request.form.getlist('observaciones[]')|length > i else '') }}">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="acciones">
+      <button type="button" class="btn btn-outline-secondary btn-limpiar" id="btn-limpiar-vacias">
+        🧹 Limpiar filas vacías
+      </button>
+
+      <button type="submit" class="btn btn-success btn-guardar">
+        💾 Guardar (todas las filas completas)
+      </button>
+    </div>
+
+    <div class="nota">
+      ✔ Se guardarán únicamente las filas <b>completas</b> (mínimo: fecha + sector + cantidad + peso total).<br>
+      ⚠ El promedio se calcula automáticamente; el backend puede recalcularlo antes de guardar.
+    </div>
+  </form>
+</div>
+
+<script>
+  function recalcularFila(row) {
+    const cantEl = row.querySelector(".cantidad");
+    const totalEl = row.querySelector(".peso_total");
+    const promEl = row.querySelector(".peso_promedio");
+
+    const cantidad = parseFloat((cantEl?.value || "").replace(",", "."));
+    const pesoTotal = parseFloat((totalEl?.value || "").replace(",", "."));
+
+    if (cantidad > 0 && pesoTotal >= 0) {
+      promEl.value = (pesoTotal / cantidad).toFixed(2);
+    } else {
+      promEl.value = "";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    // Recalcular promedios al cargar (por repoblado post error)
+    document.querySelectorAll("#tbody-recria tr").forEach(recalcularFila);
+
+    // Recalcular en tiempo real por fila
+    document.getElementById("tbody-recria").addEventListener("input", function(e) {
+      const row = e.target.closest("tr");
+      if (!row) return;
+      if (e.target.classList.contains("cantidad") || e.target.classList.contains("peso_total")) {
+        recalcularFila(row);
+      }
+    });
+
+    // Limpiar filas totalmente vacías
+    document.getElementById("btn-limpiar-vacias").addEventListener("click", function() {
+      document.querySelectorAll("#tbody-recria tr").forEach(row => {
+        const inputs = row.querySelectorAll("input");
+        let allEmpty = true;
+        inputs.forEach(el => {
+          if ((el.value || "").trim() !== "") allEmpty = false;
+        });
+        if (allEmpty) inputs.forEach(el => el.value = "");
+      });
+    });
+  });
+</script>
+{% endblock %}

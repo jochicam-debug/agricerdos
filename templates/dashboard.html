@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% block title %}Dashboard AgriCerdos{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+{% endblock %}
+{% block content %}
+<div class="dash-saas">
+  <section class="dash-hero">
+    <div class="dash-hero-left">
+      <h1>AgriCerdos</h1>
+      <p class="dash-hero-sub">Panel central para monitorear nacimientos, inseminaciones, madres, terminación y alertas del criadero.</p>
+    </div>
+    <div class="dash-hero-center">
+      <div class="dash-hero-logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo AgriCerdos">
+      </div>
+    </div>
+    <div class="dash-hero-right">
+      <p class="dash-hero-sub">Gestión integral del criadero. Datos en PostgreSQL.</p>
+      <span class="dash-badge">Dashboard operacional</span>
+    </div>
+  </section>
+
+  <!-- Módulos -->
+  <section class="modules-section">
+    <h2>Módulos</h2>
+    <div class="modules-grid">
+      <div class="module-card module-card--cyan" style="grid-column: 1 / -1;">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🗺️</span>
+            Mapa de diagnóstico
+          </div>
+        </div>
+        <p class="module-card-desc">Guía por área del sistema: seguí la rama del problema hasta el módulo y las estadísticas que permiten interpretarlo.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('gestion.mapa_diagnostico') }}" class="module-btn">Abrir mapa</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--blue" style="grid-column: 1 / -1;">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📘</span>
+            Manual de usuario
+          </div>
+        </div>
+        <p class="module-card-desc">Guía completa en español: módulos, rutas, gráficos (Plotly, Chart.js, KPIs), vistas dinámicas y utilidad de cada visualización. Incluye figuras ilustrativas; podés imprimir o guardar como PDF desde la misma pantalla.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('gestion.manual_usuario') }}" class="module-btn">Abrir manual</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--purple">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🐷</span>
+            Nacimientos
+          </div>
+        </div>
+        <p class="module-card-desc">Historial de partos y tasas de destete.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('nacimientos.nacimientos') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--blue">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">💉</span>
+            Inseminación
+          </div>
+        </div>
+        <p class="module-card-desc">Seguimiento de servicios y gestación.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('ver_inseminacion') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--amber">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">👩‍🌾</span>
+            Madres
+          </div>
+        </div>
+        <p class="module-card-desc">Listado y fichas por madre.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('lista_madres') }}" class="module-btn">Gestionar</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--green">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🍼</span>
+            Destete
+          </div>
+        </div>
+        <p class="module-card-desc">Control de lechones destetados.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('ver_destete') }}" class="module-btn">Ver datos</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--blue">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🐖</span>
+            Recría
+          </div>
+        </div>
+        <p class="module-card-desc">Evolución de peso y stock en recría.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('ver_recria') }}" class="module-btn">Ver datos</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--green">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📦</span>
+            Terminación
+          </div>
+        </div>
+        <p class="module-card-desc">Control de capones y pesos finales.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('ver_terminacion') }}" class="module-btn">Ver datos</a>
+        </div>
+      </div>
+
+      {% set sd = sanidad_dash if sanidad_dash is not none else {} %}
+      <div class="module-card {% if sd.border_red %}module-card--red{% elif sd.border_yellow %}module-card--amber{% else %}module-card--blue{% endif %}">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🩺</span>
+            Sanidad
+          </div>
+        </div>
+        <p class="module-card-desc" style="font-size:.88rem;line-height:1.45;">
+          Vacunaciones, tratamientos, análisis (Brucelosis, Aujeszky, PRRS) y alertas.<br>
+          {% if sd.all_clear %}
+          <span class="text-success">Sin alertas sanitarias activas.</span><br>
+          {% endif %}
+          {% if sd.retiros_count > 0 %}
+          🔴 <strong>Retiros activos:</strong>
+          {% if sd.retiros_animales > 0 %}{{ sd.retiros_animales }} animales en retiro{% else %}{{ sd.retiros_count }} registro(s) con retiro vigente{% endif %}<br>
+          {% endif %}
+          {% if sd.vencidos_count > 0 %}
+          🔴 <strong>Análisis vencidos:</strong> {{ sd.vencidos_count }}
+          {% if sd.senasa_venc_str %} ({{ sd.senasa_venc_str }}){% endif %}<br>
+          {% endif %}
+          {% if sd.proximos_count > 0 %}
+          🟡 <strong>Análisis por vencer (≤20 días):</strong> {{ sd.proximos_count }}
+          {% if sd.senasa_prox_str %} — atención: {{ sd.senasa_prox_str }}{% endif %}<br>
+          {% endif %}
+          {% if sd.vac_plan_count > 0 %}
+          🟡 <strong>Vacunaciones próximas (14 días):</strong> {{ sd.vac_plan_count }}<br>
+          {% endif %}
+          {% if sd.ultimo_text %}
+          🟢 <strong>Último evento:</strong> {{ sd.ultimo_text }}
+          {% elif not sd.all_clear %}
+          🟢 <strong>Último evento:</strong> —
+          {% endif %}
+        </p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('sanidad_index') }}" class="module-btn">Abrir Sanidad</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--cyan" style="grid-column: 1 / -1;">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📦</span>
+            Seguimiento por lote
+          </div>
+        </div>
+        <p class="module-card-desc">Para criaderos que trabajan con <strong>lote cerrado</strong> (mismo ingreso y egreso): pesadas, consumo, GDP, FCR y mortalidad por lote, sin depender de destete / recría / terminación por separado.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('lotes_index') }}" class="module-btn">Abrir seguimiento de lotes</a>
+          <a href="{{ url_for('lotes_nuevo') }}" class="module-btn module-btn--secondary" style="margin-left:8px;">Nuevo lote</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--purple">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🧮</span>
+            Población
+          </div>
+        </div>
+        <p class="module-card-desc">Stock por etapa (destete, recría, engorde), ingresos, egresos, muertes e historial.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('poblacion.poblacion') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--cyan">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🥣</span>
+            Formulación
+          </div>
+        </div>
+        <p class="module-card-desc">Fórmulas por etapa y costos de ración.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('alimentacion.formulas') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--green">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">💵</span>
+            Precios
+          </div>
+        </div>
+        <p class="module-card-desc">Administrá los precios base y finales de los insumos, incluyendo IVA.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('alimentacion.editar_precios') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--amber">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📋</span>
+            Costo Capón
+          </div>
+        </div>
+        <p class="module-card-desc">Alimentación e insumos por capón.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('nutricion.costos_capon') }}" class="module-btn">Analizar</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--purple">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">🤖</span>
+            IA integrada
+          </div>
+        </div>
+        <p class="module-card-desc">Preguntas en lenguaje natural sobre datos.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('misc.ia_view') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <div class="module-card module-card--blue">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📊</span>
+            Indicadores
+          </div>
+        </div>
+        <p class="module-card-desc">KPIs productivos consolidados.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('indicadores') }}" class="module-btn">Analizar</a>
+        </div>
+      </div>
+
+      <!-- Alertas -->
+      <div class="module-card module-card--red expandable">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">⚠️</span>
+            Alertas
+          </div>
+          <span class="module-pill {% if total_alertas == 0 %}module-pill--ok{% elif total_alertas <= 3 %}module-pill--warn{% else %}module-pill--danger{% endif %}">
+            {{ total_alertas | default(0) }}
+          </span>
+        </div>
+        <p class="module-card-desc">Alertas sanitarias, alimentación y gestión.</p>
+        <details class="collapsible">
+          <summary>Ver detalles</summary>
+          <div class="content">
+            <details class="inner-details" {% if alertas_sanitarias %}open{% endif %}>
+              <summary style="color:#fecaca;">🐖 Sanitarias</summary>
+              <ul style="margin:4px 0 8px 18px; padding:0; list-style:disc; font-size:.8rem;">
+                {% for alerta in alertas_sanitarias %}<li>{{ alerta }}</li>{% else %}<li style="color:var(--text-soft);">Sin alertas.</li>{% endfor %}
+              </ul>
+            </details>
+            <details class="inner-details">
+              <summary style="color:#facc15;">🌽 Alimentación</summary>
+              <ul style="margin:4px 0 8px 18px; padding:0; list-style:disc; font-size:.8rem;">
+                {% for alerta in alertas_alimentacion %}<li>{{ alerta }}</li>{% else %}<li style="color:var(--text-soft);">Todo normal.</li>{% endfor %}
+              </ul>
+            </details>
+            <details class="inner-details" {% if alertas_rendimiento %}open{% endif %}>
+              <summary style="color:#bfdbfe;">📉 Rendimiento</summary>
+              <ul style="margin:4px 0 8px 18px; padding:0; list-style:disc; font-size:.8rem;">
+                {% for alerta in alertas_rendimiento %}<li>{{ alerta }}</li>{% else %}<li style="color:var(--text-soft);">Dentro de lo esperado.</li>{% endfor %}
+              </ul>
+            </details>
+            <details class="inner-details">
+              <summary style="color:#a5f3fc;">📋 Gestión</summary>
+              <div style="padding-left:4px; margin-top:4px;">
+                {% for alerta in alertas_gestion %}
+                  <div style="margin-bottom:4px; font-size:.8rem;">{{ alerta|safe }}</div>
+                {% else %}
+                  <p style="color:var(--text-soft);">Sin alertas programadas.</p>
+                {% endfor %}
+              </div>
+            </details>
+            {% if alertas_madres %}
+            <details class="inner-details">
+              <summary style="color:#a5b4fc;">👩‍🌾 Madres inactivas ({{ alertas_madres|length }})</summary>
+              <div style="padding-left:4px; margin-top:4px;">
+                {% for alerta in alertas_madres %}
+                  {% set partes = alerta.split(' ') %}
+                  {% if partes|length >= 3 and partes[2]|lower != 'nan' %}
+                    {% set madre = partes[2] %}
+                    <div style="display:flex; justify-content:space-between; gap:8px; margin:6px 0; align-items:center;">
+                      <span style="font-size:.8rem;">{{ alerta }}</span>
+                      <a href="{{ url_for('madre_ficha', nombre=madre) }}" class="madre-link-btn">Ver ficha</a>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </details>
+            {% endif %}
+          </div>
+        </details>
+        <div class="module-card-footer">
+          <a href="{{ url_for('indicadores') }}" class="module-btn module-btn--secondary">Ver KPIs</a>
+        </div>
+      </div>
+
+      <!-- Capones a venta -->
+      <div class="module-card module-card--green expandable">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📤</span>
+            Capones a venta
+          </div>
+          <span class="module-pill module-pill--ok">{{ alertas_venta|length }} lotes</span>
+        </div>
+        <p class="module-card-desc">Proyección de salidas desde terminación.</p>
+        <details class="collapsible">
+          <summary>Filtrar y ver</summary>
+          <div class="content">
+            <form method="get" class="venta-form">
+              <label>Próximos <input type="number" name="rango" value="{{ rango or 20 }}" min="1" max="75"> días</label>
+              <button type="submit">Filtrar</button>
+            </form>
+            <ul class="venta-list">
+              {% for alerta in alertas_venta %}<li>{{ alerta }}</li>{% else %}<li style="color:var(--text-soft);">Sin salida programada.</li>{% endfor %}
+            </ul>
+          </div>
+        </details>
+        <div class="module-card-footer">
+          <a href="{{ url_for('finanzas.ingresos_egresos') }}" class="module-btn module-btn--secondary">Ver movimientos</a>
+        </div>
+      </div>
+
+      <!-- Venta de animales -->
+      <div class="module-card module-card--blue">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">💵</span>
+            Ventas
+          </div>
+          <span class="module-pill module-pill--ok">{{ ventas_animales_mes or 0 }} vendidos</span>
+        </div>
+        <p class="module-card-desc">Kg: {{ kg_vendidos_mes or 0 }} · $/kg: {{ precio_promedio_kg_mes or 0 }} · Total: ${{ facturacion_mes or 0 }}</p>
+        <div class="module-card-footer">
+          {% if 'ventas_animales' in endpoints %}
+            <a href="{{ url_for('finanzas.ventas_animales') }}" class="module-btn">Gestionar</a>
+          {% else %}
+            <span class="module-btn disabled">Próximamente</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recordatorio -->
+      <div class="module-card module-card--amber">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📌</span>
+            Recordatorio
+          </div>
+        </div>
+        <p class="module-card-desc">Alertas programadas al abrir el sistema.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('recordatorios') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <!-- Configurar alertas -->
+      <div class="module-card module-card--blue">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">⚙️</span>
+            Configuración
+          </div>
+        </div>
+        <p class="module-card-desc">Alertas por WhatsApp.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('gestion.configurar_alertas') }}" class="module-btn">Configurar</a>
+        </div>
+      </div>
+
+      <!-- Respaldos -->
+      <div class="module-card module-card--cyan">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">📦</span>
+            Respaldos
+          </div>
+        </div>
+        <p class="module-card-desc">Historial de backups y restauraciones.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('indicadores_backup') }}" class="module-btn">Abrir</a>
+        </div>
+      </div>
+
+      <!-- Ingresos / Egresos -->
+      <div class="module-card module-card--cyan">
+        <div class="module-card-header">
+          <div class="module-card-title">
+            <span class="module-card-icon">💰</span>
+            Ingresos · Egresos
+          </div>
+        </div>
+        <p class="module-card-desc">Registro de ventas y gastos.</p>
+        <div class="module-card-footer">
+          <a href="{{ url_for('finanzas.ingresos_egresos') }}" class="module-btn">Ver datos</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

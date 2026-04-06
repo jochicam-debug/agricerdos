@@ -1,0 +1,237 @@
+/* AgriCerdos - Panel público solo lectura */
+/* Diseño responsive, optimizado para móvil */
+
+:root {
+  --public-bg: #0b1120;
+  --public-card: #111827;
+  --public-border: #1f2937;
+  --public-text: #f9fafb;
+  --public-muted: #9ca3af;
+  --public-accent: #0ea5e9;
+  --public-green: #22c55e;
+  --public-amber: #f59e0b;
+  --public-red: #ef4444;
+}
+
+.public-body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, #020617 0, #0b1120 50%, #000 100%);
+  color: var(--public-text);
+}
+
+.public-header {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--public-border);
+  background: rgba(17, 24, 39, 0.6);
+}
+
+.public-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--public-text);
+}
+
+.public-subtitle {
+  font-size: 0.8rem;
+  color: var(--public-muted);
+  margin: 0.25rem 0 0 0;
+}
+
+.public-nav {
+  padding: 0.75rem 0;
+  background: rgba(15, 23, 42, 0.5);
+  border-bottom: 1px solid var(--public-border);
+}
+
+.public-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.public-nav-links a {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--public-muted);
+  text-decoration: none;
+  border-radius: 999px;
+  transition: all 0.2s;
+}
+
+.public-nav-links a:hover,
+.public-nav-links a.active {
+  color: var(--public-accent);
+  background: rgba(14, 165, 233, 0.15);
+}
+
+.public-main {
+  padding: 1.5rem 0 2rem;
+}
+
+/* Tarjetas KPI */
+.public-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 576px) {
+  .public-kpi-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .public-kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.public-kpi-card {
+  background: var(--public-card);
+  border: 1px solid var(--public-border);
+  border-radius: 12px;
+  padding: 1rem;
+  text-align: center;
+}
+
+.public-kpi-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.9;
+}
+
+.public-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--public-text);
+  line-height: 1.2;
+}
+
+.public-kpi-label {
+  font-size: 0.75rem;
+  color: var(--public-muted);
+  margin-top: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Secciones */
+.public-section {
+  margin-top: 1.5rem;
+}
+
+.public-section-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--public-muted);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Tablas con scroll horizontal en móvil */
+.public-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  border: 1px solid var(--public-border);
+}
+
+.public-table-wrap table {
+  min-width: 520px;
+  font-size: 0.85rem;
+}
+
+.public-table-wrap th {
+  background: rgba(31, 41, 55, 0.8);
+  color: var(--public-text);
+  font-weight: 600;
+  padding: 0.6rem 0.75rem;
+  white-space: nowrap;
+}
+
+.public-table-wrap td {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--public-border);
+}
+
+/* Gráficos placeholder / contenedor */
+.public-chart-card {
+  background: var(--public-card);
+  border: 1px solid var(--public-border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.public-chart-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: var(--public-text);
+}
+
+/* Error banner */
+.public-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 10px;
+  padding: 1rem;
+  color: #fca5a5;
+  margin-bottom: 1rem;
+}
+
+.public-error h5 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+}
+
+/* Bar chart estilo simple */
+.public-bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.public-bar-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 40px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.public-bar-label {
+  color: var(--public-muted);
+}
+
+.public-bar-track {
+  height: 1.25rem;
+  background: var(--public-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.public-bar-fill {
+  height: 100%;
+  background: var(--public-accent);
+  border-radius: 6px;
+  min-width: 2px;
+}
+
+.public-bar-fill-green {
+  background: var(--public-green);
+}
+
+.public-bar-val {
+  text-align: right;
+  font-weight: 600;
+  color: var(--public-text);
+}

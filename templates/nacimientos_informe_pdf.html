@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Informe PDF – Nacimientos por Semana{% endblock %}
+
+{% block content %}
+<style>
+  /* ===== Valores por defecto (PANTALLA) ===== */
+  :root{
+    --fs-base: 12px;   /* texto general */
+    --fs-num:  18px;   /* números grandes */
+    --pad-y:   8px;    /* alto de celda */
+    --pad-x:   6px;    /* padding horizontal */
+  }
+
+  /* ===== Overrides SOLO para PDF (se aplican dentro de .pdf-mode) ===== */
+  .pdf-mode{
+    --fs-base: 9px;
+    --fs-num:  13px;
+    --pad-y:   4px;
+    --pad-x:   3px;
+  }
+
+  {% if pdf %}
+  /* Fuerza color y márgenes en PDF */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4 landscape; margin: 8mm; }
+  {% endif %}
+
+  /* Semáforo */
+  .td-bueno   { background:#28a745 !important; color:#fff !important; font-weight:700; }
+  .td-medio   { background:#ffc107 !important; color:#212529 !important; font-weight:700; }
+  .td-malo    { background:#dc3545 !important; color:#fff !important; font-weight:700; }
+
+  /* Tabla */
+  #tbl-nac { table-layout: fixed; width: 100%; border-collapse: collapse; }
+  #tbl-nac thead th { white-space: nowrap; font-size: 11.5px; }
+  .pdf-mode #tbl-nac thead th { font-size: 9.5px; }
+
+  #tbl-nac td, #tbl-nac th{
+    padding: var(--pad-y) var(--pad-x) !important;
+    line-height: 1.2;
+    font-size: var(--fs-base);
+    vertical-align: middle;
+  }
+  #tbl-nac td.num   { font-size: var(--fs-num); font-weight: 800; text-align: right; letter-spacing: .2px; }
+  #tbl-nac td.madre { font-size: var(--fs-num); font-weight: 800; }
+  #tbl-nac td.text-wrap{ white-space: normal; word-break: break-word; }
+
+  /* ===== Anchos en PANTALLA ===== */
+  #tbl-nac thead th:nth-child(1),  #tbl-nac tbody td:nth-child(1){  width: 7%;  }
+  #tbl-nac thead th:nth-child(2),  #tbl-nac tbody td:nth-child(2){  width: 8%;  }
+  #tbl-nac thead th:nth-child(3),  #tbl-nac tbody td:nth-child(3){  width: 8%;  }
+  #tbl-nac thead th:nth-child(4),  #tbl-nac tbody td:nth-child(4){  width: 6%;  }
+  #tbl-nac thead th:nth-child(5),  #tbl-nac tbody td:nth-child(5),
+  #tbl-nac thead th:nth-child(6),  #tbl-nac tbody td:nth-child(6),
+  #tbl-nac thead th:nth-child(7),  #tbl-nac tbody td:nth-child(7),
+  #tbl-nac thead th:nth-child(8),  #tbl-nac tbody td:nth-child(8),
+  #tbl-nac thead th:nth-child(9),  #tbl-nac tbody td:nth-child(9),
+  #tbl-nac thead th:nth-child(10), #tbl-nac tbody td:nth-child(10),
+  #tbl-nac thead th:nth-child(11), #tbl-nac tbody td:nth-child(11),
+  #tbl-nac thead th:nth-child(12), #tbl-nac tbody td:nth-child(12){ width: 6%; }
+  #tbl-nac thead th:nth-child(13), #tbl-nac tbody td:nth-child(13){ width: 6.5%; }
+  #tbl-nac thead th:nth-child(14), #tbl-nac tbody td:nth-child(14){ width: 6.5%; }
+  #tbl-nac thead th:nth-child(15), #tbl-nac tbody td:nth-child(15){ width: 12%; }
+
+  /* ===== Anchos SOLO en PDF (más angosto) ===== */
+  .pdf-mode #tbl-nac thead th:nth-child(1),  .pdf-mode #tbl-nac tbody td:nth-child(1){  width: 6%; }
+  .pdf-mode #tbl-nac thead th:nth-child(2),  .pdf-mode #tbl-nac tbody td:nth-child(2){  width: 7%; }
+  .pdf-mode #tbl-nac thead th:nth-child(3),  .pdf-mode #tbl-nac tbody td:nth-child(3){  width: 7%; }
+  .pdf-mode #tbl-nac thead th:nth-child(4),  .pdf-mode #tbl-nac tbody td:nth-child(4){  width: 5%; }
+  .pdf-mode #tbl-nac thead th:nth-child(5),  .pdf-mode #tbl-nac tbody td:nth-child(5),
+  .pdf-mode #tbl-nac thead th:nth-child(6),  .pdf-mode #tbl-nac tbody td:nth-child(6),
+  .pdf-mode #tbl-nac thead th:nth-child(7),  .pdf-mode #tbl-nac tbody td:nth-child(7),
+  .pdf-mode #tbl-nac thead th:nth-child(8),  .pdf-mode #tbl-nac tbody td:nth-child(8),
+  .pdf-mode #tbl-nac thead th:nth-child(9),  .pdf-mode #tbl-nac tbody td:nth-child(9),
+  .pdf-mode #tbl-nac thead th:nth-child(10), .pdf-mode #tbl-nac tbody td:nth-child(10),
+  .pdf-mode #tbl-nac thead th:nth-child(11), .pdf-mode #tbl-nac tbody td:nth-child(11),
+  .pdf-mode #tbl-nac thead th:nth-child(12), .pdf-mode #tbl-nac tbody td:nth-child(12){ width: 4.5%; }
+  .pdf-mode #tbl-nac thead th:nth-child(13), .pdf-mode #tbl-nac tbody td:nth-child(13){ width: 5.2%; }
+  .pdf-mode #tbl-nac thead th:nth-child(14), .pdf-mode #tbl-nac tbody td:nth-child(14){ width: 5.2%; }
+  .pdf-mode #tbl-nac thead th:nth-child(15), .pdf-mode #tbl-nac tbody td:nth-child(15){ width: 11%; }
+
+  #tbl-nac tfoot td { font-weight: 700; }
+</style>
+
+<div class="container {% if not pdf %}py-4{% endif %}">
+  {% if mostrar_form %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <form class="row g-2" method="get" action="{{ url_for('nacimientos.nacimientos_informe_pdf') }}">
+          <div class="col-12 col-md-2">
+            <label class="form-label mb-1">Semana ISO</label>
+            <input type="number" min="1" max="53" name="semana" class="form-control" value="{{ semana or '' }}" required>
+          </div>
+          <div class="col-12 col-md-2">
+            <label class="form-label mb-1">Año</label>
+            <input type="number" name="anio" class="form-control" value="{{ anio or '' }}" required>
+          </div>
+          <div class="col-12 col-md-3 d-flex align-items-end gap-2">
+            <button class="btn btn-primary" type="submit">🔍 Ver</button>
+            {% if semana %}
+              <a class="btn btn-success" href="{{ url_for('nacimientos.nacimientos_informe_pdf', semana=semana, anio=anio, dl=1) }}">🖨️ Descargar PDF</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if semana %}
+    <!-- Agregamos pdf-mode SOLO cuando renderizamos para PDF -->
+    <div class="{% if pdf %}pdf-mode{% endif %}">
+      <h4 class="mb-3">🐷 Informe de Nacimientos — Semana {{ semana }} / {{ anio }}</h4>
+
+      <div class="table-responsive">
+        <table id="tbl-nac" class="table table-sm table-striped table-bordered align-middle">
+          {% if pdf %}
+          <!-- colgroup: wkhtmltopdf respeta mejor anchos exactos -->
+          <colgroup>
+            <col style="width:6%">
+            <col style="width:7%">
+            <col style="width:7%">
+            <col style="width:5%">
+            <col style="width:4.5%">
+            <col style="width:4.5%">
+            <col style="width:4.5%">
+            <col style="width:4.5%">
+            <col style="width:4.5%">
+            <col style="width:6%">
+            <col style="width:4.5%">
+            <col style="width:4.5%">
+            <col style="width:5.2%">
+            <col style="width:5.2%">
+            <col style="width:11%">
+          </colgroup>
+          {% endif %}
+
+          <thead class="table-dark">
+            <tr>
+              <th>Madre</th>
+              <th>Fecha Nac.</th>
+              <th>Fecha Destete</th>
+              <th>Padrillo</th>
+              <th class="text-end">Vivos</th>
+              <th class="text-end">Muertos</th>
+              <th class="text-end">Maternidad</th>
+              <th class="text-end">Momias</th>
+              <th class="text-end">Aplast.</th>
+              <th class="text-end">Destetados</th>
+              <th class="text-end">Ced</th>
+              <th class="text-end">Rec</th>
+              <th class="text-end">Peso Prom. (kg)</th>
+              <th class="text-end">Peso Camada (kg)</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% if datos and datos|length %}
+              {% for r in datos %}
+                {% set cls_vivos = 'td-bueno' if r.vivos >= 12 else 'td-medio' if r.vivos >= 10 else 'td-malo' %}
+                {% set cls_peso = '' %}
+                {% if r.peso_prom is not none %}
+                  {% set cls_peso = 'td-bueno' if r.peso_prom|float >= 1.30
+                                     else 'td-medio' if r.peso_prom|float >= 1.10
+                                     else 'td-malo' %}
+                {% endif %}
+                <tr>
+                  <td class="madre">{{ r.madre }}</td>
+                  <td>{{ r.fecha_nac }}</td>
+                  <td>{{ r.fecha_dest }}</td>
+                  <td>{{ r.padrillo or '—' }}</td>
+
+                  <td class="num {{ cls_vivos }}">{{ r.vivos }}</td>
+                  <td class="num">{{ r.muertos }}</td>
+                  <td class="num">{{ r.maternidad }}</td>
+                  <td class="num">{{ r.momias }}</td>
+                  <td class="num">{{ r.aplastados }}</td>
+                  <td class="num">{{ r.destetados }}</td>
+                  <td class="num">{{ r.ced }}</td>
+                  <td class="num">{{ r.rec }}</td>
+
+                  <td class="num {{ cls_peso }}">{{ (r.peso_prom if r.peso_prom is not none else '—') }}</td>
+                  <td class="num">{{ (r.peso_camada if r.peso_camada is not none else '—') }}</td>
+                  <td class="text-wrap">{{ r.obs or '—' }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="15" class="text-center text-muted py-4">No hay eventos en esta semana.</td></tr>
+            {% endif %}
+          </tbody>
+
+          <tfoot>
+            <tr class="table-secondary">
+              <td colspan="4" class="text-end">Totales</td>
+              <td class="text-end num">{{ totales.vivos }}</td>
+              <td class="text-end num">{{ totales.muertos }}</td>
+              <td class="text-end num">{{ totales.maternidad }}</td>
+              <td class="text-end num">{{ totales.momias }}</td>
+              <td class="text-end num">{{ totales.aplastados }}</td>
+              <td class="text-end num">{{ totales.destetados }}</td>
+              <td class="text-end num">{{ totales.ced }}</td>
+              <td class="text-end num">{{ totales.rec }}</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

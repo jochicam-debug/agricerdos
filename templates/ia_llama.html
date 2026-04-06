@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="mb-3">IA Integrada · Router (Excel/AgriCerdos)</h1>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div id="chat" class="border rounded p-3 mb-3 bg-white"
+             style="min-height:320px; max-height:480px; overflow-y:auto;">
+          <div class="text-muted">Escribe tu consulta…</div>
+        </div>
+
+        <div class="input-group">
+          <textarea id="prompt" class="form-control" rows="2" placeholder="Pregunta aquí…"></textarea>
+          <button id="btnEnviar" class="btn btn-primary">Enviar</button>
+        </div>
+
+        <small class="text-muted d-block mt-2">
+          Este chat usa <code>POST /ia/ask</code> y devuelve JSON estable.
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <h5>Consejos</h5>
+      <ul class="mb-0">
+        <li>“Resúmeme nacidos y destetados del último mes.”</li>
+        <li>“Destetados por semana últimos 4 meses.”</li>
+        <li>“Compará últimos 30 días vs objetivo y decime acciones.”</li>
+      </ul>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  const chat = document.getElementById('chat');
+  const promptEl = document.getElementById('prompt');
+  const btn = document.getElementById('btnEnviar');
+  const history = [];
+
+  function addBubble(text, role){
+    const wrap = document.createElement('div');
+    wrap.className = role === 'user' ? 'text-end my-2' : 'text-start my-2';
+    const b = document.createElement('div');
+    b.className = role === 'user'
+      ? 'd-inline-block p-2 rounded bg-primary text-white'
+      : 'd-inline-block p-2 rounded bg-light border';
+    b.style.maxWidth = '85%';
+    b.textContent = text;
+    wrap.appendChild(b);
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return b;
+  }
+
+  function stringifyResult(result){
+    if (result == null) return '(sin contenido)';
+    if (typeof result === 'string') return result;
+    try { return JSON.stringify(result, null, 2); }
+    catch { return String(result); }
+  }
+
+  async function sendPrompt(){
+    const prompt = (promptEl.value || '').trim();
+    if(!prompt) return;
+
+    // orden correcto: primero usuario, luego placeholder
+    addBubble(prompt, 'user');
+    history.push({role:'user', content: prompt});
+
+    const thinking = addBubble('Pensando…', 'assistant');
+    promptEl.value = '';
+    btn.disabled = true;
+
+    try{
+      const resp = await fetch('/ia/ask', {
+        method:'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': (document.querySelector('meta[name="csrf-token"]') || {}).content || '',
+        },
+        body: JSON.stringify({
+          q: prompt,
+          history
+        })
+      });
+
+      const raw = await resp.text(); // leer una sola vez
+      let data;
+      try { data = JSON.parse(raw); }
+      catch { throw new Error(`Respuesta no JSON: ${raw.slice(0,300)}`); }
+
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || `HTTP ${resp.status} ${resp.statusText}`);
+      }
+
+      // tu endpoint devuelve { ok:true, parsed, result }
+      const replyText = stringifyResult(data.result);
+      thinking.textContent = replyText;
+      history.push({role:'assistant', content: replyText});
+
+    }catch(e){
+      thinking.textContent = 'Error: ' + e.message;
+    }finally{
+      btn.disabled = false;
+      promptEl.focus();
+    }
+  }
+
+  btn.addEventListener('click', sendPrompt);
+  promptEl.addEventListener('keydown', (e)=>{
+    if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) sendPrompt();
+  });
+</script>
+
+{% endblock %}

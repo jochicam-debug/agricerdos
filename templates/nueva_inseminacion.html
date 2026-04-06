@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Nueva Inseminación (Carga múltiple){% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background-color: #f4f8fa;
+        font-family: 'Segoe UI', sans-serif;
+        padding: 30px;
+    }
+    .container {
+        max-width: 980px;
+        margin: auto;
+        background-color: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+        text-align: center;
+        margin-bottom: 18px;
+        color: #1f2f3f;
+        font-weight: 650;
+    }
+    .subtitulo {
+        text-align: center;
+        color: #516273;
+        margin-bottom: 18px;
+        font-size: 0.95rem;
+    }
+    .form-label {
+        font-weight: bold;
+        color: #2c3e50;
+    }
+
+    .tabla-carga {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #dee2e6;
+    }
+    table {
+        margin-bottom: 0;
+    }
+    thead th {
+        background: #0d6efd;
+        color: #fff;
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+        font-size: 0.95rem;
+        padding: 0.6rem 0.5rem;
+    }
+    tbody td {
+        vertical-align: middle;
+        padding: 0.35rem 0.5rem;
+    }
+    tbody tr:hover {
+        background-color: #f6f9ff;
+    }
+
+    /* Inputs compactos */
+    .input-compacto {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.95rem;
+        line-height: 1.15;
+    }
+    .select-compacto {
+        padding: 0.35rem 2rem 0.35rem 0.5rem;
+        font-size: 0.95rem;
+        line-height: 1.15;
+    }
+
+    .acciones {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 16px;
+    }
+    .btn-guardar { min-width: 220px; }
+    .btn-agregar { min-width: 220px; }
+
+    .nota {
+        font-size: 0.9rem;
+        color: #5b6b7c;
+        margin-top: 10px;
+    }
+</style>
+
+<div class="container">
+    <h2>➕ Registrar Inseminaciones (hasta 10)</h2>
+    <div class="subtitulo">Cargá varias madres en una sola pantalla y guardá todo junto.</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for categoria, mensaje in messages %}
+                <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+                    {{ mensaje }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post" id="form-multi-insem">
+        <div class="tabla-carga table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead>
+                    <tr>
+                        <th style="width: 140px;">📅 Fecha</th>
+                        <th style="width: 130px;">🐷 Madre</th>
+                        <th style="width: 140px;">🐖 Padrillo</th>
+                        <th style="width: 190px;">🤰 Llegó a parto</th>
+                        <th style="width: 150px;">🔢 Inseminaciones</th>
+                        <th style="min-width: 240px;">📝 Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-insem">
+                    {% set opciones = ['Sí', 'No', 'Repitió', 'Aborto', 'Murió'] %}
+
+                    {% for i in range(10) %}
+                        <tr>
+                            <td>
+                                <input type="date"
+                                       name="fecha_insem[]"
+                                       class="form-control input-compacto"
+                                       value="{{ (request.form.getlist('fecha_insem[]')[i] if request.form.getlist('fecha_insem[]')|length > i else '') }}">
+                            </td>
+                            <td>
+                                <input type="text"
+                                       name="madre[]"
+                                       class="form-control input-compacto"
+                                       placeholder="Ej: 254"
+                                       value="{{ (request.form.getlist('madre[]')[i] if request.form.getlist('madre[]')|length > i else '') }}">
+                            </td>
+                            <td>
+                                <input type="text"
+                                       name="padrillo[]"
+                                       class="form-control input-compacto"
+                                       placeholder="Ej: 22"
+                                       value="{{ (request.form.getlist('padrillo[]')[i] if request.form.getlist('padrillo[]')|length > i else '') }}">
+                            </td>
+                            <td>
+                                <select name="llego_parto[]" class="form-select select-compacto">
+                                    <option value="">—</option>
+                                    {% set sel = (request.form.getlist('llego_parto[]')[i] if request.form.getlist('llego_parto[]')|length > i else '') %}
+                                    {% for op in opciones %}
+                                        <option value="{{ op }}" {% if sel == op %}selected{% endif %}>{{ op }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number"
+                                       name="inseminaciones[]"
+                                       class="form-control input-compacto text-center"
+                                       min="0" step="1"
+                                       placeholder="Ej: 1 (vacío = sin especificar)"
+                                       value="{{ (request.form.getlist('inseminaciones[]')[i] if request.form.getlist('inseminaciones[]')|length > i else '') }}">
+                            </td>
+                            <td>
+                                <input type="text"
+                                       name="observaciones[]"
+                                       class="form-control input-compacto"
+                                       placeholder="Ej: celo dudoso / repaso / lote..."
+                                       value="{{ (request.form.getlist('observaciones[]')[i] if request.form.getlist('observaciones[]')|length > i else '') }}">
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="acciones">
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                <button type="button" class="btn btn-outline-primary" id="btn-copiar-fecha">
+                    📅 Copiar fecha a todas
+                </button>
+                <button type="button" class="btn btn-outline-warning" id="btn-limpiar-incompletas">
+                    🧹 Limpiar fechas en filas incompletas
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-agregar" id="btn-limpiar-vacias">
+                    🧹 Limpiar filas vacías
+                </button>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-guardar">
+                💾 Guardar (todas las filas completas)
+            </button>
+        </div>
+
+        <div class="nota">
+            ✔ Se guardarán únicamente las filas que estén <b>completas</b> (mínimo: fecha + madre).<br>
+            ⚠ Para que esto se guarde correctamente, el backend debe leer los campos como listas (arrays).
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const container = document.querySelector(".container");
+    if (container) {
+        container.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Copiar fecha del primer registro a todas las filas
+    document.getElementById("btn-copiar-fecha").addEventListener("click", function () {
+        const rows = document.querySelectorAll("#tbody-insem tr");
+        const primeraFecha = rows[0]?.querySelector('input[name="fecha_insem[]"]')?.value || "";
+        if (!primeraFecha) {
+            alert("Escribí primero la fecha en la primera fila.");
+            return;
+        }
+        rows.forEach((row, i) => {
+            if (i === 0) return;
+            const input = row.querySelector('input[name="fecha_insem[]"]');
+            if (input) input.value = primeraFecha;
+        });
+    });
+
+    // Limpiar fechas en filas incompletas (sin madre = no se guardan; no dejar solo la fecha)
+    document.getElementById("btn-limpiar-incompletas").addEventListener("click", function () {
+        const rows = document.querySelectorAll("#tbody-insem tr");
+        rows.forEach(row => {
+            const inputFecha = row.querySelector('input[name="fecha_insem[]"]');
+            const inputMadre = row.querySelector('input[name="madre[]"]');
+            const madre = (inputMadre?.value || "").trim();
+            if (!madre && inputFecha) inputFecha.value = "";
+        });
+    });
+
+    const btn = document.getElementById("btn-limpiar-vacias");
+    btn.addEventListener("click", function () {
+        const rows = document.querySelectorAll("#tbody-insem tr");
+        rows.forEach(row => {
+            const inputs = row.querySelectorAll("input, select");
+            let allEmpty = true;
+            inputs.forEach(el => {
+                if ((el.value || "").trim() !== "") allEmpty = false;
+            });
+            if (allEmpty) {
+                inputs.forEach(el => el.value = "");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}

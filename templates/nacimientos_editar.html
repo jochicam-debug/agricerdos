@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}Editar Nacimiento - AgriCerdos{% endblock %}
+
+{% block content %}
+{% set row_id = (evento.get('id') if evento is mapping else (evento.id if evento is defined and evento.id is not none else id)) %}
+
+{# ==== Normalizamos fecha a ISO (YYYY-MM-DD) y a formato amigable (DD/MM/AAAA) ==== #}
+{% set fecha_val = evento.get('fecha') %}
+{% set fecha_iso = '' %}
+{% if fecha_val %}
+    {% if fecha_val is string %}
+        {% set fecha_iso = fecha_val[:10] %}
+    {% else %}
+        {% set fecha_iso = fecha_val.strftime('%Y-%m-%d') %}
+    {% endif %}
+{% endif %}
+{% if fecha_iso %}
+    {% set fecha_display = fecha_iso[8:10] ~ '/' ~ fecha_iso[5:7] ~ '/' ~ fecha_iso[0:4] %}
+{% else %}
+    {% set fecha_display = '' %}
+{% endif %}
+
+<style>
+    body {
+        background-color: #0b1020;
+        font-family: 'Segoe UI', sans-serif;
+        padding: 40px 12px;
+    }
+    .edit-container {
+        max-width: 880px;
+        background-color: #ffffff;
+        padding: 28px 30px 24px;
+        border-radius: 18px;
+        box-shadow: 0 14px 35px rgba(15,23,42,0.55);
+        margin: 0 auto;
+    }
+    h2 {
+        text-align: left;
+        margin-bottom: 18px;
+        color: #1e293b;
+        font-weight: 700;
+    }
+    .subhead {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        margin-bottom: 18px;
+        font-size: .86rem;
+    }
+    .subhead a.btn-back{
+        display:inline-flex;
+        align-items:center;
+        gap:.5rem;
+        background:#eaf2ff;
+        color:#0d47a1;
+        text-decoration:none;
+        padding:7px 12px;
+        border-radius:8px;
+        font-weight:700;
+        border:1px solid #cfe0ff;
+        font-size:.9rem;
+    }
+    label {
+        font-weight: 600;
+        color: #334155;
+        margin-top: 4px;
+        font-size:.9rem;
+    }
+    .form-control {
+        margin-bottom: 10px;
+        font-size:.9rem;
+    }
+    .form-control[readonly] {
+        background-color: #e9ecef;
+        font-weight: bold;
+        color: #495057;
+    }
+    .btn-submit {
+        width: 100%;
+        font-weight: 700;
+    }
+    .fecha-box {
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 10px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        flex-wrap:wrap;
+        font-size:.9rem;
+    }
+    .fecha-box strong {
+        color:#0f172a;
+    }
+    @media (max-width: 767.98px){
+        .edit-container{
+            padding: 22px 18px;
+        }
+    }
+</style>
+
+<div class="edit-container">
+    <h2>✏️ Editar Evento de Nacimiento</h2>
+
+    <div class="subhead">
+        <small style="color:#64748b">ID evento: <strong>{{ row_id }}</strong></small>
+        <a class="btn-back" href="{{ url_for('nacimientos.nacimientos') }}#row-{{ row_id }}" title="Volver a la grilla">
+            ⬅ Volver a Nacimientos
+        </a>
+    </div>
+
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% if mensajes %}
+            {% for categoria, mensaje in mensajes %}
+                <div class="alert alert-{{ categoria if categoria in ['success','danger','warning','info'] else 'info' }} py-2 mb-3">
+                    {{ mensaje }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post" id="form-editar">
+        {# IMPORTANTE: el backend usa este id para hacer UPDATE real y no duplicar #}
+        <input type="hidden" name="id" value="{{ row_id }}">
+        <input type="hidden" name="_row_id" value="{{ row_id }}">
+
+        {# ==== FECHA: original en oculto, edición opcional ==== #}
+        <input type="hidden" name="fecha" id="fechaHidden" value="{{ fecha_iso }}">
+
+        <div class="mb-2">
+            <label for="fechaEdit">Fecha de Nacimiento</label>
+            <div class="fecha-box">
+                <span>Fecha actual: <strong>{{ fecha_display or 'Sin fecha registrada' }}</strong></span>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="chkEditFecha">
+                    <label class="form-check-label" for="chkEditFecha">Modificar fecha</label>
+                </div>
+            </div>
+            <div id="fechaEditWrapper" style="display:none; margin-bottom:8px;">
+                <input
+                    type="date"
+                    id="fechaEdit"
+                    class="form-control"
+                    value="{{ fecha_iso }}"
+                >
+                <small class="text-muted">Si no modificás este campo, se conservará la fecha original.</small>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="madre">Madre</label>
+                <input type="text" name="madre" class="form-control" required value="{{ evento.get('madre','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="padrillo">Padrillo</label>
+                <input type="text" name="padrillo" class="form-control" value="{{ evento.get('padrillo','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="nacidos_vivos">Nacidos Vivos</label>
+                <input type="number" name="nacidos_vivos" class="form-control" step="1" required value="{{ evento.get('nacidos_vivos','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="destetados">Destetados</label>
+                <input type="number" name="destetados" class="form-control" step="1" value="{{ evento.get('destetados','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="ced">Ced</label>
+                <input type="number" name="ced" class="form-control" step="1" value="{{ evento.get('ced','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="rec">Rec</label>
+                <input type="number" name="rec" class="form-control" step="1" value="{{ evento.get('rec','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="momias">Momias</label>
+                <input type="number" name="momias" class="form-control" step="1" value="{{ evento.get('momias','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="nacidos_muertos">Nacidos Muertos</label>
+                <input type="number" name="nacidos_muertos" class="form-control" step="1" value="{{ evento.get('nacidos_muertos','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="muertos_postparto">Muertos postparto</label>
+                <input type="number" name="muertos_postparto" class="form-control" step="1" value="{{ evento.get('muertos_postparto','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="ced_post_parto">Ced post Parto</label>
+                <input type="number" name="ced_post_parto" class="form-control" step="1" value="{{ evento.get('ced_post_parto','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="peso_camada">Peso total de la camada (kg)</label>
+                <input type="number" name="peso_camada" class="form-control" step="0.01" value="{{ evento.get('peso_camada','') }}">
+            </div>
+            <div class="col-md-6">
+                <label for="peso_promedio">Peso promedio (kg)</label>
+                <input type="number" name="peso_promedio" class="form-control" step="0.01" readonly value="{{ evento.get('peso_promedio','') }}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <label for="fecha_destete">Fecha estimada destete</label>
+                <input type="text" name="fecha_destete_preview" class="form-control" readonly value="{{ evento.get('fecha_destete','') }}">
+            </div>
+        </div>
+
+        <div class="mb-2">
+            <label for="observaciones">Observaciones</label>
+            <textarea name="observaciones" class="form-control" rows="2">{{ evento.get('observaciones','') }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-submit mt-1">💾 Guardar Cambios</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const nacidosInput   = document.querySelector('input[name="nacidos_vivos"]');
+    const pesoInput      = document.querySelector('input[name="peso_camada"]');
+    const promedioInput  = document.querySelector('input[name="peso_promedio"]');
+    const fechaHidden    = document.getElementById('fechaHidden');
+    const fechaEdit      = document.getElementById('fechaEdit');
+    const chkEditFecha   = document.getElementById('chkEditFecha');
+    const fechaWrapper   = document.getElementById('fechaEditWrapper');
+    const form           = document.getElementById('form-editar');
+
+    const ROW_ID = "{{ row_id }}";
+    const ANCHOR = "row-" + ROW_ID;
+    sessionStorage.setItem('nac_row_target', ANCHOR);
+
+    function calcularPromedio() {
+        const nacidos = parseInt(nacidosInput.value);
+        const peso = parseFloat(pesoInput.value);
+
+        if (!isNaN(nacidos) && nacidos > 0 && !isNaN(peso)) {
+            const promedio = peso / nacidos;
+            promedioInput.value = promedio.toFixed(2);
+        } else {
+            promedioInput.value = '';
+        }
+    }
+
+    function formatearFechaDisplay(isoDate) {
+        if (!isoDate || isoDate.length < 10) return '';
+        return isoDate.substring(8, 10) + '/' + isoDate.substring(5, 7) + '/' + isoDate.substring(0, 4);
+    }
+
+    chkEditFecha.addEventListener('change', function () {
+        if (chkEditFecha.checked) {
+            fechaWrapper.style.display = 'block';
+        } else {
+            fechaWrapper.style.display = 'none';
+            if (fechaEdit) fechaEdit.value = fechaHidden.value || '';
+        }
+    });
+
+    nacidosInput.addEventListener('input', calcularPromedio);
+    pesoInput.addEventListener('input', calcularPromedio);
+
+    form.addEventListener('submit', function (e) {
+        if (chkEditFecha.checked && fechaEdit.value) {
+            fechaHidden.value = fechaEdit.value;
+        }
+
+        sessionStorage.setItem('nac_row_target', ANCHOR);
+        sessionStorage.setItem('nac_scrollY', String(window.scrollY || 0));
+
+        const fechaValor = fechaHidden.value;
+        if (!fechaValor) {
+            alert('⚠️ La fecha no puede quedar vacía.');
+            e.preventDefault();
+            return;
+        }
+
+        const fechaNacimiento = new Date(fechaValor + 'T00:00:00');
+        const hoy = new Date();
+        const seisMesesAtras = new Date();
+        seisMesesAtras.setMonth(hoy.getMonth() - 6);
+
+        const promedio = parseFloat(promedioInput.value);
+        let mensaje = "";
+
+        if (fechaNacimiento > hoy) {
+            mensaje += "⚠️ La fecha ingresada es FUTURA.\n";
+        }
+        if (fechaNacimiento < seisMesesAtras) {
+            mensaje += "⚠️ La fecha ingresada es muy antigua (más de 6 meses).\n";
+        }
+        if (!isNaN(promedio) && (promedio < 0.3 || promedio > 3.5)) {
+            mensaje += `⚠️ El peso promedio por lechón es inusual: ${promedio.toFixed(2)} kg.\n`;
+        }
+
+        if (mensaje !== "") {
+            mensaje += "\n¿Deseás guardar el evento de todas formas?";
+            if (!confirm(mensaje)) {
+                e.preventDefault();
+                return;
+            }
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        sessionStorage.setItem('nac_scrollY', String(window.scrollY || 0));
+        sessionStorage.setItem('nac_row_target', ANCHOR);
+    });
+
+    calcularPromedio();
+});
+</script>
+{% endblock %}

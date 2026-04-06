@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Programar análisis - AgriCerdos{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  <h1 class="h4 mb-3">Programar análisis</h1>
+  <form method="post" class="card card-body bg-dark text-light border-secondary">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="mb-3">
+      <label class="form-label">Tipo de análisis</label>
+      <select name="tipo_analisis" id="fldTipoAn" class="form-select bg-dark text-light border-secondary" required>
+        <option value="brucelosis">Brucelosis</option>
+        <option value="aujeszky">Aujeszky</option>
+        <option value="prrs">PRRS</option>
+        <option value="app">APP</option>
+        <option value="otro">Otro</option>
+      </select>
+    </div>
+    <div class="mb-3 d-none" id="wrapOtroNombre">
+      <label class="form-label">Nombre personalizado *</label>
+      <input type="text" name="nombre_personalizado" id="fldOtroNombre" class="form-control bg-dark text-light border-secondary"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Fecha de carga</label>
+      <input type="date" class="form-control bg-dark text-light border-secondary" value="{{ today.isoformat() }}" readonly disabled/>
+      <div class="form-text text-secondary">Se registra automáticamente al guardar.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Fecha programada *</label>
+      <input type="date" name="fecha_programada" class="form-control bg-dark text-light border-secondary" required/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Etapa *</label>
+      <select name="etapa" class="form-select bg-dark text-light border-secondary" required>
+        <option value="madres">Madres</option>
+        <option value="padrillos">Padrillos</option>
+        <option value="madres+padrillos">Madres+Padrillos</option>
+        <option value="recria">Recría</option>
+        <option value="todos">Todos</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Nº muestras</label>
+      <input type="number" name="n_muestras" class="form-control bg-dark text-light border-secondary" min="0" step="1"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Laboratorio</label>
+      <input type="text" name="laboratorio" class="form-control bg-dark text-light border-secondary"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Veterinario</label>
+      <input type="text" name="veterinario" class="form-control bg-dark text-light border-secondary"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Costo</label>
+      <input type="number" name="costo" class="form-control bg-dark text-light border-secondary" min="0" step="0.01"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Días regulación (vencimiento desde resultado)</label>
+      <input type="number" name="regulacion_dias" id="fldRegDias" class="form-control bg-dark text-light border-secondary" value="365" min="0" step="1"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Observaciones</label>
+      <textarea name="observaciones" class="form-control bg-dark text-light border-secondary" rows="2"></textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('sanidad_analisis_lista') }}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  const tipo = document.getElementById('fldTipoAn');
+  const reg = document.getElementById('fldRegDias');
+  const wrapO = document.getElementById('wrapOtroNombre');
+  const nom = document.getElementById('fldOtroNombre');
+  function sync(){
+    const t = tipo.value;
+    wrapO.classList.toggle('d-none', t !== 'otro');
+    if (t === 'brucelosis' || t === 'aujeszky') reg.value = '365';
+    else if (t === 'prrs') reg.value = '180';
+  }
+  tipo.addEventListener('change', sync);
+  sync();
+})();
+</script>
+{% endblock %}

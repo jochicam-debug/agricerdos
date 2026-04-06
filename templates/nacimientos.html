@@ -1,0 +1,1564 @@
+{% extends "base.html" %}
+{% block title %}AgriCerdos - Nacimientos{% endblock %}
+
+{% block content %}
+{% set FU = filtros_ui if filtros_ui is defined else {} %}
+{% set PARAM_RUTA = (param_ruta if param_ruta is defined and param_ruta else '/parametros') %}
+
+{% set UMBRALES = (umbrales if umbrales is defined and umbrales else {
+  'vivos': {'verde': 12, 'amarillo': 10},
+  'destetados': {'verde': 10, 'amarillo': 8},
+  'peso': {'verde': 1.3, 'amarillo': 1.0},
+  'tasa': {'verde': 85, 'amarillo': 78}
+}) %}
+
+{# Nota: no anidar comentarios Jinja dentro del dict literal (rompe el parser). #}
+{% set PALETA = (paleta if paleta is defined and paleta else {
+  'azul_fondo': '#0f172a',
+  'azul_container': '#0b1120',
+  'azul_encabezado': '#020617',
+  'texto_claro': '#e5e7eb',
+
+  'resumen_semanal_bg': '#e2e8f0', 'resumen_semanal_bd': '#cbd5f5',
+  'resumen_mensual_bg': '#fef3c7', 'resumen_mensual_bd': '#facc15',
+  'resumen_anual_bg': '#fee2e2', 'resumen_anual_bd': '#f97373',
+  'resumen_general_bg': '#e0f2fe', 'resumen_general_bd': '#0284c7',
+
+  'tasa_verde_bg': '#dcfce7', 'tasa_verde_bd': '#16a34a', 'tasa_verde_tx': '#14532d',
+  'tasa_amarilla_bg': '#fef9c3', 'tasa_amarilla_bd': '#eab308', 'tasa_amarilla_tx': '#78350f',
+  'tasa_roja_bg': '#fee2e2', 'tasa_roja_bd': '#dc2626', 'tasa_roja_tx': '#7f1d1d',
+
+  'celda_verde_bg': '#16a34a', 'celda_verde_bd': '#14532d',
+  'celda_amarilla_bg': '#facc15', 'celda_amarilla_bd': '#a16207',
+  'celda_roja_bg': '#b91c1c', 'celda_roja_bd': '#450a0a'
+}) %}
+
+<style>
+  :root{
+    --azul-fondo:       {{ PALETA.azul_fondo }};
+    --azul-container:   {{ PALETA.azul_container }};
+    --azul-encabezado:  {{ PALETA.azul_encabezado }};
+    --texto-claro:      {{ PALETA.texto_claro }};
+
+    --resumen-semanal-bg: {{ PALETA.resumen_semanal_bg }};
+    --resumen-semanal-bd: {{ PALETA.resumen_semanal_bd }};
+    --resumen-mensual-bg: {{ PALETA.resumen_mensual_bg }};
+    --resumen-mensual-bd: {{ PALETA.resumen_mensual_bd }};
+    --resumen-anual-bg:   {{ PALETA.resumen_anual_bg }};
+    --resumen-anual-bd:   {{ PALETA.resumen_anual_bd }};
+    --resumen-general-bg: {{ PALETA.resumen_general_bg }};
+    --resumen-general-bd: {{ PALETA.resumen_general_bd }};
+
+    --tasa-verde-bg:    {{ PALETA.tasa_verde_bg }};
+    --tasa-verde-bd:    {{ PALETA.tasa_verde_bd }};
+    --tasa-verde-tx:    {{ PALETA.tasa_verde_tx }};
+    --tasa-amarilla-bg: {{ PALETA.tasa_amarilla_bg }};
+    --tasa-amarilla-bd: {{ PALETA.tasa_amarilla_bd }};
+    --tasa-amarilla-tx: {{ PALETA.tasa_amarilla_tx }};
+    --tasa-roja-bg:     {{ PALETA.tasa_roja_bg }};
+    --tasa-roja-bd:     {{ PALETA.tasa_roja_bd }};
+    --tasa-roja-tx:     {{ PALETA.tasa_roja_tx }};
+
+    --celda-verde-bg:    {{ PALETA.celda_verde_bg }};
+    --celda-verde-bd:    {{ PALETA.celda_verde_bd }};
+    --celda-amarilla-bg: {{ PALETA.celda_amarilla_bg }};
+    --celda-amarilla-bd: {{ PALETA.celda_amarilla_bd }};
+    --celda-roja-bg:     {{ PALETA.celda_roja_bg }};
+    --celda-roja-bd:     {{ PALETA.celda_roja_bd }};
+
+    --num-shadow-strong: 0 1px 0 rgba(0,0,0,.65), 0 2px 10px rgba(0,0,0,.55);
+    --num-shadow-soft:   0 1px 0 rgba(255,255,255,.55);
+  }
+
+  html, body{ margin:0; padding:0; height:100%; }
+
+  body{
+    background: radial-gradient(circle at top, #1f2937 0, var(--azul-fondo) 35%, #020617 100%);
+    color: var(--texto-claro);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+  }
+
+  /* Barra Imprimir/PDF ya va junto al menú en base; solo afina botones en esta vista */
+  .main-shell:has(.nac-page-wrapper) .top-toolbar .btn-action{
+    padding: 0.2rem 0.5rem;
+    font-size: 0.76rem;
+  }
+
+  .alert-intervalo-partos{
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(251,191,36,0.45);
+    background: linear-gradient(135deg, rgba(120,53,15,0.35), rgba(69,26,3,0.45));
+    color: #fef3c7;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .alert-intervalo-partos-head{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .alert-intervalo-partos-head .alert-intervalo-partos-title{
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .alert-intervalo-partos-title{ font-weight: 700; margin-bottom: 6px; color: #fde68a; }
+  .btn-ocultar-intervalo{
+    flex-shrink: 0;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid rgba(251,191,36,0.45);
+    background: rgba(30,41,59,0.75);
+    color: #fde68a;
+    white-space: nowrap;
+  }
+  .btn-ocultar-intervalo:hover{ background: rgba(51,65,85,0.9); }
+  .alert-intervalo-partos-bar{
+    display: none;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(251,191,36,0.35);
+    background: linear-gradient(135deg, rgba(120,53,15,0.25), rgba(30,41,59,0.55));
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .alert-intervalo-partos-wrap.is-collapsed .alert-intervalo-partos{ display: none !important; }
+  .alert-intervalo-partos-wrap.is-collapsed .alert-intervalo-partos-bar{ display: flex !important; }
+  .btn-mostrar-intervalo{
+    padding: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid rgba(147,197,253,0.45);
+    background: rgba(30,58,138,0.45);
+    color: #bfdbfe;
+  }
+  .btn-mostrar-intervalo:hover{ background: rgba(30,64,175,0.55); border-color: rgba(147,197,253,0.65); }
+
+  .nac-top-toolbar-row{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .nac-top-toolbar-row.nac-both-collapsed{
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .nac-top-toolbar-row.nac-both-collapsed .alert-intervalo-partos-wrap{
+    flex: 1 1 50%;
+    min-width: 0;
+  }
+  .nac-top-toolbar-row.nac-both-collapsed .header-wrap{
+    flex: 1 1 50%;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .nac-top-toolbar-row.nac-both-collapsed .btn-mostrar-intervalo,
+  .nac-top-toolbar-row.nac-both-collapsed .header-toggle{
+    max-width: 100%;
+  }
+  .nac-top-toolbar-row.nac-both-collapsed .alert-intervalo-partos-bar{ margin-bottom: 0; }
+
+  .alert-intervalo-partos-hint{ margin: 0 0 8px; color: #fcd34d; opacity: 0.95; }
+  .alert-intervalo-partos-list{
+    margin: 0;
+    padding-left: 1.1rem;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .alert-intervalo-partos-list li{ margin-bottom: 8px; }
+  .alert-intervalo-partos-pair{
+    display: block;
+    margin-top: 4px;
+    padding-left: 0.4rem;
+    border-left: 2px solid rgba(251,191,36,0.35);
+  }
+  .alert-intervalo-partos-ev{ display: inline; }
+  .alert-intervalo-partos-sep{ margin: 0 0.35rem; opacity: 0.7; }
+  .alert-intervalo-partos-list a{ color: #93c5fd; text-decoration: underline; }
+  .form-ignorar-conflicto{
+    display: inline;
+    margin-left: 0.35rem;
+    vertical-align: baseline;
+  }
+  .btn-ignorar-conflicto{
+    margin-left: 0.25rem;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 6px;
+    border: 1px solid rgba(148,163,184,0.45);
+    background: rgba(30,41,59,0.85);
+    color: #e2e8f0;
+  }
+  .btn-ignorar-conflicto:hover{ background: rgba(51,65,85,0.95); border-color: rgba(148,163,184,0.65); }
+  .alert-intervalo-partos-more{ margin: 8px 0 0; font-size: 0.78rem; color: #fcd34d; }
+
+  .nac-page-wrapper{
+    padding: 4px 8px 8px;
+    max-width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    height: calc(100vh - 60px);
+    display:flex;
+  }
+  .nac-page-wrapper > .container{ flex:1; }
+
+  .container {
+    background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(15,23,42,0.92));
+    border-radius: 20px;
+    padding: 8px 14px 8px;
+    box-shadow:
+      0 22px 60px rgba(0,0,0,0.65),
+      0 0 0 1px rgba(148,163,184,0.15);
+    width: 100%;
+    max-width: 100%;
+    backdrop-filter: blur(14px);
+    display:flex;
+    flex-direction:column;
+    min-height: 0;
+  }
+
+  .page-toolbar{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    padding:2px 2px 6px;
+    border-radius:12px;
+    background: radial-gradient(circle at top left, rgba(59,130,246,0.14), transparent 55%);
+  }
+  .toolbar-left{ display:flex; flex-direction:column; gap:2px; }
+  .page-toolbar h2{
+    font-size:1.05rem;
+    font-weight:800;
+    color:#e5e7eb;
+    margin:0;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .page-toolbar h2 span.icon{ font-size:1.2rem; }
+  /* Subtítulo oculto: ahorra altura; título + acciones bastan */
+  .page-toolbar p{ display:none; }
+  .toolbar-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+  .btn-param{
+    background: radial-gradient(circle at top left,#1f2937,#020617);
+    color:#e5e7eb;
+    border:1px solid rgba(148,163,184,0.45);
+    border-radius:999px;
+    padding:7px 14px;
+    font-weight:600;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:.45rem;
+    font-size:.85rem;
+    box-shadow:0 8px 24px rgba(15,23,42,0.5);
+    transition: all .18s ease-out;
+  }
+  .btn-param:hover{
+    background:#0f172a;
+    color:#f9fafb;
+    transform: translateY(-1px);
+    box-shadow:0 10px 26px rgba(15,23,42,0.7);
+  }
+  .btn-compact{
+    padding:7px 12px !important;
+    font-weight:800;
+    border-radius:999px;
+    line-height:1;
+    font-size:.86rem;
+    border:none;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#052e16;
+    box-shadow:0 10px 30px rgba(22,163,74,0.45);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .btn-compact:hover{ filter:brightness(1.03); transform:translateY(-1px); }
+
+  /* ====== CABECERA PLEGABLE (ocultar para más espacio en la planilla) ====== */
+  .header-wrap{ margin: 0 0 4px; }
+  .header-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:4px 8px;
+    border:1px solid rgba(148,163,184,.35);
+    border-radius:14px;
+    background: rgba(15,23,42,0.78);
+    box-shadow:0 14px 40px rgba(15,23,42,0.55);
+    cursor:pointer;
+  }
+  .header-bar:hover{ background: rgba(15,23,42,0.9); }
+  .header-toggle{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    border:none;
+    background:transparent;
+    color:#e5e7eb;
+    font-weight:900;
+    letter-spacing:.02em;
+    padding:6px 8px;
+    border-radius:12px;
+  }
+  .header-toggle:active{ transform: translateY(1px); }
+  .header-toggle-icon{
+    display:inline-block;
+    transition: transform .18s ease;
+    color:#22d3ee;
+    font-size:1rem;
+    line-height:1;
+  }
+  .header-toggle-text{ font-size:.85rem; }
+  .header-panel{ margin-top:6px; }
+  .header-wrap.is-collapsed .header-panel{ display:none; }
+  .header-wrap.is-collapsed .header-toggle-icon{ transform: rotate(-90deg); }
+  .header-wrap.is-collapsed .header-bar{ margin-bottom:0; }
+
+  /* ====== FILTROS ====== */
+  .filtros-mini{
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:4px 0 6px;
+    padding:8px 10px;
+    border-radius:14px;
+    background:rgba(15,23,42,0.88);
+    border:1px solid rgba(148,163,184,0.35);
+    box-shadow:0 14px 40px rgba(15,23,42,0.55);
+  }
+  .filtros-mini-title{
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    color:#9ca3af;
+    font-weight:900;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    white-space:nowrap;
+  }
+  .filtros-toggle{
+    border:1px solid rgba(148,163,184,0.55);
+    background:#0b1120;
+    color:#e5e7eb;
+    border-radius:999px;
+    padding:6px 10px;
+    font-weight:900;
+    font-size:.78rem;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    line-height:1;
+    display:inline-flex;
+    align-items:center;
+  }
+  .filtros-toggle:active{ transform: translateY(1px); }
+  .filtros-toggle .ico{ color:#38bdf8; margin-right:6px; }
+
+  .filtros-card{
+    margin:4px 0 6px;
+    border-radius:14px;
+    background:rgba(15,23,42,0.88);
+    border:1px solid rgba(148,163,184,0.35);
+    box-shadow:0 14px 40px rgba(15,23,42,0.75);
+    padding:8px 10px 8px;
+  }
+  .filtros-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:4px;
+  }
+  .filtros-header-title{
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    color:#9ca3af;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .filtros{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+  }
+  .filtros input{
+    height:32px;
+    padding:4px 10px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,0.7);
+    width:190px;
+    background:#020617;
+    color:#e5e7eb;
+    font-size:.85rem;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .filtros input::placeholder{ color:#6b7280; }
+  .filtros input:focus{
+    outline:none;
+    border-color:#38bdf8;
+    box-shadow:0 0 0 1px rgba(56,189,248,0.75);
+    background:#020617;
+  }
+
+  .btn-buscar, .btn-borrar{
+    height:32px;
+    padding:0 12px;
+    border-radius:999px;
+    border:none;
+    font-weight:900;
+    font-size:.82rem;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .btn-buscar{
+    background:linear-gradient(135deg,#0ea5e9,#0369a1);
+    color:#ecfeff;
+    box-shadow:0 10px 26px rgba(56,189,248,0.45);
+  }
+  .btn-borrar{
+    background:#111827;
+    color:#e5e7eb;
+    border:1px solid rgba(148,163,184,0.6);
+  }
+  .btn-buscar:hover{ filter:brightness(1.05); transform:translateY(-0.5px); }
+  .btn-borrar:hover{ background:#020617; }
+
+  .header-wrap.is-filtros-open .filtros-card{ display:block; }
+  .header-wrap:not(.is-filtros-open) .filtros-card{ display:block; }
+
+  @media (max-width: 991.98px){
+    .filtros-mini{ display:flex; }
+    .header-wrap:not(.is-filtros-open) .filtros-card{ display:none; }
+  }
+  @media (hover: none) and (pointer: coarse){
+    .filtros-mini{ display:flex; }
+    .header-wrap:not(.is-filtros-open) .filtros-card{ display:none; }
+  }
+
+  details.param-compact{
+    margin-bottom:6px;
+    border-radius:12px;
+    background:rgba(15,23,42,0.9);
+    border:1px dashed rgba(148,163,184,0.6);
+    padding:6px 9px 7px;
+    color:#cbd5f5;
+    font-size:.86rem;
+  }
+  details.param-compact summary{ cursor:pointer; font-weight:700; list-style:none; }
+  details.param-compact summary::-webkit-details-marker{ display:none; }
+  details.param-compact[open]{ border-style:solid; background:rgba(15,23,42,0.98); }
+  .param-body{ margin-top:6px; font-size:.85rem; color:#9ca3af; }
+
+  /* ====== TABLA ====== */
+  .tabla-scroll{
+    position: relative;
+    flex:1;
+    min-height:0;
+    overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    border-radius: 16px;
+    background: #020617;
+    box-shadow:
+      0 22px 60px rgba(0,0,0,0.75),
+      0 0 0 1px rgba(30,64,175,0.6);
+    margin-top:6px;
+  }
+
+  table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: #020617;
+    color: #e5e7eb;
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+    table-layout: fixed;
+  }
+  th, td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid rgba(31,41,55,0.95);
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 32px;
+  }
+  thead {
+    background: radial-gradient(circle at top, #111827 0, var(--azul-encabezado) 55%);
+    color: #e5e7eb;
+  }
+  table thead th{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: radial-gradient(circle at top, #111827 0, var(--azul-encabezado) 55%);
+    color: #e5e7eb;
+    box-shadow: 0 1px 0 rgba(15,23,42,1);
+    white-space: normal;
+    line-height: 1.1;
+    background-clip: padding-box;
+    font-size:.7rem;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+
+  tbody tr{ transition: background .12s ease-out, transform .05s ease-out; }
+  tbody tr:hover{ background:rgba(15,23,42,0.9); }
+  tr.nac-row-just-edited{ animation: nac-highlight 2.5s ease-out; }
+  @keyframes nac-highlight{
+    0%{ background:rgba(34,197,94,0.35); box-shadow:inset 0 0 0 2px rgba(34,197,94,0.6); }
+    100%{ background:transparent; box-shadow:none; }
+  }
+
+  th.acciones-sticky{
+    position: sticky;
+    right: 0;
+    top: 0;
+    z-index: 12;
+    background: radial-gradient(circle at top, #111827 0, var(--azul-encabezado) 55%);
+    min-width: 56px;
+  }
+  td.acciones-btn{
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    background: #020617;
+    box-shadow: -1px 0 0 rgba(31,41,55,1);
+    min-width: 56px;
+  }
+  td.observaciones{
+    max-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+
+  .btn-icono{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:26px;
+    height:26px;
+    border-radius:10px;
+    text-decoration:none;
+    background:#0f172a;
+    color:#e5e7eb;
+    font-weight:800;
+    border:1px solid rgba(148,163,184,0.9);
+    margin:0 1px;
+    font-size:.8rem;
+    transition:all .16s ease-out;
+  }
+  .btn-icono-warning{ background:#1d283a; border-color:#facc15; color:#facc15; }
+  .btn-icono-danger{ background:#1d283a; border-color:#f97373; color:#fecaca; }
+  .btn-icono:hover{ filter:brightness(1.05); transform:translateY(-1px); }
+
+  /* ====== RESÚMENES (estilo distintivo como destete) ====== */
+  .resumen-semanal td,
+  .resumen-mensual td,
+  .resumen-anual td,
+  .resumen-general td {
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.4rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 2px solid rgba(0,0,0,0.2);
+    vertical-align: middle;
+  }
+
+  .resumen-semanal td:first-child,
+  .resumen-mensual td:first-child,
+  .resumen-anual td:first-child,
+  .resumen-general td:first-child {
+    border-left: 8px solid;
+    padding-left: 1rem;
+  }
+
+  .nac-summary-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    margin-right: 0.6rem;
+  }
+
+  .resumen-semanal td {
+    background: linear-gradient(90deg, rgba(6, 182, 212, 0.5), rgba(14, 165, 233, 0.35)) !important;
+    color: #fff;
+  }
+  .resumen-semanal td:first-child { border-left-color: #06b6d4; }
+  .resumen-semanal .nac-summary-badge {
+    background: rgba(6, 182, 212, 0.9);
+    color: #0c1222;
+  }
+
+  .resumen-mensual td {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.5), rgba(245, 158, 11, 0.35)) !important;
+    color: #fff;
+  }
+  .resumen-mensual td:first-child { border-left-color: #d97706; }
+  .resumen-mensual .nac-summary-badge {
+    background: rgba(217, 119, 6, 0.9);
+    color: #0c1222;
+  }
+
+  .resumen-anual td {
+    background: linear-gradient(90deg, rgba(5, 150, 105, 0.5), rgba(16, 185, 129, 0.35)) !important;
+    color: #fff;
+  }
+  .resumen-anual td:first-child { border-left-color: #059669; }
+  .resumen-anual .nac-summary-badge {
+    background: rgba(16, 185, 129, 0.9);
+    color: #0c1222;
+  }
+
+  .resumen-general td {
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.5), rgba(168, 85, 247, 0.35)) !important;
+    color: #fff;
+  }
+  .resumen-general td:first-child { border-left-color: #7e22ce; }
+  .resumen-general .nac-summary-badge {
+    background: rgba(168, 85, 247, 0.9);
+    color: #fff;
+  }
+
+  .resumen-semanal:hover td,
+  .resumen-mensual:hover td,
+  .resumen-anual:hover td,
+  .resumen-general:hover td {
+    filter: brightness(1.1);
+  }
+
+  /* ====== TASA DESTETE ====== */
+  .tasa-destete { font-weight: 950; font-size: 1.06rem; text-align: center; }
+  .tasa-verde{
+    background-color: var(--tasa-verde-bg);
+    border-top: 3px solid var(--tasa-verde-bd);
+    border-bottom: 3px solid var(--tasa-verde-bd);
+    color: var(--tasa-verde-tx);
+  }
+  .tasa-amarilla{
+    background-color: var(--tasa-amarilla-bg);
+    border-top: 3px solid var(--tasa-amarilla-bd);
+    border-bottom: 3px solid var(--tasa-amarilla-bd);
+    color: var(--tasa-amarilla-tx);
+  }
+  .tasa-roja{
+    background-color: var(--tasa-roja-bg);
+    border-top: 3px solid var(--tasa-roja-bd);
+    border-bottom: 3px solid var(--tasa-roja-bd);
+    color: var(--tasa-roja-tx) !important;
+  }
+  .tasa-roja, .tasa-roja *{ color: var(--tasa-roja-tx) !important; }
+
+  /* ====== PASTILLAS ====== */
+  table td.celda-verde,
+  table td.celda-amarilla,
+  table td.celda-roja,
+  table td.celda-amarillo, /* alias */
+  table td.celda-rojo{     /* alias */
+    border-radius: 999px !important;
+    padding: 5px 8px !important;
+    min-width: 0 !important;
+    border: 2px solid transparent;
+    box-shadow:
+      inset 0 0 0 1px rgba(15,23,42,0.30),
+      0 6px 18px rgba(0,0,0,0.28);
+    background-clip: padding-box;
+  }
+  table td.celda-verde{
+    background-color: var(--celda-verde-bg)  !important;
+    border-color: var(--celda-verde-bd)  !important;
+    background-image: linear-gradient(180deg, rgba(0,0,0,.10), rgba(0,0,0,.22));
+  }
+  table td.celda-amarilla,
+  table td.celda-amarillo{
+    background-color: var(--celda-amarilla-bg)!important;
+    border-color: var(--celda-amarilla-bd)!important;
+    background-image: linear-gradient(180deg, rgba(255,255,255,.18), rgba(0,0,0,.12));
+  }
+  table td.celda-roja,
+  table td.celda-rojo{
+    background-color: var(--celda-roja-bg)!important;
+    border-color: var(--celda-roja-bd)!important;
+    background-image: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.28));
+  }
+
+  /* Links */
+  td a.madre-link{
+    font-size: 1.2rem !important;
+    font-weight: 950 !important;
+    letter-spacing: .02em;
+    color: #38bdf8 !important;
+    text-shadow: 0 1px 0 rgba(15,23,42,.85);
+    line-height: 1.05;
+  }
+
+  /* ====== NUMEROS ====== */
+  .num-caps{
+    display: inline-block !important;
+    font-size: 1.05rem !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.03em !important;
+    font-variant-numeric: tabular-nums lining-nums !important;
+    font-feature-settings: "tnum" 1, "lnum" 1 !important;
+    line-height: 1.02 !important;
+    opacity: 1 !important;
+  }
+
+  /* Amarillo: negro legible */
+  td.celda-amarilla .num-caps,
+  td.celda-amarillo .num-caps{
+    color:#0b1120 !important;
+    -webkit-text-stroke: 0 !important;
+    text-shadow: var(--num-shadow-soft) !important;
+  }
+
+  /* Verde: blanco legible */
+  td.celda-verde .num-caps{
+    color:#ffffff !important;
+    -webkit-text-stroke: .6px rgba(0,0,0,.55) !important;
+    text-shadow: var(--num-shadow-strong) !important;
+  }
+
+  /* ✅ ROJO: AMARILLO BRILLANTE (soporta celda-roja y celda-rojo) */
+  td.celda-roja .num-caps,
+  td.celda-roja .num-caps *,
+  td.celda-rojo .num-caps,
+  td.celda-rojo .num-caps *{
+    color:#fde047 !important;
+    -webkit-text-stroke: 1px rgba(0,0,0,.85) !important;
+    text-shadow:
+      0 2px 0 rgba(0,0,0,.90),
+      0 6px 16px rgba(0,0,0,.75),
+      0 0 1px rgba(0,0,0,.95) !important;
+  }
+
+  tbody td{
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+  tbody td:not(.celda-verde):not(.celda-amarilla):not(.celda-roja):not(.celda-amarillo):not(.celda-rojo):not(.acciones-btn){
+    color:#e5e7eb;
+    text-shadow: 0 1px 0 rgba(0,0,0,.35);
+  }
+
+  .num-extra-highlight{
+    display:inline-block !important;
+    padding:2px 8px !important;
+    border-radius:999px !important;
+    background:radial-gradient(circle at top, rgba(56,189,248,0.22), rgba(15,23,42,1)) !important;
+    box-shadow:0 0 0 1px rgba(56,189,248,0.55) !important;
+    color:#e0f2fe !important;
+    font-weight:900 !important;
+    letter-spacing:.02em !important;
+    font-variant-numeric: tabular-nums lining-nums !important;
+    font-feature-settings:"tnum" 1, "lnum" 1 !important;
+    text-shadow: 0 1px 0 rgba(0,0,0,.45) !important;
+  }
+
+  :target { outline: 2px solid #38bdf8; outline-offset: 4px; background: #0b1120; }
+  .flash-target { animation: flashRow 1.4s ease-out 1; }
+  @keyframes flashRow {
+    0%   { background: rgba(250,204,21,0.28); }
+    50%  { background: rgba(15,23,42,0.1); }
+    100% { background: transparent; }
+  }
+
+  .viabilidad-row{ background:#020617 !important; }
+  .viab-wrap{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    font-size:.85rem;
+    color:#e5e7eb;
+  }
+  .viab-pill{
+    border-radius:999px;
+    padding:4px 10px;
+    background:#0f172a;
+    border:1px solid rgba(148,163,184,0.7);
+  }
+  .viab-meta{ font-size:.8rem; color:#9ca3af; }
+  .viab-bar{
+    width:100%;
+    height:10px;
+    border-radius:999px;
+    overflow:hidden;
+    background:#0b1120;
+    border:1px solid rgba(30,64,175,0.8);
+    display:flex;
+  }
+  .viab-ok{ background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .viab-bad{ background:linear-gradient(90deg,#f97373,#7f1d1d); }
+
+  @media (max-width: 1200px){ .filtros input{ width: 170px; } }
+  @media (max-width: 992px){
+    .filtros input{ width: 150px; }
+    td a.madre-link{ font-size: 0.9rem !important; }
+    td.col-madre{
+      min-width: 44px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    td.col-madre .madre-link{ display: block; overflow: hidden; text-overflow: ellipsis; }
+  }
+  @media (max-width: 768px){
+    .nac-page-wrapper{ padding:4px 6px 6px; height:auto; }
+    .container{ min-height:auto; padding: 8px 10px; }
+    .page-toolbar{ flex-direction:column; align-items:flex-start; }
+    .filtros{ gap: 6px; }
+    .filtros input{ width: 140px; }
+    .tabla-scroll{ margin: 0 -6px; border-radius: 12px; }
+    th, td{ padding: 8px 6px; min-width: 40px; }
+    table{ font-size: 0.86rem; min-width: 1200px; }
+    .num-caps{ font-size: 1.18rem !important; }
+    table thead th{ font-size: 0.65rem; padding: 6px 4px; }
+    th.acciones-sticky, td.acciones-btn{ display: none !important; }
+    .btn-icono{ width: 28px; height: 28px; }
+    td.observaciones{ max-width: 80px; }
+    td.col-madre{ min-width: 46px; }
+    td a.madre-link{ font-size: 0.85rem !important; }
+  }
+
+  /* ✅ FIX móvil landscape: sin scroll vertical interno */
+  @media (max-width: 991.98px) and (orientation: landscape){
+    .nac-page-wrapper{ height:auto !important; }
+    .container{ min-height:auto !important; }
+    .tabla-scroll{
+      flex: unset !important;
+      min-height: auto !important;
+      max-height: none !important;
+      overflow-y: visible !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+
+  /* Encabezados: versión larga por defecto, corta en landscape */
+  .nac-h-short{ display: none; }
+  /* ✅ Móvil HORIZONTAL: tabla encaja en pantalla sin scroll */
+  @media (max-width: 932px) and (orientation: landscape){
+    .nac-h-long{ display: none; }
+    .nac-h-short{ display: inline; }
+    .nac-page-wrapper{ padding: 4px 6px; }
+    .container{ padding: 8px 10px; }
+    .header-wrap.is-collapsed .header-bar{ margin-bottom: 4px; }
+    .tabla-scroll{
+      overflow-x: hidden !important;
+      overflow-y: auto;
+    }
+    table{
+      min-width: 100% !important;
+      font-size: 0.62rem;
+    }
+    table thead th{
+      font-size: 0.52rem;
+      padding: 4px 2px;
+      line-height: 1.05;
+    }
+    th, td{
+      padding: 3px 2px;
+      min-width: 0;
+    }
+    .num-caps{ font-size: 0.7rem !important; }
+    th.acciones-sticky, td.acciones-btn{ min-width: 38px; }
+    .btn-icono{ width: 22px; height: 22px; font-size: 0.65rem; margin: 0; }
+    .resumen-semanal td, .resumen-mensual td, .resumen-anual td, .resumen-general td{ font-size: 0.68rem; padding: 3px 2px; }
+    .nac-summary-badge{ font-size: 0.55rem; padding: 0.15rem 0.4rem; }
+    td.observaciones{ max-width: 35px; font-size: 0.55rem; }
+    .viab-wrap{ font-size: 0.6rem; flex-wrap: wrap; gap: 4px; }
+    td.col-madre{ min-width: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td.col-madre .madre-link{ font-size: 0.6rem !important; display: block; overflow: hidden; text-overflow: ellipsis; }
+    th.acciones-sticky, td.acciones-btn{ display: none !important; }
+  }
+</style>
+
+{# ===================== MACROS ===================== #}
+{% macro format_num(n) -%}
+  {% if n is not none and n == n %}
+    {% if n == n|int %}{{ n|int }}{% else %}{{ "%.2f"|format(n) }}{% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro highlight_nonzero(value) -%}
+  {% if value is not none and value == value and value != 0 %}
+    <span class="num-extra-highlight">{{ format_num(value) }}</span>
+  {% else %}
+    <span class="num-caps" style="font-size:1.05rem !important; font-weight:900 !important; letter-spacing:.02em !important;">
+      {{ format_num(value) }}
+    </span>
+  {% endif %}
+{%- endmacro %}
+
+{# ✅ NORMALIZA niveles del backend (rojo/amarillo) a clases CSS (roja/amarilla) #}
+{% macro nivel_to_clase(nivel) -%}
+  {% if nivel %}
+    {% set s = (nivel|string|lower) %}
+    {% if s == 'rojo' %}celda-roja
+    {% elif s == 'amarillo' %}celda-amarilla
+    {% elif s == 'verde' %}celda-verde
+    {% elif s.startswith('celda-') %}{{ s }}
+    {% else %}celda-{{ s }}
+    {% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro class_color(value, tipo) -%}
+  {% if value is not none and value == value %}
+    {% if tipo == 'vivos' %}
+      {% set v = UMBRALES.vivos %}
+      {% if value >= v.verde %}celda-verde{% elif value >= v.amarillo %}celda-amarilla{% else %}celda-roja{% endif %}
+    {% elif tipo == 'peso' %}
+      {% set p = UMBRALES.peso %}
+      {% if value >= p.verde %}celda-verde{% elif value >= p.amarillo %}celda-amarilla{% else %}celda-roja{% endif %}
+    {% elif tipo == 'destetados' %}
+      {% set d = UMBRALES.destetados %}
+      {% if value >= d.verde %}celda-verde{% elif value >= d.amarillo %}celda-amarilla{% else %}celda-roja{% endif %}
+    {% elif tipo == 'tasa' %}
+      {% set t = UMBRALES.tasa %}
+      {% if value >= t.verde %}tasa-verde{% elif value >= t.amarillo %}tasa-amarilla{% else %}tasa-roja{% endif %}
+    {% endif %}
+  {% endif %}
+{%- endmacro %}
+
+<div class="nac-page-wrapper">
+  <div class="container mt-1">
+
+    {% if conflictos_intervalo_partos is defined and conflictos_intervalo_partos|length > 0 %}
+    <div class="nac-top-toolbar-row" id="nacTopToolbarRow">
+    <div class="alert-intervalo-partos-wrap" id="alertIntervaloWrap">
+      <div class="alert-intervalo-partos-bar" id="alertIntervaloBar">
+        <button type="button" class="btn-mostrar-intervalo" id="btnMostrarIntervalo">
+          Mostrar aviso de intervalos entre partos
+          ({{ conflictos_intervalo_partos_total }} caso{% if conflictos_intervalo_partos_total != 1 %}s{% endif %})
+        </button>
+      </div>
+      <div class="alert-intervalo-partos" id="alertIntervaloPanel" role="alert">
+      <div class="alert-intervalo-partos-head">
+      <div class="alert-intervalo-partos-title">
+        Intervalo entre partos: se detectaron datos con menos de {{ dias_min_entre_partos if dias_min_entre_partos is defined else 131 }} días entre partos de la misma madre
+        ({{ conflictos_intervalo_partos_total }} caso{% if conflictos_intervalo_partos_total != 1 %}s{% endif %}).
+      </div>
+      <button type="button" class="btn-ocultar-intervalo" id="btnOcultarIntervalo" title="Ocultar este panel; usá «Mostrar aviso de intervalos» para volver a verlo">Ocultar aviso</button>
+      </div>
+      <p class="alert-intervalo-partos-hint">Revisá o corregí los registros enlazados; la carga de nuevos eventos ya bloquea intervalos inválidos.</p>
+      <ul class="alert-intervalo-partos-list">
+        {% for c in conflictos_intervalo_partos %}
+        <li>
+          Madre <strong>{{ c.madre }}</strong>: <strong>{{ c.dias_entre }}</strong> días entre partos
+          (mínimo {{ dias_min_entre_partos if dias_min_entre_partos is defined else 131 }}).
+          <span class="alert-intervalo-partos-pair">
+            <span class="alert-intervalo-partos-ev">1.º parto {{ c.fecha_anterior }}{% if c.id_anterior %}
+              — <a href="{{ url_for('nacimientos.nacimientos_editar', id=c.id_anterior) }}">Abrir evento</a>{% endif %}</span>
+            <span class="alert-intervalo-partos-sep">·</span>
+            <span class="alert-intervalo-partos-ev">2.º parto {{ c.fecha_siguiente }}{% if c.id_siguiente %}
+              — <a href="{{ url_for('nacimientos.nacimientos_editar', id=c.id_siguiente) }}">Abrir evento</a>{% endif %}</span>
+          </span>
+          {% if c.id_anterior and c.id_siguiente %}
+          <form method="post"
+                action="{{ url_for('nacimientos.nacimientos_conflicto_intervalo_ignorar') }}"
+                class="form-ignorar-conflicto"
+                onsubmit="return confirm('¿Marcar este par de partos como validado/ignorado? No volverá a mostrarse en este aviso.');">
+            <input type="hidden" name="id_anterior" value="{{ c.id_anterior }}">
+            <input type="hidden" name="id_siguiente" value="{{ c.id_siguiente }}">
+            <button type="submit" class="btn-ignorar-conflicto">Ignorar</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if conflictos_intervalo_partos_total is defined and conflictos_intervalo_partos_total > (conflictos_intervalo_partos|length) %}
+      <p class="alert-intervalo-partos-more">… y {{ conflictos_intervalo_partos_total - (conflictos_intervalo_partos|length) }} más (mostrando las primeras {{ conflictos_intervalo_partos|length }}).</p>
+      {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="header-wrap is-collapsed" id="headerWrap">
+      <div class="header-bar">
+        <button type="button"
+                class="header-toggle"
+                id="headerToggle"
+                aria-expanded="false"
+                aria-controls="headerPanel">
+          <span class="header-toggle-icon">▾</span>
+          <span class="header-toggle-text">Mostrar título y filtros</span>
+        </button>
+        <span style="color:#9ca3af; font-size:.82rem;">Trabajar en la planilla</span>
+      </div>
+
+      <div class="header-panel" id="headerPanel">
+        <div class="page-toolbar">
+          <div class="toolbar-left">
+            <h2><span class="icon">🐷</span><span>Historial de nacimientos</span></h2>
+            <p>Registro detallado de partos, destetes y desempeño productivo por madre.</p>
+          </div>
+          <div class="toolbar-actions">
+            <a href="{{ PARAM_RUTA }}" class="btn-param" title="Editar parámetros del módulo" aria-label="Ir a parámetros">
+              ⚙️ <span>Parámetros</span>
+            </a>
+            <a href="{{ url_for('nacimientos.nacimientos_nuevo') }}" class="btn-compact">
+              <span>➕ Nuevo evento</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="filtros-mini" id="filtrosMini">
+          <div class="filtros-mini-title">🎯 Filtros rápidos</div>
+          <button type="button" class="filtros-toggle" id="filtrosToggle" aria-expanded="false" aria-controls="filtros">
+            <span class="ico">▸</span><span class="txt">Mostrar</span>
+          </button>
+        </div>
+
+        <div class="filtros-card" id="filtrosCard">
+          <div class="filtros-header">
+            <div class="filtros-header-title">
+              <span>🎯 Filtros rápidos</span>
+            </div>
+          </div>
+
+          <div class="filtros" id="filtros">
+            <input type="text" id="filtroMadre" placeholder="🔍 Buscar por madre..." value="{{ FU.get('madre', '') }}">
+            <input type="text" id="madreDesde" placeholder="🔢 Madre desde..." value="{{ FU.get('desde_madre', '') }}">
+            <input type="text" id="madreHasta" placeholder="🔢 Madre hasta..." value="{{ FU.get('hasta_madre', '') }}">
+            <input type="text" id="filtroPadrillo" placeholder="🐗 Buscar por padrillo..." value="{{ FU.get('padrillo', '') }}">
+            <input type="date" id="filtroDesde" title="Desde" value="{{ FU.get('inicio', '') }}">
+            <input type="date" id="filtroHasta" title="Hasta" value="{{ FU.get('fin', '') }}">
+            <button type="button" class="btn-buscar" onclick="aplicarFiltrosServidor()">🔎 Buscar</button>
+            <button type="button" class="btn-borrar" onclick="borrarFiltros()">↺ Limpiar</button>
+          </div>
+        </div>
+
+        <details class="param-compact">
+          <summary>🛠️ Parámetros del módulo</summary>
+          <div class="param-body">
+            <p>Configura umbrales (vivos, destetados, peso, tasa), colores y objetivos. Los cambios impactan de inmediato en los estados y la tasa.</p>
+            <p style="margin:0;"><a href="{{ PARAM_RUTA }}" class="btn-param">Ir a configuración</a></p>
+          </div>
+        </details>
+      </div>
+    </div>
+    {% if conflictos_intervalo_partos is defined and conflictos_intervalo_partos|length > 0 %}
+    </div>
+    {% endif %}
+
+    <div class="tabla-scroll" id="tabla-scroll">
+      <table>
+        <colgroup>
+          <col style="width:7%"><col style="width:4%"><col style="width:5%"><col style="width:7%"><col style="width:7%">
+          <col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:4%"><col style="width:4%">
+          <col style="width:4%"><col style="width:5%"><col style="width:3%"><col style="width:3%"><col style="width:5%">
+          <col style="width:5%"><col style="width:5%"><col style="width:8%"><col style="width:5%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th><span class="nac-h-long">Resumen</span><span class="nac-h-short">Res</span></th>
+            <th><span class="nac-h-long">Eventos</span><span class="nac-h-short">Ev</span></th>
+            <th><span class="nac-h-long">Madre</span><span class="nac-h-short">Mad</span></th>
+            <th><span class="nac-h-long">Fecha Nacimiento</span><span class="nac-h-short">F.Nac</span></th>
+            <th><span class="nac-h-long">Fecha Destete</span><span class="nac-h-short">F.Des</span></th>
+            <th><span class="nac-h-long">Padrillo</span><span class="nac-h-short">Pad</span></th>
+            <th><span class="nac-h-long">Nacidos Vivos</span><span class="nac-h-short">NV</span></th>
+            <th><span class="nac-h-long">Nacidos Totales</span><span class="nac-h-short">NT</span></th>
+            <th><span class="nac-h-long">Muertos Maternidad</span><span class="nac-h-short">MM</span></th>
+            <th><span class="nac-h-long">Momias</span><span class="nac-h-short">Mom</span></th>
+            <th><span class="nac-h-long">Nacidos Muertos</span><span class="nac-h-short">NM</span></th>
+            <th><span class="nac-h-long">Destetados</span><span class="nac-h-short">Des</span></th>
+            <th>Ced</th>
+            <th>Rec</th>
+            <th><span class="nac-h-long">Lechones en Camada</span><span class="nac-h-short">Lec</span></th>
+            <th><span class="nac-h-long">Peso Promedio (kg)</span><span class="nac-h-short">P.Prom</span></th>
+            <th><span class="nac-h-long">Peso Camada (kg)</span><span class="nac-h-short">P.Cam</span></th>
+            <th><span class="nac-h-long">Observaciones</span><span class="nac-h-short">Obs</span></th>
+            <th class="acciones-sticky"><span class="nac-h-long">Acciones</span><span class="nac-h-short">✏🗑</span></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in data %}
+            {% if row.tipo == 'resumen' %}
+              <tr class="resumen-{{ row.resumen_tipo }}">
+                <td>
+                  <span class="nac-summary-badge">{% if row.resumen_tipo == 'semanal' %}Semana{% elif row.resumen_tipo == 'mensual' %}Mes{% elif row.resumen_tipo == 'anual' %}Año{% else %}Total{% endif %}</span>
+                  <strong>{{ row.tipo_fila }}</strong>
+                </td>
+                <td><strong>{{ row.get('eventos') if row.get('eventos') is not none else '' }}</strong></td>
+                <td colspan="1"><strong>{{ row.titulo }}</strong></td>
+                <td>{{ row.fecha.strftime('%Y-%m-%d') if row.fecha else '' }}</td>
+                <td></td>
+                <td></td>
+                <td>{{ highlight_nonzero(row.get('nacidos_vivos')) }}</td>
+                <td>{{ highlight_nonzero(row.get('nacidos_totales')) }}</td>
+                <td>{{ highlight_nonzero(row.get('muertos_maternidad')) }}</td>
+                <td>{{ highlight_nonzero(row.get('momias')) }}</td>
+                <td>{{ highlight_nonzero(row.get('nacidos_muertos')) }}</td>
+                <td>{{ highlight_nonzero(row.get('destetados')) }}</td>
+                <td>{{ highlight_nonzero(row.get('ced')) }}</td>
+                <td>{{ highlight_nonzero(row.get('rec')) }}</td>
+                <td>{{ highlight_nonzero(row.get('lechones_en_camada')) }}</td>
+                <td>{{ highlight_nonzero(row.get('peso_promedio')) }}</td>
+                <td>{{ highlight_nonzero(row.get('peso_camada')) }}</td>
+                <td></td>
+                <td class="acciones-btn"></td>
+              </tr>
+
+            {% elif row.tipo == 'tasa_destete' %}
+              <tr class="tasa-destete {{ ('tasa-' ~ row.nivel_tasa) if row.nivel_tasa else class_color(row.get('tasa_destete'), 'tasa') }}"
+                  style="{{ row.style_tasa or '' }}"
+                  data-nivel="{{ row.get('nivel','')|e }}">
+                <td colspan="19">📊 <strong>{{ row.titulo }}</strong></td>
+              </tr>
+
+              {% set es_mensual = (row.get('nivel') == 'mensual') or ('mensual' in (row.get('titulo','')|lower)) %}
+              {% if es_mensual %}
+                {% set vt   = row.get('viables_total', 0) %}
+                {% set base = row.get('total_lechones_mes', 0) %}
+                {% set nvt  = row.get('no_viables_total', (base - vt)) %}
+                {% set pctv = (row.get('viables_pct') if row.get('viables_pct') is not none else ( (vt/base*100) if base else 0 )) %}
+                {% set pctn = (row.get('no_viables_pct') if row.get('no_viables_pct') is not none else ( (100 - pctv) if base else 0 )) %}
+                <tr class="viabilidad-row">
+                  <td colspan="19">
+                    <div class="viab-wrap">
+                      <strong>🍼 Viabilidad del mes:</strong>
+                      <span class="viab-pill">Viables &gt; 1 kg: <span class="num-caps" style="font-size:1.05rem !important;">{{ vt }}</span> ({{ '%.1f'|format(pctv) }}%)</span>
+                      <span class="viab-pill">Poco viables ≤ 1 kg: <span class="num-caps" style="font-size:1.05rem !important;">{{ nvt }}</span> ({{ '%.1f'|format(pctn) }}%)</span>
+                      <span class="viab-meta">Total: <span class="num-caps" style="font-size:1.02rem !important;">{{ base }}</span></span>
+                    </div>
+                    <div class="viab-bar mt-2" aria-label="Barra de viabilidad mensual">
+                      <span class="viab-ok"  style="width: {{ '%.2f'|format(pctv) }}%"></span>
+                      <span class="viab-bad" style="width: {{ '%.2f'|format(pctn) }}%"></span>
+                    </div>
+                  </td>
+                </tr>
+              {% endif %}
+
+            {% else %}
+              <tr id="row-{{ row.id }}">
+                <td>{{ row.tipo_fila }}</td>
+                <td></td>
+                <td class="col-madre"><a href="/madres/{{ row.madre | urlencode }}" class="madre-link">{{ row.madre }}</a></td>
+                <td class="fecha-nac">{{ row.fecha.strftime('%Y-%m-%d') if row.fecha else '' }}</td>
+                <td>{{ row.fecha_destete.strftime('%Y-%m-%d') if row.fecha_destete else '' }}</td>
+                <td class="padrillo">{{ row.get('padrillo', '') }}</td>
+
+                {% set nivel_vivos = row.nivel_nv or row.nivel_vivos or row.nivel_vivo %}
+                {% set clase_vivos = (nivel_to_clase(nivel_vivos) if nivel_vivos else class_color(row.get('nacidos_vivos'), 'vivos')) %}
+                <td class="{{ clase_vivos }}" style="{{ row.style_nv or '' }}">
+                  <span class="num-caps">{{ format_num(row.get('nacidos_vivos')) }}</span>
+                </td>
+
+                <td>{{ highlight_nonzero(row.get('nacidos_totales')) }}</td>
+                <td>{{ highlight_nonzero(row.get('muertos_maternidad')) }}</td>
+                <td>{{ highlight_nonzero(row.get('momias')) }}</td>
+                <td>{{ highlight_nonzero(row.get('nacidos_muertos')) }}</td>
+
+                {% set nivel_des = row.nivel_des or row.nivel_destetados or row.nivel_destete %}
+                {% set clase_des = (nivel_to_clase(nivel_des) if nivel_des else class_color(row.get('destetados'), 'destetados')) %}
+                <td class="{{ clase_des }}" style="{{ row.style_des or '' }}">
+                  <span class="num-caps">{{ format_num(row.get('destetados')) }}</span>
+                </td>
+
+                <td>{{ highlight_nonzero(row.get('ced')) }}</td>
+                <td>{{ highlight_nonzero(row.get('rec')) }}</td>
+                <td>{{ highlight_nonzero(row.get('lechones_en_camada')) }}</td>
+
+                {% set peso_evento = (row.get('peso_promedio_eff') if row.tipo == 'evento' and row.get('peso_promedio_eff') is not none else row.get('peso_promedio')) %}
+                {% set nivel_peso = row.nivel_peso or row.nivel_pp or row.nivel_pesom %}
+                {% set clase_peso = (nivel_to_clase(nivel_peso) if nivel_peso else class_color(peso_evento, 'peso')) %}
+                <td class="{{ clase_peso }}" style="{{ row.style_peso or '' }}">
+                  <span class="num-caps">{{ format_num(peso_evento) }}</span>
+                </td>
+
+                <td>{{ highlight_nonzero(row.get('peso_camada')) }}</td>
+                <td class="observaciones">{{ row.get('observaciones', '') }}</td>
+
+                <td class="acciones-btn">
+                  <a href="{{ url_for('nacimientos.nacimientos_editar', id=row.id) }}"
+                     class="btn-icono btn-icono-warning js-edit"
+                     data-jump-id="row-{{ row.id }}"
+                     title="Editar">✏️</a>
+
+                  <form method="POST"
+                        action="{{ url_for('nacimientos.nacimientos_eliminar', id=row.id) }}"
+                        style="display:inline;"
+                        onsubmit="return confirm('¿Seguro que deseas eliminar este evento?');">
+                    <button type="submit" class="btn-icono btn-icono-danger" title="Eliminar">🗑</button>
+                  </form>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+
+          {% if resumen_filtro %}
+            <tr class="resumen-general">
+              <td>
+                <span class="nac-summary-badge">Filtrado</span>
+                <strong>Resumen filtrado</strong>
+              </td>
+              <td></td>
+              <td colspan="1">Eventos visibles</td>
+              <td></td><td></td><td></td>
+              <td>{{ highlight_nonzero(resumen_filtro.nacidos_vivos) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.nacidos_totales) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.muertos_maternidad) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.momias) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.nacidos_muertos) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.destetados) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.ced) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.rec) }}</td>
+              <td>{{ highlight_nonzero(resumen_filtro.lechones_en_camada) }}</td>
+              <td><span class="num-caps" style="font-size:1.05rem !important;">{{ "%.2f"|format(resumen_filtro.peso_promedio) }}</span></td>
+              <td><span class="num-caps" style="font-size:1.05rem !important;">{{ "%.2f"|format(resumen_filtro.peso_total) }}</span></td>
+              <td></td>
+              <td class="acciones-btn"></td>
+            </tr>
+            <tr class="tasa-destete {{ class_color(resumen_filtro.tasa_destete, 'tasa') }}">
+              <td colspan="19">📊 <strong>Tasa de destete filtrada: {{ resumen_filtro.tasa_destete }}%</strong></td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  window.AG_CFG = { umbrales: {{ UMBRALES | tojson }} };
+
+  window.syncNacTopToolbarLayout = function(){
+    const row = document.getElementById('nacTopToolbarRow');
+    if(!row) return;
+    const iw = document.getElementById('alertIntervaloWrap');
+    const hw = document.getElementById('headerWrap');
+    if(!hw) return;
+    if(iw && iw.classList.contains('is-collapsed') && hw.classList.contains('is-collapsed')){
+      row.classList.add('nac-both-collapsed');
+    } else {
+      row.classList.remove('nac-both-collapsed');
+    }
+  };
+
+  (function setupNacTopToolbarObservers(){
+    function go(){
+      const row = document.getElementById('nacTopToolbarRow');
+      if(!row) return;
+      const iw = document.getElementById('alertIntervaloWrap');
+      const hw = document.getElementById('headerWrap');
+      if(!hw) return;
+      const mo = new MutationObserver(function(){ window.syncNacTopToolbarLayout(); });
+      if(iw) mo.observe(iw, { attributes: true, attributeFilter: ['class'] });
+      mo.observe(hw, { attributes: true, attributeFilter: ['class'] });
+      let t = null;
+      window.addEventListener('scroll', function(){
+        clearTimeout(t);
+        t = setTimeout(function(){ window.syncNacTopToolbarLayout(); }, 120);
+      }, { passive: true, capture: true });
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+  })();
+
+  (function setupIntervaloAlertToggle(){
+    const wrap = document.getElementById('alertIntervaloWrap');
+    if (!wrap) return;
+    const KEY = 'agricerdos_nac_intervalo_aviso_oculto';
+    const btnOcultar = document.getElementById('btnOcultarIntervalo');
+    const btnMostrar = document.getElementById('btnMostrarIntervalo');
+    function setCollapsed(collapsed){
+      wrap.classList.toggle('is-collapsed', collapsed);
+      try{ localStorage.setItem(KEY, collapsed ? '1' : '0'); }catch(e){}
+      window.syncNacTopToolbarLayout();
+    }
+    function applyInitial(){
+      let saved = null;
+      try{ saved = localStorage.getItem(KEY); }catch(e){}
+      if (saved === '1') setCollapsed(true);
+      else setCollapsed(false);
+    }
+    btnOcultar && btnOcultar.addEventListener('click', function(){ setCollapsed(true); });
+    btnMostrar && btnMostrar.addEventListener('click', function(){ setCollapsed(false); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyInitial);
+    else applyInitial();
+  })();
+
+  (function setupHeaderToggle(){
+    const wrap  = document.getElementById('headerWrap');
+    const btn   = document.getElementById('headerToggle');
+    const panel = document.getElementById('headerPanel');
+    if(!wrap || !btn || !panel) return;
+
+    const KEY = 'agricerdos_nac_header_collapsed';
+
+    function setCollapsed(collapsed){
+      wrap.classList.toggle('is-collapsed', collapsed);
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      const t = btn.querySelector('.header-toggle-text');
+      if(t) t.textContent = collapsed ? 'Mostrar título y filtros' : 'Ocultar cabecera para más espacio';
+      try{ localStorage.setItem(KEY, collapsed ? '1' : '0'); }catch(e){}
+      window.syncNacTopToolbarLayout();
+    }
+
+    function isMobile(){ return window.matchMedia('(max-width: 991.98px)').matches; }
+    function isLandscapeMobile(){ return isMobile() && window.matchMedia('(orientation: landscape)').matches; }
+
+    function applyInitial(){
+      let saved = null;
+      try{ saved = localStorage.getItem(KEY); }catch(e){}
+      if(saved === '1') setCollapsed(true);
+      else if(saved === '0') setCollapsed(false);
+      else if(isMobile()) setCollapsed(isLandscapeMobile() || isMobile());
+      else setCollapsed(true);
+    }
+
+    const toggle = ()=>{ const c = wrap.classList.contains('is-collapsed'); setCollapsed(!c); };
+    btn.addEventListener('click', toggle);
+    wrap.querySelector('.header-bar')?.addEventListener('click', (e)=>{ if(!e.target.closest('a, button')) toggle(); });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyInitial);
+    else applyInitial();
+    window.syncNacTopToolbarLayout();
+
+    window.addEventListener('resize', ()=>{
+      let saved = null;
+      try{ saved = localStorage.getItem(KEY); }catch(e){}
+      if(saved === '1') setCollapsed(true);
+      else if(saved === '0') setCollapsed(false);
+      else if(isMobile()){
+        /* Solo en móvil reajustar retrato/apaisado; en escritorio no abrir cabecera al redimensionar (scroll, barras, etc.) */
+        setCollapsed(isLandscapeMobile() || isMobile());
+      }
+      window.syncNacTopToolbarLayout();
+    }, { passive: true });
+  })();
+
+  (function setupFiltrosToggle(){
+    const wrap = document.getElementById('headerWrap');
+    const btn  = document.getElementById('filtrosToggle');
+    if(!wrap || !btn) return;
+
+    const KEY = 'agricerdos_nac_filtros_open';
+
+    function isTouch(){ return window.matchMedia('(hover: none) and (pointer: coarse)').matches; }
+    function isNarrow(){ return window.matchMedia('(max-width: 991.98px)').matches; }
+    function behavesMobile(){ return isTouch() || isNarrow(); }
+
+    function setOpen(open){
+      wrap.classList.toggle('is-filtros-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      const ico = btn.querySelector('.ico');
+      const txt = btn.querySelector('.txt');
+      if(ico) ico.textContent = open ? '▾' : '▸';
+      if(txt) txt.textContent = open ? 'Ocultar' : 'Mostrar';
+      try{ localStorage.setItem(KEY, open ? '1' : '0'); }catch(e){}
+    }
+
+    function applyInitial(){
+      if(!behavesMobile()){ setOpen(true); return; }
+      let saved = null;
+      try{ saved = localStorage.getItem(KEY); }catch(e){}
+      if(saved === '1') setOpen(true);
+      else if(saved === '0') setOpen(false);
+      else setOpen(false);
+    }
+
+    btn.addEventListener('click', ()=>{
+      const open = wrap.classList.contains('is-filtros-open');
+      setOpen(!open);
+    });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyInitial);
+    else applyInitial();
+
+    window.addEventListener('resize', applyInitial, { passive: true });
+  })();
+
+  /* =========================
+     FILTROS TABLA NACIMIENTOS
+     ========================= */
+
+  function _getVal(id){
+    const el = document.getElementById(id);
+    return el ? el.value : '';
+  }
+
+  function _isResumenOrTasaRow(tr){
+    return tr.classList.contains('tasa-destete') ||
+           tr.classList.contains('viabilidad-row') ||
+           tr.classList.contains('resumen-semanal') ||
+           tr.classList.contains('resumen-mensual') ||
+           tr.classList.contains('resumen-anual') ||
+           tr.classList.contains('resumen-general') ||
+           (tr.className || '').includes('resumen-'); // por si viene "resumen-x"
+  }
+
+  function _hayFiltrosActivos(){
+    const madreTexto = _getVal('filtroMadre').trim();
+    const madreDesde = _getVal('madreDesde').trim();
+    const madreHasta = _getVal('madreHasta').trim();
+    const padrillo   = _getVal('filtroPadrillo').trim();
+    const fechaDesde = _getVal('filtroDesde').trim();
+    const fechaHasta = _getVal('filtroHasta').trim();
+    return !!(madreTexto || madreDesde || madreHasta || padrillo || fechaDesde || fechaHasta);
+  }
+
+  /** Recarga la página con ?madre=&… para que el servidor filtre datos (el filtro solo en JS no bastaba). */
+  function aplicarFiltrosServidor(){
+    const params = new URLSearchParams();
+    const m = _getVal('filtroMadre').trim(); if (m) params.set('madre', m);
+    const ds = _getVal('madreDesde').trim(); if (ds) params.set('desde_madre', ds);
+    const hs = _getVal('madreHasta').trim(); if (hs) params.set('hasta_madre', hs);
+    const p  = _getVal('filtroPadrillo').trim(); if (p) params.set('padrillo', p);
+    const fd = _getVal('filtroDesde').trim(); if (fd) params.set('inicio', fd);
+    const fh = _getVal('filtroHasta').trim(); if (fh) params.set('fin', fh);
+    const q = params.toString();
+    window.location.href = window.location.pathname + (q ? '?' + q : '');
+  }
+
+  function filtrarTabla(){
+    const madreTexto = _getVal('filtroMadre').trim().toLowerCase();
+    const madreDesde = _getVal('madreDesde').trim();
+    const madreHasta = _getVal('madreHasta').trim();
+    const padrillo   = _getVal('filtroPadrillo').trim().toLowerCase();
+    const fechaDesde = _getVal('filtroDesde');
+    const fechaHasta = _getVal('filtroHasta');
+
+    const desdeNum = madreDesde !== '' ? parseInt(madreDesde, 10) : null;
+    const hastaNum = madreHasta !== '' ? parseInt(madreHasta, 10) : null;
+
+    const filtroActivo = _hayFiltrosActivos();
+    const filas = document.querySelectorAll('tbody tr');
+
+    filas.forEach(tr => {
+      if (_isResumenOrTasaRow(tr)) {
+        tr.style.display = filtroActivo ? 'none' : '';
+        return;
+      }
+
+      const madreLink = tr.querySelector('a.madre-link');
+      const padrilloTd = tr.querySelector('td.padrillo');
+      const fechaTd = tr.querySelector('td.fecha-nac');
+
+      if(!madreLink){
+        tr.style.display = '';
+        return;
+      }
+
+      const madreTxt = (madreLink.textContent || '').trim();
+      const madreLower = madreTxt.toLowerCase();
+      const padrilloTxt = (padrilloTd ? padrilloTd.textContent : '').trim().toLowerCase();
+      const fecha = (fechaTd ? fechaTd.textContent : '').trim(); // yyyy-mm-dd
+
+      let ok = true;
+
+      // texto madre
+      if (madreTexto && !madreLower.includes(madreTexto)) ok = false;
+
+      // rango madre numérico (solo si el valor es parseable)
+      const madreNum = parseInt(madreTxt, 10);
+      if (ok && desdeNum !== null && !Number.isNaN(desdeNum) && !Number.isNaN(madreNum) && madreNum < desdeNum) ok = false;
+      if (ok && hastaNum !== null && !Number.isNaN(hastaNum) && !Number.isNaN(madreNum) && madreNum > hastaNum) ok = false;
+
+      // padrillo
+      if (ok && padrillo && !padrilloTxt.includes(padrillo)) ok = false;
+
+      // fechas (comparación lexicográfica funciona porque formato yyyy-mm-dd)
+      if (ok && fechaDesde && fecha && fecha < fechaDesde) ok = false;
+      if (ok && fechaHasta && fecha && fecha > fechaHasta) ok = false;
+
+      tr.style.display = ok ? '' : 'none';
+    });
+  }
+
+  function borrarFiltros(){
+    window.location.href = window.location.pathname;
+  }
+
+  // UX: Enter = buscar, Escape = limpiar
+  (function bindFiltroKeys(){
+    const cont = document.getElementById('filtros');
+    if(!cont) return;
+
+    cont.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        aplicarFiltrosServidor();
+      } else if(e.key === 'Escape'){
+        e.preventDefault();
+        borrarFiltros();
+      }
+    });
+  })();
+
+  // Tras recargar con ?madre=… u otros filtros, ocultar filas de resumen/tasa en cliente.
+  (function syncFiltrosVisibilidad(){
+    function run(){
+      if (typeof _hayFiltrosActivos === 'function' && _hayFiltrosActivos() && typeof filtrarTabla === 'function') {
+        filtrarTabla();
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  })();
+
+  // Auto-scroll al evento editado: al volver de /nacimientos/editar/<id> con ?scroll_to=<id>
+  (function scrollToEditedRow(){
+    const params = new URLSearchParams(window.location.search);
+    const scrollTo = params.get('scroll_to');
+    if(!scrollTo) return;
+    const el = document.getElementById('row-' + scrollTo);
+    if(el){
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('nac-row-just-edited');
+      setTimeout(function(){ el.classList.remove('nac-row-just-edited'); }, 2500);
+      params.delete('scroll_to');
+      const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + (window.location.hash || '');
+      window.history.replaceState({}, '', newUrl);
+    }
+  })();
+</script>
+{% endblock %}

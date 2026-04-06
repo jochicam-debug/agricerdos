@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Perfil Nutricional - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="nutricion-page wrap-full">
+    <div class="nutricion-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <h2 class="nutricion-title mb-0">🍽️ Perfil nutricional de las fórmulas</h2>
+        <a href="{{ url_for('alimentacion.formulas') }}" class="btn btn-outline-light btn-sm">← Volver a formulación</a>
+    </div>
+
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% if mensajes %}
+            <div class="mb-3">
+                {% for categoria, mensaje in mensajes %}
+                    <div class="alert alert-{{ categoria }}">{{ mensaje }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <p class="nutricion-lead">
+        Cada fila es una <strong>etapa</strong> de la ración. Las dos filas inferiores son los valores nutricionales <strong>por kg de insumo</strong> (kcal y proteína) que alimentan el cálculo de las columnas finales.
+    </p>
+
+    <form method="POST" action="{{ url_for('nutricion.guardar_nutricion') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="nutricion-table-shell">
+            <div class="nutricion-table-scroll">
+                <table class="nutricion-matrix">
+                    <thead>
+                        <tr>
+                            {% for col in columnas if col not in ['kcal/kg', 'proteina %'] %}
+                                <th scope="col" class="nutricion-th {% if col|lower == 'etapa' %}nutricion-th-etapa{% else %}nutricion-th-insumo{% endif %}" title="{{ col }}">
+                                    <span class="nutricion-th-text">{{ col|nutri_label }}</span>
+                                </th>
+                            {% endfor %}
+                            <th scope="col" class="nutricion-th nutricion-th-total" title="kcal/kg">Kcal/kg</th>
+                            <th scope="col" class="nutricion-th nutricion-th-total" title="proteina %">Proteína %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in tabla %}
+                            {% set fila_index = loop.index0 %}
+                            {% set etapa_raw = (fila['etapa']|default('', true)|string)|trim|lower %}
+                            <tr class="nutricion-tr-stage{% if loop.index0 % 2 == 1 %} nutricion-tr-alt{% endif %}{% if etapa_raw == 'otro' %} nutricion-tr-otro{% endif %}">
+                                {% for col in columnas if col not in ['kcal/kg', 'proteina %'] %}
+                                    {% set valor = fila[col] if fila[col] is not none else 0 %}
+                                    {% set es_etapa_col = (col|lower == 'etapa') %}
+                                    {% set num = valor|float if valor is not string else (valor|string|replace(',', '.')|float) %}
+                                    {% set es_cero = (not es_etapa_col) and (num == 0) %}
+                                    {% set es_activo = (not es_etapa_col) and (not es_cero) %}
+                                    <td
+                                      contenteditable="true"
+                                      data-col="{{ col }}"
+                                      data-row="{{ fila_index }}"
+                                      class="nutricion-td {% if es_etapa_col %}nutricion-td-etapa nutricion-td-edit{% else %}nutricion-td-num nutricion-td-edit{% endif %} editable-cell"
+                                    >
+                                        <span class="nutricion-cell-inner {% if es_cero %}nutricion-zero{% elif es_activo %}nutricion-valor-destacado{% endif %}">{{ valor }}</span>
+                                        <input type="hidden" name="cell_{{ fila_index }}_{{ col }}" value="{{ valor }}">
+                                    </td>
+                                {% endfor %}
+                                <td class="nutricion-td nutricion-td-num nutricion-td-readonly" contenteditable="false">
+                                    <span class="nutricion-cell-inner nutricion-total">{{ fila['kcal/kg'] }}</span>
+                                </td>
+                                <td class="nutricion-td nutricion-td-num nutricion-td-readonly" contenteditable="false">
+                                    <span class="nutricion-cell-inner nutricion-total">{{ fila['proteina %'] }}</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+
+                        <tr class="nutricion-tr-sep" aria-hidden="true"><td colspan="{{ columnas|length }}"></td></tr>
+
+                        <tr class="nutricion-tr-meta">
+                            {% for col in columnas if col not in ['kcal/kg', 'proteina %'] %}
+                                {% if col|lower == 'etapa' %}
+                                    <th scope="row" class="nutricion-td nutricion-td-etapa nutricion-meta-label">kcal/kg (insumo)</th>
+                                {% else %}
+                                    {% set valor_kcal = kcal_por_insumo[col] if kcal_por_insumo[col] is not none else 0 %}
+                                    {% set nk = valor_kcal|float if valor_kcal is not string else (valor_kcal|string|replace(',', '.')|float) %}
+                                    {% set kcal_cero = (nk == 0) %}
+                                    <td contenteditable="true" class="nutricion-td nutricion-td-num nutricion-td-edit editable-cell editable-nutri" data-col="{{ col }}" data-row="kcal_insumo">
+                                        <span class="nutricion-cell-inner {% if kcal_cero %}nutricion-zero{% else %}nutricion-valor-destacado{% endif %}">{{ valor_kcal }}</span>
+                                        <input type="hidden" name="kcal_insumo_{{ col }}" value="{{ valor_kcal }}">
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                            <td class="nutricion-td nutricion-td-muted nutricion-td-readonly"></td>
+                            <td class="nutricion-td nutricion-td-muted nutricion-td-readonly"></td>
+                        </tr>
+
+                        <tr class="nutricion-tr-meta">
+                            {% for col in columnas if col not in ['kcal/kg', 'proteina %'] %}
+                                {% if col|lower == 'etapa' %}
+                                    <th scope="row" class="nutricion-td nutricion-td-etapa nutricion-meta-label">Proteína % (insumo)</th>
+                                {% else %}
+                                    {% set valor_prot = prot_por_insumo[col] if prot_por_insumo[col] is not none else 0 %}
+                                    {% set np = valor_prot|float if valor_prot is not string else (valor_prot|string|replace(',', '.')|float) %}
+                                    {% set prot_cero = (np == 0) %}
+                                    <td contenteditable="true" class="nutricion-td nutricion-td-num nutricion-td-edit editable-cell editable-nutri" data-col="{{ col }}" data-row="prot_insumo">
+                                        <span class="nutricion-cell-inner {% if prot_cero %}nutricion-zero{% else %}nutricion-valor-destacado{% endif %}">{{ valor_prot }}</span>
+                                        <input type="hidden" name="prot_insumo_{{ col }}" value="{{ valor_prot }}">
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                            <td class="nutricion-td nutricion-td-muted nutricion-td-readonly"></td>
+                            <td class="nutricion-td nutricion-td-muted nutricion-td-readonly"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3">Guardar cambios</button>
+    </form>
+</div>
+
+<script>
+    document.querySelectorAll('.nutricion-matrix .editable-cell').forEach(cell => {
+        const col = (cell.dataset.col || '').toLowerCase();
+        const span = cell.querySelector('.nutricion-cell-inner');
+        const input = cell.querySelector('input[type="hidden"]');
+        if (!span || !input) return;
+
+        cell.addEventListener('input', () => {
+            const raw = span.innerText.trim();
+            input.value = col === 'etapa' ? raw : raw.replace(',', '.');
+            if (col === 'etapa') return;
+            const t = input.value;
+            const n = parseFloat(t);
+            if (!isNaN(n) && n !== 0) {
+                span.classList.remove('nutricion-zero');
+                span.classList.add('nutricion-valor-destacado');
+            } else {
+                span.classList.add('nutricion-zero');
+                span.classList.remove('nutricion-valor-destacado');
+            }
+        });
+        cell.addEventListener('blur', () => {
+            if (col === 'etapa') return;
+            const t = span.innerText.trim().replace(',', '.');
+            const n = parseFloat(t);
+            if (t === '' || isNaN(n)) {
+                span.innerText = '0';
+                input.value = '0';
+                span.classList.add('nutricion-zero');
+                span.classList.remove('nutricion-valor-destacado');
+            }
+        });
+    });
+</script>
+
+<style>
+  .nutricion-page {
+    --nutri-surface: #1e293b;
+    --nutri-border: rgba(148, 163, 184, 0.22);
+    --nutri-head: #0f172a;
+    --nutri-text: #e2e8f0;
+    --nutri-muted: #94a3b8;
+    --nutri-accent: #38bdf8;
+    --nutri-otro: rgba(245, 158, 11, 0.12);
+    --nutri-meta: rgba(14, 165, 233, 0.08);
+    --nutri-z-th: 5;
+    --nutri-z-corner: 6;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+
+  .nutricion-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-main, #e5e7eb);
+    letter-spacing: 0.02em;
+  }
+
+  .nutricion-lead {
+    color: var(--text-muted, #9ca3af);
+    font-size: 0.92rem;
+    max-width: 52rem;
+    line-height: 1.45;
+    margin-bottom: 1rem;
+  }
+
+  .nutricion-table-shell {
+    background: var(--nutri-surface);
+    border: 1px solid var(--nutri-border);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  .nutricion-table-scroll {
+    overflow: auto;
+    max-height: min(72vh, 820px);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-color: rgba(148, 163, 184, 0.45) rgba(15, 23, 42, 0.5);
+    scrollbar-width: thin;
+  }
+
+  .nutricion-matrix {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+    color: var(--nutri-text);
+  }
+
+  .nutricion-th {
+    position: sticky;
+    top: 0;
+    z-index: var(--nutri-z-th);
+    background: linear-gradient(180deg, #1e3a5f 0%, #0f172a 100%);
+    color: #f1f5f9;
+    font-weight: 600;
+    text-align: center;
+    vertical-align: bottom;
+    padding: 10px 8px 12px;
+    border-bottom: 1px solid var(--nutri-border);
+    border-right: 1px solid rgba(148, 163, 184, 0.15);
+    min-height: 4.5rem;
+  }
+
+  .nutricion-th-etapa {
+    left: 0;
+    z-index: var(--nutri-z-corner);
+    min-width: 11rem;
+    max-width: 14rem;
+    text-align: left;
+    padding-left: 12px;
+    border-right: 2px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .nutricion-th-insumo {
+    min-width: 5.5rem;
+    max-width: 7.5rem;
+  }
+
+  .nutricion-th-total {
+    min-width: 5.25rem;
+    background: linear-gradient(180deg, #14532d 0%, #0f172a 100%);
+    color: #bbf7d0;
+  }
+
+  .nutricion-th-text {
+    display: block;
+    line-height: 1.25;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 0.8rem;
+    letter-spacing: 0.01em;
+  }
+
+  .nutricion-td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--nutri-border);
+    border-right: 1px solid rgba(148, 163, 184, 0.12);
+    vertical-align: middle;
+  }
+
+  .nutricion-td-etapa {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: #1e293b;
+    font-weight: 600;
+    color: #f8fafc;
+    text-align: left;
+    padding-left: 12px;
+    min-width: 11rem;
+    max-width: 14rem;
+    border-right: 2px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .nutricion-tr-alt .nutricion-td-etapa {
+    background: #243146;
+  }
+
+  .nutricion-tr-alt .nutricion-td:not(.nutricion-td-etapa):not(.nutricion-td-readonly) {
+    background: rgba(15, 23, 42, 0.35);
+  }
+
+  .nutricion-tr-otro .nutricion-td-etapa {
+    border-left: 3px solid rgba(245, 158, 11, 0.85);
+  }
+
+  .nutricion-tr-otro .nutricion-td:not(.nutricion-td-etapa):not(.nutricion-td-readonly) {
+    background: var(--nutri-otro);
+  }
+
+  .nutricion-td-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .nutricion-td-edit[contenteditable="true"] {
+    cursor: text;
+    outline: none;
+  }
+
+  .nutricion-td-edit[contenteditable="true"]:focus {
+    box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.08) !important;
+  }
+
+  .nutricion-td-readonly {
+    background: rgba(15, 23, 42, 0.65) !important;
+    font-weight: 700;
+    color: var(--nutri-accent) !important;
+  }
+
+  .nutricion-zero {
+    color: rgba(148, 163, 184, 0.42) !important;
+    font-weight: 400 !important;
+    font-size: 0.92em;
+  }
+
+  .nutricion-valor-destacado {
+    color: #7dd3fc;
+    font-weight: 600;
+  }
+
+  .nutricion-total {
+    color: #4ade80 !important;
+    font-weight: 700;
+  }
+
+  .nutricion-tr-sep td {
+    height: 6px;
+    padding: 0;
+    border: none;
+    background: rgba(15, 23, 42, 0.9);
+    box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.25);
+  }
+
+  .nutricion-tr-meta .nutricion-td-etapa,
+  .nutricion-tr-meta .nutricion-meta-label {
+    background: rgba(14, 165, 233, 0.12) !important;
+    color: #e0f2fe;
+    font-weight: 600;
+    text-align: left;
+    padding-left: 12px;
+    border-right: 2px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .nutricion-tr-meta .nutricion-td {
+    background: var(--nutri-meta);
+  }
+
+  .nutricion-tr-meta .nutricion-td-muted {
+    background: rgba(15, 23, 42, 0.5) !important;
+  }
+
+  .nutricion-tr-meta .nutricion-td-etapa {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+</style>
+{% endblock %}

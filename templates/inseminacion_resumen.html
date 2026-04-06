@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Resumen por madre - Inseminaciones{% endblock %}
+
+{% block content %}
+<style>
+  .kpi-bad   { background:#fde2e1; color:#842029; font-weight:600; }
+  .kpi-warn  { background:#fff3cd; color:#664d03; font-weight:600; }
+  .kpi-good  { background:#d1e7dd; color:#0f5132; font-weight:600; }
+  .chip { padding:2px 8px; border-radius:999px; font-size:.9rem; }
+</style>
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>📊 Resumen por madre (IA vs Partos)</h2>
+    <a href="{{ url_for('ver_inseminacion') }}" class="btn btn-outline-secondary">↩︎ Volver al registro</a>
+  </div>
+
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-md-2">
+      <label class="form-label">Mín. IA</label>
+      <input type="number" class="form-control" name="min_ia" value="{{ min_ia }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Máx. Partos</label>
+      <input type="number" class="form-control" name="max_partos" value="{{ max_partos }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Mín. Brecha (IA−Partos)</label>
+      <input type="number" class="form-control" name="min_gap" value="{{ min_gap }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Desde (IA)</label>
+      <input type="date" class="form-control" name="fecha_desde" value="{{ fecha_desde }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Hasta (IA)</label>
+      <input type="date" class="form-control" name="fecha_hasta" value="{{ fecha_hasta }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Ordenar por</label>
+      <select class="form-select" name="orden">
+        <option value="gap_desc"  {% if orden=='gap_desc' %}selected{% endif %}>Brecha (desc)</option>
+        <option value="tasa_asc"  {% if orden=='tasa_asc' %}selected{% endif %}>Tasa preñez (asc)</option>
+        <option value="ia_desc"   {% if orden=='ia_desc' %}selected{% endif %}># Inseminaciones (desc)</option>
+        <option value="dnp_desc"  {% if orden=='dnp_desc' %}selected{% endif %}>DNP promedio (desc)</option>
+        <option value="madre"     {% if orden=='madre' %}selected{% endif %}>Madre (asc)</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-success w-100" type="submit">Filtrar</button>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle text-center">
+      <thead class="table-primary">
+        <tr>
+          <th>Madre</th>
+          <th># IA</th>
+          <th># Partos</th>
+          <th>Brecha (IA−Partos)</th>
+          <th>Tasa preñez</th>
+          <th>DNP prom.</th>
+          <th>DNP total</th>
+          <th>Últ. IA</th>
+          <th>Últ. Parto</th>
+          <th>Ficha</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in filas %}
+        {% set clase =
+             'kpi-bad' if r.tasa < 40 or r.gap >= 3 else
+             'kpi-warn' if r.tasa < 60 or r.gap == 2 else
+             '' %}
+        <tr class="{{ clase }}">
+          <td><strong>{{ r.madre_vis }}</strong></td>
+          <td>{{ r.ia_count }}</td>
+          <td>{{ r.partos_count }}</td>
+          <td><span class="chip">{{ r.gap }}</span></td>
+          <td>{{ "%.1f"|format(r.tasa) }}%</td>
+          <td>{{ r.dnp_prom if r.dnp_prom is not none else '—' }}</td>
+          <td>{{ r.dnp_total }}</td>
+          <td>{{ r.ia_ult }}</td>
+          <td>{{ r.parto_ult }}</td>
+          <td>
+            <a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('madre_ficha', nombre=r.madre_vis) }}">
+               Ver ficha
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-muted">No hay resultados con los filtros aplicados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

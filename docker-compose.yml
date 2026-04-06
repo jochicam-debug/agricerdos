@@ -1,0 +1,40 @@
+# Opcional: PostgreSQL en contenedor para quien use Docker. La app Python no depende de
+# Docker: puede usar PostgreSQL instalado en el SO (ver .env.example y iniciar_local.py).
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: agricerdos
+      PGUSER: postgres
+      PGPASSWORD: tu_password_seguro
+      FLASK_DEBUG: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: agricerdos
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tu_password_seguro
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agricerdos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

@@ -1,0 +1,66 @@
+{% from 'manual/_macros.html' import captura %}
+
+<h2 id="finanzas">14. Finanzas (submenú completo)</h2>
+
+<h3>14.1 Venta de animales</h3>
+<p><span class="ruta">/ventas_animales</span> · edición · eliminación · <span class="ruta">/estadisticas_ventas_animales</span></p>
+{{ captura('finanzas_ventas_animales', 'Registro venta de animales', 'Formulario o tabla de ventas con cantidad, peso, precio.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla típica</th><td>Registros de ventas de animales (estructura según migración; suele incluir fecha, cantidad, peso, precio_kg, precio_total).</td></tr>
+  <tr><th scope="row">Estadísticas</th><td>Varios bloques HTML/Plotly: capones, madres descarte, facturación, precio y peso promedio — dependen de datos numéricos válidos.</td></tr>
+  <tr><th scope="row">Impacto</th><td>Dashboard puede mostrar resumen mensual de ventas si la tabla <code>ventas</code> está alimentada (convivencia con otro flujo de ventas).</td></tr>
+</tbody></table>
+{{ captura('finanzas_estadisticas_ventas_animales', 'Estadísticas ventas animales', 'Página con gráficos de ventas.') }}
+
+<h3>14.2 Registro e historial de ventas</h3>
+<p><span class="ruta">/ventas</span> — alta, edición por id, borrado. El menú lista dos entradas que apuntan a la misma ruta (registro e historial).</p>
+{{ captura('finanzas_ventas', 'Ventas (registro e historial)', 'Listado unificado de ventas.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>ventas</code> (columnas normalizadas a minúsculas en indicadores).</td></tr>
+</tbody></table>
+
+<h3>14.3 Ingresos / Egresos</h3>
+<p><span class="ruta">/ingresos-egresos</span> · <span class="ruta">/historial-ingresos-egresos</span> · edición y eliminación por id</p>
+{{ captura('finanzas_ingresos_egresos', 'Ingresos y egresos', 'Formulario y movimientos.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Configuración</th><td>Nombre de tabla configurable (<code>INGRESOS_EGRESOS_TABLE</code> en settings); tipos de movimiento tipificados.</td></tr>
+  <tr><th scope="row">PDF</th><td>Exportación vía reportes según menú.</td></tr>
+</tbody></table>
+
+<h3>14.4 Finanzas (resumen)</h3>
+<p><span class="ruta">/finanzas</span> — vista consolidada si está habilitada en su build.</p>
+{{ captura('finanzas_resumen', 'Vista finanzas', 'Resumen financiero si existe.') }}
+
+<h2 id="alertas">15. Alertas</h2>
+<p>Submenú «Alertas» en barra lateral.</p>
+
+<h3>15.1 Programar alertas</h3>
+<p><span class="ruta">/alertas</span> y <span class="ruta">/programar_alertas</span> (flujos relacionados en app)</p>
+{{ captura('alertas_programar', 'Programar alertas', 'Pantalla de configuración de alertas / WhatsApp.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Rutas equivalentes</th><td><span class="ruta">/alertas</span> y <span class="ruta">/programar_alertas</span> muestran la misma vista (<code>configurar_alertas</code>).</td></tr>
+  <tr><th scope="row">Tablas</th><td><code>config_alertas</code> (número WhatsApp, fila única id=1), <code>alertas</code> (definición de cada alerta programada).</td></tr>
+  <tr><th scope="row">Historial envío</th><td>Puede registrarse en <code>log/alertas_enviadas.csv</code> para consultas recientes en el sistema.</td></tr>
+  <tr><th scope="row">Ejecución</th><td><span class="ruta">/alertas/ejecutar</span> POST, <span class="ruta">/alertas/vista_previa</span>.</td></tr>
+</tbody></table>
+
+<h3>15.2 Alertas enviadas</h3>
+<p>El ítem del menú puede aparecer deshabilitado; historial en <span class="ruta">/alertas_enviadas</span> si se accede por URL o enlace directo.</p>
+{{ captura('alertas_enviadas', 'Historial alertas enviadas', 'Si la plantilla está disponible.') }}
+
+<h2 id="objetivos">16. Objetivos</h2>
+
+<h3>16.1 Ver objetivos</h3>
+<p><span class="ruta">/ver_objetivos</span></p>
+{{ captura('objetivos_ver', 'Ver objetivos', 'Lista de metas configuradas.') }}
+
+<h3>16.2 Editar objetivos</h3>
+<p><span class="ruta">/editar_objetivos</span></p>
+{{ captura('objetivos_editar', 'Editar objetivos', 'Formulario de edición.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Impacto</th><td>Los objetivos se comparan en <span class="ruta">/indicadores</span> (semáforos en tarjetas).</td></tr>
+</tbody></table>
+
+<h3>16.3 Objetivos de producción</h3>
+<p><span class="ruta">/objetivos_produccion</span></p>
+{{ captura('objetivos_produccion', 'Objetivos de producción', 'Vista específica de metas productivas.') }}

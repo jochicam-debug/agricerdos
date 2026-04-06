@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}📊 Estadísticas de Inseminación{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<style>
+  :root{
+    --card-radius: 16px;
+    --shadow-lg: 0 8px 24px rgba(0,0,0,.12);
+    --shadow-sm: 0 4px 12px rgba(0,0,0,.10);
+  }
+
+  body{ background: #f6f8fb; }
+
+  .page-header{
+    display:flex; align-items:center; justify-content:center; gap:.6rem;
+  }
+  .page-header i{ font-size:1.4rem; }
+  .page-header h2{ margin:0; font-weight:700; letter-spacing:.2px; }
+
+  .toolbar{
+    display:flex; justify-content:space-between; align-items:center; gap:1rem;
+  }
+
+  .filter-card{
+    background:#fff; border-radius:var(--card-radius);
+    box-shadow: var(--shadow-sm);
+    padding: 16px;
+  }
+
+  /* --- Tarjeta del gráfico a ANCHO COMPLETO (full-bleed) --- */
+  .chart-card{
+    background:#fff; border-radius:var(--card-radius);
+    box-shadow: var(--shadow-lg);
+    padding: 18px 20px;
+    margin: 18px 0 42px;
+  }
+  /* hace que la tarjeta se estire a todo el viewport */
+  .full-bleed{
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+  }
+
+  .chart-inner{ max-width: 1800px; margin: 0 auto; } /* límite saludable en pantallas muy grandes */
+
+  .chart-img{
+    width: 100%; height: auto; display:block; border-radius: 12px;
+  }
+
+  .back-btn{ white-space:nowrap; }
+
+  @media (min-width: 992px){
+    .filter-card{ padding: 20px; }
+    .chart-card{ padding: 22px 28px; }
+  }
+
+  /* Impresión limpia */
+  @media print{
+    .toolbar, form, .alert { display:none !important; }
+    .chart-card{ box-shadow:none; padding:0; margin:0; }
+    body{ background:#fff; }
+  }
+</style>
+
+<div class="container-fluid px-3 px-md-4 mt-4">
+  <div class="toolbar mb-3">
+    <div class="page-header">
+      <i class="bi bi-bar-chart-fill text-primary"></i>
+      <h2>Estadísticas de Inseminación</h2>
+    </div>
+    <a href="{{ url_for('dash.dashboard') }}" class="btn btn-outline-secondary back-btn">
+      ← Volver al Dashboard
+    </a>
+  </div>
+
+  <!-- Filtros -->
+  <form method="get" action="{{ url_for('estadisticas_inseminacion') }}" class="row g-3 mb-3 filter-card align-items-end">
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="desde" class="form-label">Desde</label>
+      <input type="date" id="desde" name="desde" class="form-control" value="{{ desde }}">
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="hasta" class="form-label">Hasta</label>
+      <input type="date" id="hasta" name="hasta" class="form-control" value="{{ hasta }}">
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="tipo" class="form-label">Tipo de dato</label>
+      <select id="tipo" name="tipo" class="form-select">
+        <option value="Total" {% if tipo == 'Total' %}selected{% endif %}>Total</option>
+        <option value="Llegaron a Parto" {% if tipo == 'Llegaron a Parto' %}selected{% endif %}>Llegaron a Parto</option>
+        <option value="Repitieron" {% if tipo == 'Repitieron' %}selected{% endif %}>Repitieron</option>
+        <option value="Abortaron" {% if tipo == 'Abortaron' %}selected{% endif %}>Abortaron</option>
+        <option value="Tasa de Preñez (%)" {% if tipo == 'Tasa de Preñez (%)' %}selected{% endif %}>Tasa de Preñez (%)</option>
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <label for="frecuencia" class="form-label">Frecuencia</label>
+      <select id="frecuencia" name="frecuencia" class="form-select">
+        <option value="semanal" {% if frecuencia == 'semanal' %}selected{% endif %}>Semanal</option>
+        <option value="mensual" {% if frecuencia == 'mensual' %}selected{% endif %}>Mensual</option>
+        <option value="anual" {% if frecuencia == 'anual' %}selected{% endif %}>Anual</option>
+      </select>
+    </div>
+    <div class="col-12 text-end">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-funnel me-1"></i> Aplicar Filtros
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Resultado a ANCHO COMPLETO -->
+<div class="chart-card full-bleed">
+  <div class="chart-inner">
+    {% if error %}
+      <div class="alert alert-danger text-center mb-0">{{ error }}</div>
+    {% elif imagen %}
+      <img src="data:image/png;base64,{{ imagen }}" class="chart-img" alt="Gráfico de estadísticas">
+    {% else %}
+      <div class="alert alert-warning text-center mb-0">
+        ⚠️ No hay datos suficientes para mostrar el gráfico.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

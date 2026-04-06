@@ -1,0 +1,107 @@
+{% from 'manual/_macros.html' import captura %}
+
+<section class="manual-cover" id="portada">
+  <div class="manual-cover-inner">
+    <p class="manual-cover-brand">AgriCerdos</p>
+    <h1 class="manual-cover-title">Manual de usuario y guía operativa</h1>
+    <p class="manual-cover-meta">Versión documentación: integrada en aplicación (marzo 2026). El número de versión del software coincide con el despliegue en su servidor.</p>
+    <p class="manual-cover-meta">Uso interno del establecimiento · Datos en PostgreSQL</p>
+  </div>
+</section>
+
+<h2 id="intro">1. Introducción</h2>
+<p><strong>AgriCerdos</strong> es un sistema web para gestionar la producción porcina: ciclo reproductivo (servicios, gestación, partos), crecimiento (destete, recría, terminación o engorde), sanidad, alimentación y costos, población y lotes cerrados, ventas e indicadores. Está pensado para operarios y administrativos que cargan datos cotidianos y para quienes deben <strong>interpretar</strong> resultados.</p>
+<p><strong>Objetivo general:</strong> una sola fuente de verdad en base de datos, con pantallas que leen esas tablas, aplican reglas de negocio (filtros, sumas, promedios, cruces entre módulos) y muestran KPIs y alertas.</p>
+
+<h2 id="vision">2. Visión general del sistema</h2>
+<h3>2.1 Módulos y relaciones</h3>
+<ul>
+  <li><strong>Reproducción:</strong> inseminación y nacimientos alimentan indicadores de preñez, nacidos y destete por madre. Madres y DNP cruzan con ambos.</li>
+  <li><strong>Crecimiento:</strong> destete, recría y terminación alimentan stock, indicadores de peso/cantidad y proyecciones de venta.</li>
+  <li><strong>Alimentación:</strong> tabla <code>precios</code> es fuente única de precios finales (con IVA por insumo); <code>formulas</code> calcula costos de ración; costo capón consume fórmulas, consumos y precios.</li>
+  <li><strong>Finanzas:</strong> ventas de animales y movimientos de ingresos/egresos pueden convivir; indicadores y reportes leen según la pantalla.</li>
+  <li><strong>Sanidad y lotes:</strong> eventos sanitarios y lotes cerrados son relativamente autónomos pero impactan alertas y KPIs si están integrados en el dashboard.</li>
+</ul>
+<h3>2.2 Flujo de datos (resumen)</h3>
+<p>Los formularios escriben en tablas PostgreSQL. Las pantallas de consulta y estadísticas leen esas tablas (a veces con limpieza de filas inválidas en código, p. ej. nacimientos). Los PDF se generan a partir de las mismas lecturas. Si un dato no se cargó o está mal tipificado (fechas, números, madre inconsistente), los indicadores y gráficos se degradan o muestran valores engañosos.</p>
+
+<h2 id="navegacion">3. Menú principal y navegación</h2>
+<p>El <strong>menú lateral</strong> agrupa entradas por categoría (Nacimientos, Inseminación, etc.). En pantallas angostas se abre con ☰. El <strong>dashboard</strong> (<span class="ruta">/dashboard</span>) duplica accesos como tarjetas. La <strong>barra superior</strong> permite imprimir y, en ciertas vistas, descargar PDF.</p>
+{% set cap_nav = 'navegacion_menu_dashboard' %}
+{{ captura(cap_nav, 'Navegación: dashboard y menú lateral abierto', 'Capturá el dashboard con el menú lateral desplegado; debe leerse el logo AgriCerdos y varias categorías del menú.') }}
+
+<table class="manual-detalles">
+  <tbody>
+    <tr><th scope="row">Qué se ve</th><td>Estructura de módulos; estado activo resaltado en la opción actual.</td></tr>
+    <tr><th scope="row">Acciones</th><td>Navegar a cualquier ruta; en móvil el menú se cierra al pulsar un enlace.</td></tr>
+    <tr><th scope="row">Errores comunes</th><td>Confundir entradas duplicadas (p. ej. «Madres en maternidad» aparece bajo Inseminación y Madres): ambas apuntan a la misma función.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="sistema">4. Sección «Sistema» (menú lateral)</h2>
+<p>Enlaces directos sin submenú desplegable.</p>
+
+<h3>4.1 Dashboard</h3>
+<p><span class="ruta">/dashboard</span> · endpoint <code>dash.dashboard</code></p>
+{{ captura('sistema_dashboard', 'Dashboard principal', 'Vista completa: hero, tarjetas de módulos, widgets de clima/cereales si están visibles.') }}
+<table class="manual-detalles">
+  <tbody>
+    <tr><th scope="row">Objetivo</th><td>Punto de entrada operativo y accesos rápidos.</td></tr>
+    <tr><th scope="row">Qué muestra</th><td>Tarjetas por módulo; resúmenes de alertas (sanidad, ventas, madres inactivas, etc.) según datos disponibles; KPIs rápidos (madres activas, capones en terminación, destetados del mes, inseminaciones del mes).</td></tr>
+    <tr><th scope="row">Lecturas SQL (ejemplos)</th><td><code>madres</code>, <code>terminacion</code>, <code>destete</code>, tablas de inseminación según resolución de nombre, <code>ventas</code> para resumen mensual.</td></tr>
+    <tr><th scope="row">Cálculos</th><td>Agregaciones en ventana de fechas (mes corriente, últimos N días para terminación); conteos y sumas; listas de alertas construidas en Python.</td></tr>
+    <tr><th scope="row">Impacto</th><td>Ninguno sobre la base: solo lectura.</td></tr>
+    <tr><th scope="row">Errores comunes</th><td>Creer que las alertas sustituyen la revisión del módulo fuente; si PostgreSQL no está disponible, KPIs pueden quedar en cero o incompletos.</td></tr>
+  </tbody>
+</table>
+
+<h3>4.2 Mapa de diagnóstico</h3>
+<p><span class="ruta">/mapa-diagnostico</span></p>
+{{ captura('sistema_mapa_diagnostico', 'Mapa de diagnóstico', 'Pantalla completa del árbol o guía por problemas.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Objetivo</th><td>Orientar al usuario ante un síntoma (baja preñez, bajo destete, etc.) hacia el módulo y la estadística adecuados.</td></tr>
+  <tr><th scope="row">Datos</th><td>Contenido mayormente estático en plantilla; no persiste datos del usuario.</td></tr>
+  <tr><th scope="row">Nota</th><td>En el mapa, el enlace «Estadísticas IA» bajo inseminación se refiere a <strong>inseminación artificial</strong> (estadísticas de servicios), no al asistente de chat en <span class="ruta">/ia</span>.</td></tr>
+</tbody></table>
+
+<h3>4.3 Manual de usuario</h3>
+<p><span class="ruta">/manual-usuario</span> — esta pantalla.</p>
+
+<h3>4.4 Restaurar backup</h3>
+<p><span class="ruta">/indicadores_backup</span></p>
+{{ captura('sistema_indicadores_backup', 'Respaldos y restauración', 'Listado de backups y acciones de restauración visibles en su entorno.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Objetivo</th><td>Gestionar copias de seguridad de la base según la implementación (pg_dump, archivos listados).</td></tr>
+  <tr><th scope="row">Advertencia</th><td>Restaurar sobrescribe datos: uso solo de personal autorizado.</td></tr>
+</tbody></table>
+
+<h3>4.5 Exportar PDF / Descargar PDF</h3>
+<p>Atajos a impresión del navegador o a rutas de informes (p. ej. <span class="ruta">/reportes/indicadores_pdf</span>). El PDF final depende de la página desde la que se invoque.</p>
+
+<h3>4.6 Abrir calculadora</h3>
+<p><span class="ruta">/abrir_calculadora</span> — herramienta auxiliar (misc).</p>
+
+<h3>4.7 Recordatorio</h3>
+<p><span class="ruta">/recordatorios</span> — altas y bajas de recordatorios; puede mostrar modal al iniciar si hay vencidos.</p>
+{{ captura('sistema_recordatorios', 'Pantalla de recordatorios', 'Lista y formulario de recordatorios.') }}
+
+<h3>4.8 Cerrar servidor</h3>
+<p>POST <span class="ruta">/cerrar</span> — detiene el proceso de la aplicación. Solo administradores del equipo.</p>
+
+<h3>4.9 Indicadores (acceso desde dashboard, no en submenú lateral)</h3>
+<p><span class="ruta">/indicadores</span> y <span class="ruta">/indicadores_evolucion</span></p>
+{{ captura('modulo_indicadores', 'Indicadores principales (KPIs)', 'Vista con tarjetas de indicadores y tablas; incluir una sección con semáforos si es visible.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Objetivo</th><td>Consolidar KPIs reproductivos y productivos con comparación a objetivos.</td></tr>
+  <tr><th scope="row">Lecturas principales</th><td><code>nacimientos</code>, tabla de inseminación activa (<code>inseminacion</code> u homónima), <code>objetivos</code> u hojas equivalentes según migración; limpieza agresiva de filas de resumen en nacimientos.</td></tr>
+  <tr><th scope="row">Cálculos (ejemplos reales en código)</th><td>Ventanas móviles de 30 días ancladas a la última fecha con datos; última semana cerrada con nacidos; cruces inseminación–parto con ventana de gestación 110–120 días para marcar preñez probable; tasas de destete; lechones viables/no viables por peso medio del evento; lectura de pesos en observaciones si aplica.</td></tr>
+  <tr><th scope="row">Dependencias</th><td>Sin nacimientos/inseminación consistentes, los KPIs reproductivos fallan o quedan vacíos.</td></tr>
+  <tr><th scope="row">Errores comunes</th><td>Filas de “total” o “promedio” en la tabla de nacimientos (se filtran pero conviene no cargarlas); madre mal escrita entre módulos; fechas ambiguas.</td></tr>
+</tbody></table>
+
+<h3>4.10 IA integrada</h3>
+<p><span class="ruta">/ia</span> — chat para consultar datos cargados en lenguaje natural (meses, comparaciones, indicadores). Mantiene contexto entre preguntas sucesivas. Botones de ejemplo aceleran preguntas frecuentes.</p>
+{{ captura('ia_integrada_consultas', 'IA · Consultas sobre datos', 'Pantalla del chat con campo de pregunta, Enviar y chips de ejemplos visibles.') }}
+
+<h3>4.11 Vista pública (solo lectura)</h3>
+<p>Prefijo <span class="ruta">/publico/</span> — dashboards o listados reducidos sin edición.</p>

@@ -1,0 +1,106 @@
+{% extends "public/base_public.html" %}
+{% block title %}Dashboard - AgriCerdos{% endblock %}
+
+{% block content %}
+{% if error_indicadores is defined and error_indicadores %}
+<div class="public-error">
+  <h5>Error al cargar indicadores</h5>
+  <p>{{ error_indicadores }}</p>
+</div>
+{% endif %}
+
+<div class="public-section">
+  <h2 class="public-section-title">Indicadores principales</h2>
+  <div class="public-kpi-grid">
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">🐣</div>
+      <div class="public-kpi-value">{{ nacidos_7d | default(0) }}</div>
+      <div class="public-kpi-label">Nacidos 7 días</div>
+    </div>
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">📅</div>
+      <div class="public-kpi-value">{{ nacidos_mes | default('—') }}</div>
+      <div class="public-kpi-label">Nacidos 30 días</div>
+    </div>
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">✅</div>
+      <div class="public-kpi-value">{{ destetados_mes | default('—') }}</div>
+      <div class="public-kpi-label">Destetados 30 días</div>
+    </div>
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">📊</div>
+      <div class="public-kpi-value">{{ prom_nacidos_madre | default('—') }}</div>
+      <div class="public-kpi-label">Prom. nacidos/madre</div>
+    </div>
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">📈</div>
+      <div class="public-kpi-value">{{ prom_destetados_madre | default('—') }}</div>
+      <div class="public-kpi-label">Prom. destetados</div>
+    </div>
+    <div class="public-kpi-card">
+      <div class="public-kpi-icon">%</div>
+      <div class="public-kpi-value">{{ tasa_destete | default('—') }}{% if tasa_destete is not none %}%{% endif %}</div>
+      <div class="public-kpi-label">Tasa destete</div>
+    </div>
+  </div>
+</div>
+
+{% if nacidos_semana and nacidos_semana|length > 0 %}
+<div class="public-section">
+  <h2 class="public-section-title">Nacidos por semana</h2>
+  <div class="public-chart-card">
+    <div class="public-chart-title">Últimas {{ nacidos_semana|length }} semanas</div>
+    <div class="public-bar-chart">
+      {% set raw_n = (nacidos_semana | map(attribute='valor') | list | max) | default(0) %}
+      {% set max_n = raw_n if raw_n > 0 else 1 %}
+      {% for item in nacidos_semana %}
+      <div class="public-bar-row">
+        <span class="public-bar-label">{{ item.label }}</span>
+        <div class="public-bar-track">
+          <div class="public-bar-fill" style="width: {{ (100 * item.valor / max_n if max_n > 0 else 0) }}%;"></div>
+        </div>
+        <span class="public-bar-val">{{ item.valor }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if destetados_semana and destetados_semana|length > 0 %}
+<div class="public-section">
+  <h2 class="public-section-title">Destetados por semana</h2>
+  <div class="public-chart-card">
+    <div class="public-chart-title">Últimas {{ destetados_semana|length }} semanas</div>
+    <div class="public-bar-chart">
+      {% set raw_d = (destetados_semana | map(attribute='valor') | list | max) | default(0) %}
+      {% set max_d = raw_d if raw_d > 0 else 1 %}
+      {% for item in destetados_semana %}
+      <div class="public-bar-row">
+        <span class="public-bar-label">{{ item.label }}</span>
+        <div class="public-bar-track">
+          <div class="public-bar-fill public-bar-fill-green" style="width: {{ (100 * item.valor / max_d if max_d > 0 else 0) }}%;"></div>
+        </div>
+        <span class="public-bar-val">{{ item.valor }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="public-section">
+  <h2 class="public-section-title">Estadísticas adicionales</h2>
+  <div class="public-table-wrap">
+    <table class="table table-dark table-sm mb-0">
+      <tbody>
+        <tr><td>Nacidos semana (rango)</td><td>{{ nacidos_semana_rango | default('—') }}</td></tr>
+        <tr><td>Prom. histórico nacidos/mes</td><td>{{ prom_historico_nacidos_mes | default('—') }}</td></tr>
+        <tr><td>Prom. histórico destetados/mes</td><td>{{ prom_historico_destetados_mes | default('—') }}</td></tr>
+        <tr><td>Pariciones mes último</td><td>{{ pariciones_mes_ultimo | default('—') }}</td></tr>
+        <tr><td>Peso promedio lechón</td><td>{{ peso_promedio | default('—') }}{% if peso_promedio is not none %} kg{% endif %}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

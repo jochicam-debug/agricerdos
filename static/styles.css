@@ -1,0 +1,5 @@
+/*
+ * Obsoleto: los estilos globales de la app viven en static/css/app.css
+ * (cargado desde templates/base.html junto a Bootstrap e Inter).
+ * Este archivo se mantiene vacío por si algún enlace histórico lo referencia.
+ */

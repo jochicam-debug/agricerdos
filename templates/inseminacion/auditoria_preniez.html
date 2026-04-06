@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}Auditoría tasa de preñez — AgriCerdos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<style>
+  .audit-wrap {
+    background: #eaf2fb;
+    min-height: 60vh;
+    padding-bottom: 2rem;
+  }
+  .audit-box {
+    background: #fff;
+    color: #1e293b;
+    border-radius: 16px;
+    border-left: 6px solid #003399;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+    padding: 1.5rem 1.75rem;
+    margin-top: 1rem;
+  }
+  /* Tema global del body es texto claro; en tarjeta blanca forzamos contraste legible */
+  .audit-box .text-muted,
+  .audit-box .form-text {
+    color: #475569 !important;
+  }
+  .audit-box ul.small li,
+  .audit-box p.small {
+    color: #1e293b;
+  }
+  .audit-box h1 {
+    color: #003366;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: .35rem;
+  }
+  .audit-box .lead {
+    color: #495057;
+    font-size: .95rem;
+    margin-bottom: 0;
+  }
+  .audit-form .form-control,
+  .audit-form .form-select {
+    max-width: 320px;
+    min-width: 220px;
+  }
+  .stat-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: .85rem 1rem;
+    height: 100%;
+  }
+  .stat-card .lbl { font-size: .75rem; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+  .stat-card .val { font-size: 1.05rem; font-weight: 600; color: #0f172a; }
+  .pill-flags .badge { font-weight: 500; }
+  .audit-badge-ok { background: #198754 !important; }
+  .audit-badge-bad { background: #dc3545 !important; }
+  .audit-highlight-muestra { border-color: #fd7e14 !important; background: #fff8f0 !important; }
+  .audit-highlight-matching { border-color: #6f42c1 !important; background: #f8f5ff !important; }
+  .audit-highlight-extrema { border-color: #0dcaf0 !important; background: #f0fcff !important; }
+  .audit-warn-int { border-left: 4px solid #dc3545; padding-left: .75rem; margin-bottom: .5rem; }
+  .table-audit-head { background: #003399; color: #fff; font-size: .875rem; }
+  .table-audit { font-size: .875rem; }
+  .section-title { color: #003366; font-weight: 600; font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: .5rem; }
+</style>
+
+<div class="audit-wrap container-fluid px-3 px-md-4">
+  <div class="audit-box">
+    <h1><i class="bi bi-search me-2"></i>Auditoría semanal de tasa de preñez</h1>
+    <p class="lead">
+      Revise una semana ISO concreta (fecha de inseminación): comparación modo principal vs sensibilidad,
+      rescates, sin match e integridad frente al KPI comparativo.
+    </p>
+
+    <form class="audit-form row g-2 align-items-end mt-3" method="get" action="{{ url_for('auditoria_preniez_semanal') }}">
+      <div class="col-12 col-md-auto">
+        <label for="semana" class="form-label mb-0 small text-muted">Semana (desde inseminación)</label>
+        <select class="form-select" id="semana" name="semana" {% if not semanas_disponibles %}disabled{% endif %}>
+          {% for s in semanas_disponibles %}
+            <option value="{{ s.value }}" {% if s.value == semana_seleccionada %}selected{% endif %}>{{ s.label }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text small text-muted">Solo semanas con al menos una fecha en la tabla de inseminación. Valor enviado: formato <code>AAAA-Www</code>.</div>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary" {% if not semanas_disponibles %}disabled{% endif %}><i class="bi bi-arrow-right-circle me-1"></i>Consultar</button>
+      </div>
+    </form>
+
+    {% if error %}
+      <div class="alert alert-warning mt-3 mb-0" role="alert">
+        <i class="bi bi-info-circle-fill me-2"></i>{{ error }}
+      </div>
+    {% endif %}
+
+    {% if error_mensaje %}
+      <div class="alert alert-danger mt-3 mb-0" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error_mensaje }}
+      </div>
+    {% endif %}
+
+    {% if audit and not error_mensaje %}
+      {% set r = audit.resumen_semana %}
+      {% set band = (r.banderas_activas or '') | string %}
+
+      <div class="row g-2 mt-3">
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if r.estado_interpretacion == 'no_interpretable' %}audit-highlight-muestra border border-2{% endif %}">
+            <div class="lbl">Semana</div>
+            <div class="val">{{ r.semana_ia_iso or '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card">
+            <div class="lbl">n_ia_censura</div>
+            <div class="val">{{ r.n_ia_censura if r.n_ia_censura is not none else '—' }}</div>
+            <div class="form-text small text-muted mt-1 mb-0">Denominador de la tasa (IA con ≥ {{ audit.conteos.dias_censura_tasa if audit.conteos.dias_censura_tasa is not none else 130 }} días desde IA hasta la fecha de corte).</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if audit.conteos.n_ia_pendientes_censura %}border border-2 border-info bg-light{% endif %}">
+            <div class="lbl">IA en semana (cohorte)</div>
+            <div class="val">{{ audit.conteos.n_ia_semana_cohorte if audit.conteos.n_ia_semana_cohorte is not none else '—' }}</div>
+            <div class="form-text small text-muted mt-1 mb-0">Todas las IA con fecha en esta semana ISO (analizables).</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if audit.conteos.n_ia_pendientes_censura %}border border-2 border-info bg-light{% endif %}">
+            <div class="lbl">Pendientes censura</div>
+            <div class="val">{{ audit.conteos.n_ia_pendientes_censura if audit.conteos.n_ia_pendientes_censura is not none else '—' }}</div>
+            <div class="form-text small text-muted mt-1 mb-0">Aún no cumplen el umbral de días; no entran en n_ia_censura.</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card">
+            <div class="lbl">Tasa principal %</div>
+            <div class="val">{{ r.tasa_preniez_principal_pct if r.tasa_preniez_principal_pct is not none else '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card">
+            <div class="lbl">Tasa sensibilidad %</div>
+            <div class="val">{{ r.tasa_preniez_sensibilidad_pct if r.tasa_preniez_sensibilidad_pct is not none else '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if 'matching_fragil' in band %}audit-highlight-matching border border-2{% endif %}">
+            <div class="lbl">Diferencia (p.p.)</div>
+            <div class="val">{{ r.diferencia_pp if r.diferencia_pp is not none else '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if r.estado_interpretacion == 'no_interpretable' %}audit-highlight-muestra border border-2{% endif %}">
+            <div class="lbl">Interpretación</div>
+            <div class="val text-break" style="font-size:.9rem">{{ r.estado_interpretacion or '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if 'matching_fragil' in band %}audit-highlight-matching border border-2{% endif %}">
+            <div class="lbl">Fragilidad matching</div>
+            <div class="val">{{ r.matching_fragilidad_nivel if r.matching_fragilidad_nivel is not none else '—' }}</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-lg-3">
+          <div class="stat-card {% if 'semana_extrema' in band %}audit-highlight-extrema border border-2{% endif %}">
+            <div class="lbl">Lectura</div>
+            <div class="val text-break" style="font-size:.85rem">{{ r.lectura_diagnostica or '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      {% if band and band.strip() %}
+        <div class="mt-2 pill-flags">
+          {% for p in band.split('|') %}
+            {% set t = p.strip() %}
+            {% if t %}
+              <span class="badge bg-secondary me-1">{{ t }}</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-shield-check me-1"></i>Integridad vs KPI</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        {% if audit.integridad_ok %}
+          <span class="badge audit-badge-ok fs-6"><i class="bi bi-check-circle me-1"></i>Conteos alineados</span>
+        {% else %}
+          <span class="badge audit-badge-bad fs-6"><i class="bi bi-x-circle me-1"></i>Revisar conteos</span>
+        {% endif %}
+        {% if audit.hay_warnings_integridad %}
+          <span class="badge bg-warning text-dark">Hay advertencias de integridad</span>
+        {% endif %}
+      </div>
+      {% if audit.checks_integridad %}
+        <ul class="small mb-2">
+          <li>cierra_conteo_censura: <strong>{{ audit.checks_integridad.cierra_conteo_censura }}</strong></li>
+          <li>diferencia_conteo_censura: <strong>{{ audit.checks_integridad.diferencia_conteo_censura }}</strong></li>
+          <li>cierra_principal: <strong>{{ audit.checks_integridad.cierra_principal }}</strong></li>
+          <li>cierra_rescatadas: <strong>{{ audit.checks_integridad.cierra_rescatadas }}</strong></li>
+        </ul>
+      {% endif %}
+      {% if audit.warnings_integridad %}
+        <div class="small">
+          {% for w in audit.warnings_integridad %}
+            <div class="audit-warn-int text-danger"><i class="bi bi-exclamation-octagon me-1"></i>{{ w }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-chat-left-text me-1"></i>Observaciones automáticas</h2>
+      {% if audit.observaciones_automaticas %}
+        <ul class="small mb-0">
+          {% for o in audit.observaciones_automaticas %}
+            <li>{{ o }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted small mb-0">Sin observaciones.</p>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-hourglass-split me-1"></i>IA pendientes de censura para la tasa ({{ audit.tabla_ia_pendientes_censura.n_filas }})</h2>
+      <p class="text-muted small mb-2">
+        Inseminaciones de esta semana ISO que <strong>todavía no</strong> alcanzan
+        <strong>{{ audit.conteos.dias_censura_tasa if audit.conteos.dias_censura_tasa is not none else 130 }}</strong> días desde la IA hasta la fecha de corte:
+        por eso <code>n_ia_censura</code> puede ser 0 en semanas recientes aunque aquí haya filas.
+      </p>
+      {% if audit.tabla_ia_pendientes_censura.n_filas == 0 %}
+        <p class="text-muted small">No hay filas en este grupo.</p>
+      {% else %}
+        <div class="table-responsive table-scroll border rounded">
+          <table class="table table-striped table-hover table-audit mb-0 align-middle">
+            <thead class="table-audit-head"><tr>
+              {% for c in audit.tabla_ia_pendientes_censura.columnas %}<th>{{ c }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+              {% for fila in audit.tabla_ia_pendientes_censura.filas %}
+                <tr>
+                  {% for c in audit.tabla_ia_pendientes_censura.columnas %}
+                    <td>{{ fila[c] | default('', true) }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-table me-1"></i>IA en matching principal ({{ audit.tabla_ia_principal.n_filas }})</h2>
+      {% if audit.tabla_ia_principal.n_filas == 0 %}
+        <p class="text-muted small">No hay filas en este grupo.</p>
+      {% else %}
+        <div class="table-responsive table-scroll border rounded">
+          <table class="table table-striped table-hover table-audit mb-0 align-middle">
+            <thead class="table-audit-head"><tr>
+              {% for c in audit.tabla_ia_principal.columnas %}<th>{{ c }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+              {% for fila in audit.tabla_ia_principal.filas %}
+                <tr>
+                  {% for c in audit.tabla_ia_principal.columnas %}
+                    <td>{{ fila[c] | default('', true) }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-plus-square me-1"></i>IA rescatadas (sensibilidad) ({{ audit.tabla_ia_rescatadas_sensibilidad.n_filas }})</h2>
+      {% if audit.tabla_ia_rescatadas_sensibilidad.n_filas == 0 %}
+        <p class="text-muted small">No hay filas en este grupo.</p>
+      {% else %}
+        <div class="table-responsive table-scroll border rounded">
+          <table class="table table-striped table-hover table-audit mb-0 align-middle">
+            <thead class="table-audit-head"><tr>
+              {% for c in audit.tabla_ia_rescatadas_sensibilidad.columnas %}<th>{{ c }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+              {% for fila in audit.tabla_ia_rescatadas_sensibilidad.filas %}
+                <tr>
+                  {% for c in audit.tabla_ia_rescatadas_sensibilidad.columnas %}
+                    <td>{{ fila[c] | default('', true) }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <h2 class="section-title"><i class="bi bi-question-circle me-1"></i>IA sin match ({{ audit.tabla_ia_sin_match.n_filas }})</h2>
+      {% if audit.tabla_ia_sin_match.n_filas == 0 %}
+        <p class="text-muted small">No hay filas en este grupo.</p>
+      {% else %}
+        <div class="table-responsive table-scroll border rounded">
+          <table class="table table-striped table-hover table-audit mb-0 align-middle">
+            <thead class="table-audit-head"><tr>
+              {% for c in audit.tabla_ia_sin_match.columnas %}<th>{{ c }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+              {% for fila in audit.tabla_ia_sin_match.filas %}
+                <tr>
+                  {% for c in audit.tabla_ia_sin_match.columnas %}
+                    <td>{{ fila[c] | default('', true) }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <p class="text-muted small mt-3 mb-0">{{ audit.nota_columnas_web }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

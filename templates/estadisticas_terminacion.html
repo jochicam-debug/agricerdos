@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}📊 Estadísticas de Terminación{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+  <h2 class="text-center mb-4">📈 Estadísticas de Terminación</h2>
+
+  <!-- Cantidad por Semana -->
+  <div class="mb-5">
+    <h5 class="text-primary">📅 Cantidad por Semana</h5>
+    <div class="shadow-sm p-3 bg-white rounded text-center">
+      {% if img_cant_sem %}
+        <img src="data:image/png;base64,{{ img_cant_sem }}" alt="Cantidad por Semana" class="img-fluid" loading="lazy">
+      {% else %}
+        <div class="alert alert-warning m-0">No hay datos válidos para “Cantidad por Semana”.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Cantidad por Mes -->
+  <div class="mb-5">
+    <h5 class="text-success">🗓️ Cantidad por Mes</h5>
+    <div class="shadow-sm p-3 bg-white rounded text-center">
+      {% if img_cant_mes %}
+        <img src="data:image/png;base64,{{ img_cant_mes }}" alt="Cantidad por Mes" class="img-fluid" loading="lazy">
+      {% else %}
+        <div class="alert alert-warning m-0">No hay datos válidos para “Cantidad por Mes”.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Peso Promedio por Semana (ponderado) -->
+  <div class="mb-5">
+    <h5 class="text-warning">⚖️ Peso Promedio por Semana <small class="text-muted">(ponderado)</small></h5>
+    <div class="shadow-sm p-3 bg-white rounded text-center">
+      {% if img_peso_sem %}
+        <img src="data:image/png;base64,{{ img_peso_sem }}" alt="Peso Promedio por Semana (ponderado)" class="img-fluid" loading="lazy">
+      {% else %}
+        <div class="alert alert-warning m-0">No hay datos válidos para “Peso por Semana”.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Peso Promedio por Mes (ponderado) -->
+  <div class="mb-5">
+    <h5 class="text-info">📊 Peso Promedio por Mes <small class="text-muted">(ponderado)</small></h5>
+    <div class="shadow-sm p-3 bg-white rounded text-center">
+      {% if img_peso_mes %}
+        <img src="data:image/png;base64,{{ img_peso_mes }}" alt="Peso Promedio por Mes (ponderado)" class="img-fluid" loading="lazy">
+      {% else %}
+        <div class="alert alert-warning m-0">No hay datos válidos para “Peso por Mes”.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Botón de regreso -->
+  <div class="text-center">
+    <a href="/terminacion" class="btn btn-outline-secondary">
+      ← Volver a Terminación
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}Estadísticas dinámicas de ventas{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --bg-body: radial-gradient(circle at top, #020617 0, #020617 45%, #000 100%);
+    --card-bg: rgba(15,23,42,.96);
+    --card-border: rgba(148,163,184,.35);
+    --card-shadow: 0 24px 60px rgba(15,23,42,.95);
+    --accent-blue: #0ea5e9;
+    --accent-blue-deep:#0369a1;
+    --accent-green: #22c55e;
+    --accent-amber: #f59e0b;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --text-soft: #6b7280;
+    --radius-xl: 24px;
+    --radius-card: 20px;
+  }
+
+  body{
+    background: var(--bg-body);
+    color: var(--text-main);
+  }
+
+  .stats-shell{
+    width:100%;
+    max-width:1700px;
+    margin:0 auto;
+    padding:22px 18px 40px;
+  }
+
+  .hero{
+    margin-top:14px;
+    margin-bottom:20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding:22px 26px;
+    border-radius:var(--radius-xl);
+    background:
+      radial-gradient(circle at top left, rgba(56,189,248,.20), transparent 60%),
+      radial-gradient(circle at bottom right, rgba(34,197,94,.18), transparent 65%),
+      linear-gradient(120deg, #020617, #020617 30%, #020617 100%);
+    border:1px solid rgba(148,163,184,.42);
+    box-shadow:0 24px 60px rgba(15,23,42,.95);
+  }
+
+  .hero h1{
+    margin:0 0 6px 0;
+    font-size:2rem;
+    font-weight:900;
+    color:#f9fafb;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+
+  .hero p{
+    margin:0;
+    color:var(--text-muted);
+    max-width:760px;
+  }
+
+  .hero-actions{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .pill-link{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    border-radius:999px;
+    text-decoration:none;
+    color:#eff6ff;
+    font-weight:700;
+    background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-deep));
+    box-shadow:0 14px 30px rgba(37,99,235,.45);
+    white-space:nowrap;
+  }
+
+  .pill-link.secondary{
+    background:linear-gradient(135deg,#1e293b,#0f172a);
+    box-shadow:none;
+    border:1px solid rgba(148,163,184,.28);
+    color:#e2e8f0;
+  }
+
+  .card-panel{
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius-card);
+    box-shadow:var(--card-shadow);
+    padding:20px;
+  }
+
+  .panel-title{
+    margin:0 0 14px 0;
+    font-size:1.05rem;
+    font-weight:800;
+    color:#f9fafb;
+  }
+
+  .filter-grid{
+    display:grid;
+    grid-template-columns:repeat(6, 1fr);
+    gap:14px;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  .field label{
+    font-size:.84rem;
+    color:var(--text-muted);
+    font-weight:700;
+  }
+
+  .field input,
+  .field select{
+    width:100%;
+    background:#020617;
+    color:var(--text-main);
+    border:1px solid rgba(148,163,184,.35);
+    border-radius:14px;
+    padding:11px 12px;
+    outline:none;
+  }
+
+  .actions{
+    display:flex;
+    gap:10px;
+    align-items:end;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+
+  .btn-primary-soft{
+    border:none;
+    border-radius:999px;
+    padding:12px 18px;
+    font-weight:800;
+    letter-spacing:.03em;
+    color:#ecfeff;
+    background:linear-gradient(135deg,#0ea5e9,#0369a1);
+    box-shadow:0 14px 30px rgba(14,165,233,.35);
+    cursor:pointer;
+  }
+
+  .btn-reset{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    text-decoration:none;
+    border-radius:999px;
+    padding:12px 18px;
+    font-weight:800;
+    letter-spacing:.03em;
+    color:#e2e8f0;
+    background:#0f172a;
+    border:1px solid rgba(148,163,184,.28);
+  }
+
+  .message-box{
+    margin-top:16px;
+    padding:14px 16px;
+    border-radius:16px;
+    background:rgba(245,158,11,.12);
+    border:1px solid rgba(245,158,11,.35);
+    color:#fde68a;
+    font-weight:700;
+  }
+
+  .graph-wrap{
+    margin-top:20px;
+    background:rgba(255,255,255,.02);
+    border:1px solid rgba(148,163,184,.16);
+    border-radius:18px;
+    padding:10px;
+    overflow-x:auto;
+  }
+  .grid-mensuales{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:24px;
+    margin-top:14px;
+  }
+  .grid-mensuales .graph-mensual{ margin-top:0; }
+
+  @media (max-width: 1350px){
+    .filter-grid{ grid-template-columns:repeat(3, 1fr); }
+  }
+
+  @media (max-width: 900px){
+    .filter-grid{ grid-template-columns:repeat(2, 1fr); }
+  }
+
+  @media (max-width: 640px){
+    .filter-grid{ grid-template-columns:1fr; }
+    .hero{
+      flex-direction:column;
+      align-items:flex-start;
+    }
+  }
+</style>
+
+<div class="stats-shell">
+
+  <section class="hero">
+    <div>
+      <h1>Estadísticas dinámicas de ventas</h1>
+      <p>
+        Analizá la evolución de cantidad vendida, peso total, peso promedio,
+        precio por kilo, peso total reses y rinde por semana, mes, año o cliente.
+      </p>
+    </div>
+
+    <div class="hero-actions">
+      <a href="{{ url_for('finanzas.ventas_animales') }}" class="pill-link secondary">← Volver a ventas</a>
+      <a href="{{ url_for('dash.dashboard') }}" class="pill-link">🏠 Dashboard</a>
+    </div>
+  </section>
+
+  <div class="card-panel">
+    <h3 class="panel-title">Filtros de análisis</h3>
+
+    <form method="get">
+      <div class="filter-grid">
+        <div class="field">
+          <label for="inicio">Fecha desde</label>
+          <input type="date" id="inicio" name="inicio" value="{{ request.args.get('inicio', '') }}">
+        </div>
+
+        <div class="field">
+          <label for="fin">Fecha hasta</label>
+          <input type="date" id="fin" name="fin" value="{{ request.args.get('fin', '') }}">
+        </div>
+
+        <div class="field">
+          <label for="cliente">Cliente</label>
+          <input type="text" id="cliente" name="cliente" placeholder="Buscar cliente"
+                 value="{{ request.args.get('cliente', '') }}">
+        </div>
+
+        <div class="field">
+          <label for="tipo_venta">Tipo de venta</label>
+          <select id="tipo_venta" name="tipo_venta">
+            <option value="">Todos</option>
+            <option value="capones" {% if request.args.get('tipo_venta') == 'capones' %}selected{% endif %}>Capones</option>
+            <option value="madres_descarte" {% if request.args.get('tipo_venta') == 'madres_descarte' %}selected{% endif %}>Madres de descarte</option>
+            <option value="madre_reproductora" {% if request.args.get('tipo_venta') == 'madre_reproductora' %}selected{% endif %}>Madre reproductora</option>
+            <option value="padrillo_reproductor" {% if request.args.get('tipo_venta') == 'padrillo_reproductor' %}selected{% endif %}>Padrillo reproductor</option>
+            <option value="lechones" {% if request.args.get('tipo_venta') == 'lechones' %}selected{% endif %}>Lechones</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="agrupamiento">Agrupar por</label>
+          <select id="agrupamiento" name="agrupamiento">
+            <option value="semana" {% if request.args.get('agrupamiento', 'mes') == 'semana' %}selected{% endif %}>Semana</option>
+            <option value="mes" {% if request.args.get('agrupamiento', 'mes') == 'mes' %}selected{% endif %}>Mes</option>
+            <option value="anio" {% if request.args.get('agrupamiento') == 'anio' %}selected{% endif %}>Año</option>
+            <option value="cliente" {% if request.args.get('agrupamiento') == 'cliente' %}selected{% endif %}>Cliente</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="metrica">Métrica</label>
+          <select id="metrica" name="metrica">
+            <option value="cantidad" {% if request.args.get('metrica', 'cantidad') == 'cantidad' %}selected{% endif %}>Cantidad</option>
+            <option value="peso_total" {% if request.args.get('metrica') == 'peso_total' %}selected{% endif %}>Peso total</option>
+            <option value="peso_promedio" {% if request.args.get('metrica') == 'peso_promedio' %}selected{% endif %}>Peso prom.</option>
+            <option value="precio_kg" {% if request.args.get('metrica') == 'precio_kg' %}selected{% endif %}>Precio/kg</option>
+            <option value="peso_res" {% if request.args.get('metrica') == 'peso_res' %}selected{% endif %}>Peso total reses</option>
+            <option value="rinde" {% if request.args.get('metrica') == 'rinde' %}selected{% endif %}>Rinde</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn-primary-soft">Aplicar filtros</button>
+        <a href="{{ url_for('finanzas.estadisticas_ventas_animales') }}" class="btn-reset">Limpiar filtros</a>
+      </div>
+    </form>
+
+    {% if mensaje %}
+      <div class="message-box">{{ mensaje }}</div>
+    {% endif %}
+
+    {% if grafico_html %}
+      <div class="graph-wrap">
+        {{ grafico_html|safe }}
+      </div>
+    {% endif %}
+
+    {% if grafico_capones or grafico_madres_descarte or grafico_facturacion or grafico_precio_prom_capon or grafico_peso_prom_capon %}
+    <h3 class="panel-title" style="margin-top:28px;">Estadísticas mensuales</h3>
+    <div class="grid-mensuales">
+      {% if grafico_capones %}
+      <div class="graph-wrap graph-mensual">{{ grafico_capones|safe }}</div>
+      {% endif %}
+      {% if grafico_madres_descarte %}
+      <div class="graph-wrap graph-mensual">{{ grafico_madres_descarte|safe }}</div>
+      {% endif %}
+      {% if grafico_facturacion %}
+      <div class="graph-wrap graph-mensual">{{ grafico_facturacion|safe }}</div>
+      {% endif %}
+      {% if grafico_precio_prom_capon %}
+      <div class="graph-wrap graph-mensual">{{ grafico_precio_prom_capon|safe }}</div>
+      {% endif %}
+      {% if grafico_peso_prom_capon %}
+      <div class="graph-wrap graph-mensual">{{ grafico_peso_prom_capon|safe }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

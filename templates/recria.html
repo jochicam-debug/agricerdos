@@ -1,0 +1,586 @@
+{% extends "base.html" %}
+
+{% block title %}📋 Recría - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --bg-main: #020617;
+    --bg-panel: rgba(15,23,42,0.96);
+    --bg-header: #020617;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56,189,248,0.18);
+    --accent-strong: #0ea5e9;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #facc15;
+  }
+
+  html, body{
+    margin:0;
+    padding:0;
+    height:100%;
+  }
+
+  body{
+    background:
+      radial-gradient(circle at top, #1f2937 0, #020617 40%, #000 100%);
+    color: var(--text-main);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .recria-page-wrapper{
+    padding: 10px 12px 14px;
+    max-width: 1600px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    height: calc(100vh - 70px); /* debajo de la navbar */
+    display:flex;
+  }
+
+  .recria-page-wrapper > .recria-container{
+    flex:1;
+  }
+
+  .recria-container{
+    background: linear-gradient(145deg, rgba(15,23,42,0.98), rgba(15,23,42,0.94));
+    border-radius: 22px;
+    padding: 14px 18px 12px;
+    box-shadow:
+      0 24px 60px rgba(0,0,0,0.75),
+      0 0 0 1px rgba(148,163,184,0.16);
+    width: 100%;
+    max-width: 100%;
+    backdrop-filter: blur(16px);
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+
+  /* ---------- Toolbar superior ---------- */
+  .page-toolbar{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:18px;
+    padding:6px 4px 10px;
+    border-radius:18px;
+    background:
+      radial-gradient(circle at top left, rgba(59,130,246,0.18), transparent 55%),
+      radial-gradient(circle at bottom right, rgba(34,197,94,0.14), transparent 50%);
+  }
+
+  .toolbar-left{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+
+  .page-toolbar h1{
+    font-size:1.5rem;
+    font-weight:900;
+    color:#f9fafb;
+    margin:0;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .page-toolbar h1 span.icon{
+    font-size:1.7rem;
+  }
+
+  .page-toolbar p{
+    margin:0;
+    font-size:.92rem;
+    color:var(--text-muted);
+  }
+
+  .toolbar-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .btn-pill{
+    text-decoration:none;
+    border-radius:999px;
+    padding:9px 16px;
+    font-size:.86rem;
+    font-weight:700;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid transparent;
+    transition:all .16s ease-out;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+
+  .btn-primary{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#022c22;
+    box-shadow:0 12px 32px rgba(22,163,74,0.55);
+  }
+  .btn-primary:hover{
+    filter:brightness(1.05);
+    transform:translateY(-1px);
+  }
+
+  .btn-secondary{
+    background:radial-gradient(circle at top left,#0f172a,#020617);
+    color:#e5e7eb;
+    border-color:rgba(148,163,184,0.55);
+    box-shadow:0 10px 28px rgba(15,23,42,0.7);
+  }
+  .btn-secondary:hover{
+    background:#020617;
+    transform:translateY(-1px);
+  }
+
+  .btn-outline{
+    background:transparent;
+    color:#e5e7eb;
+    border-color:rgba(148,163,184,0.6);
+  }
+  .btn-outline:hover{
+    background:rgba(15,23,42,0.8);
+  }
+
+  /* ---------- Mensajes flash ---------- */
+  .flash-wrapper{
+    margin:6px 2px 8px;
+    position:relative;
+  }
+  .flash-msg{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:linear-gradient(135deg,rgba(22,163,74,0.16),rgba(22,163,74,0.03));
+    border-radius:999px;
+    padding:8px 16px;
+    border:1px solid rgba(22,163,74,0.45);
+    color:#bbf7d0;
+    font-size:.9rem;
+    box-shadow:0 12px 30px rgba(22,163,74,0.35);
+  }
+  .flash-msg span.icon{
+    font-size:1.1rem;
+  }
+
+  /* ---------- Leyenda ---------- */
+  .legend{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin: 6px 0 8px;
+    font-size:.82rem;
+  }
+  .pill-legend{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:5px 10px;
+    border-radius:999px;
+    background:rgba(15,23,42,0.9);
+    border:1px solid rgba(148,163,184,0.7);
+    color:var(--text-main);
+  }
+  .pill-legend .swatch{
+    width:14px; height:14px; border-radius:4px;
+    border:1px solid rgba(148,163,184,0.9);
+  }
+  .sw-week  { background:#1d4ed8; }
+  .sw-month { background:#ea580c; }
+  .sw-year  { background:#16a34a; }
+  .sw-total { background:#7c3aed; }
+
+  /* ---------- Tabla ---------- */
+  .tabla-scroll{
+    position:relative;
+    flex:1;
+    min-height:0;
+    max-height:none;
+    margin-top:8px;
+    border-radius:18px;
+    background:#020617;
+    box-shadow:
+      0 20px 60px rgba(0,0,0,0.8),
+      0 0 0 1px rgba(30,64,175,0.6);
+    overflow-x:auto;
+    overflow-y:auto;
+  }
+
+  .recria-container .tabla-scroll table{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    table-layout:fixed;
+    border-collapse:separate;
+    border-spacing:0;
+    font-size:.95rem;
+    color:#e5e7eb;
+  }
+
+  thead{
+    background:radial-gradient(circle at top, #111827 0, #020617 60%);
+  }
+
+  .recria-container .tabla-scroll th,
+  .recria-container .tabla-scroll td{
+    padding:11px 9px;
+    text-align:center;
+    border-bottom:1px solid rgba(148,163,184,0.28);
+    vertical-align:middle;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  /* Columna «Resumenes»: texto largo (resúmenes) sin comer todo el ancho */
+  .recria-container .tabla-scroll th:nth-child(2),
+  .recria-container .tabla-scroll td:nth-child(2){
+    max-width:12rem;
+    width:14%;
+    white-space:normal;
+    word-break:break-word;
+    overflow-wrap:anywhere;
+    text-align:left;
+    text-overflow:clip;
+    overflow:visible;
+  }
+
+  .recria-container .tabla-scroll th:nth-child(1),
+  .recria-container .tabla-scroll td:nth-child(1){
+    width:4.5rem;
+  }
+
+  .recria-container .tabla-scroll th:last-child,
+  .recria-container .tabla-scroll td:last-child{
+    width:5.5rem;
+  }
+
+  th{
+    position:sticky;
+    top:0;
+    z-index:5;
+    font-size:.8rem;
+    text-transform:uppercase;
+    letter-spacing:.09em;
+    color:#cbd5f5;
+    background:radial-gradient(circle at top, #111827 0, #020617 60%);
+  }
+
+  tbody td{
+    font-variant-numeric: tabular-nums;
+    font-feature-settings:"tnum" 1, "lnum" 1;
+  }
+
+  tbody tr{
+    transition:background .12s ease-out, transform .05s ease-out;
+  }
+  tbody tr:nth-child(even):not(.is-summary){
+    background:rgba(15,23,42,0.96);
+  }
+  tbody tr:nth-child(odd):not(.is-summary){
+    background:rgba(15,23,42,0.86);
+  }
+  tbody tr:hover{
+    background:rgba(30,64,175,0.40);
+  }
+
+  /* ---------- Resúmenes (mismo estilo que destete/nacimientos) ---------- */
+  .tabla-scroll table tbody tr.is-summary td {
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 2px solid rgba(0,0,0,0.2);
+    vertical-align: middle;
+  }
+
+  .tabla-scroll table tbody tr.is-summary td:first-child {
+    border-left: 8px solid;
+    padding-left: 1rem;
+  }
+
+  .tabla-scroll .rec-summary-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    margin-right: 0.6rem;
+  }
+
+  .tabla-scroll table tbody tr.resumen-week td {
+    background: linear-gradient(90deg, rgba(6, 182, 212, 0.5), rgba(14, 165, 233, 0.35)) !important;
+    color: #fff !important;
+  }
+  .tabla-scroll table tbody tr.resumen-week td:first-child { border-left-color: #06b6d4; }
+  .tabla-scroll table tbody tr.resumen-week .rec-summary-badge {
+    background: rgba(6, 182, 212, 0.9);
+    color: #0c1222;
+  }
+
+  .tabla-scroll table tbody tr.resumen-month td {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.5), rgba(245, 158, 11, 0.35)) !important;
+    color: #fff !important;
+  }
+  .tabla-scroll table tbody tr.resumen-month td:first-child { border-left-color: #d97706; }
+  .tabla-scroll table tbody tr.resumen-month .rec-summary-badge {
+    background: rgba(217, 119, 6, 0.9);
+    color: #0c1222;
+  }
+
+  .resumen-year td {
+    background: linear-gradient(90deg, rgba(5, 150, 105, 0.5), rgba(16, 185, 129, 0.35)) !important;
+    color: #fff;
+  }
+  .resumen-year td:first-child { border-left-color: #059669; }
+  .resumen-year .rec-summary-badge {
+    background: rgba(16, 185, 129, 0.9);
+    color: #0c1222;
+  }
+
+  .tabla-scroll table tbody tr.resumen-total td {
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.5), rgba(168, 85, 247, 0.35)) !important;
+    color: #fff !important;
+  }
+  .tabla-scroll table tbody tr.resumen-total td:first-child { border-left-color: #7e22ce; }
+  .tabla-scroll table tbody tr.resumen-total .rec-summary-badge {
+    background: rgba(168, 85, 247, 0.9);
+    color: #fff;
+  }
+
+  .tabla-scroll table tbody tr.is-summary:hover td { filter: brightness(1.1); }
+
+  /* ---------- Acciones ---------- */
+  .acciones{
+    white-space:nowrap;
+  }
+  .acciones a,
+  .acciones button{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:30px;
+    height:30px;
+    border-radius:999px;
+    font-size:1rem;
+    text-decoration:none;
+    margin:0 4px;
+    border:1px solid transparent;
+    transition:all .14s ease-out;
+    cursor:pointer;
+  }
+  .acciones a.edit{
+    background:rgba(234,179,8,0.12);
+    border-color:rgba(250,204,21,0.55);
+    color:#facc15;
+  }
+  .acciones a.edit:hover{
+    background:rgba(250,204,21,0.24);
+    transform:translateY(-1px);
+  }
+  .acciones button.delete{
+    background:rgba(248,113,113,0.14);
+    border-color:rgba(248,113,113,0.8);
+    color:#fecaca;
+  }
+  .acciones button.delete:hover{
+    background:rgba(248,113,113,0.26);
+    transform:translateY(-1px);
+  }
+
+  /* ---------- Botón volver ---------- */
+  .volver-wrapper{
+    margin-top:10px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .volver-link{
+    text-decoration:none;
+    border-radius:999px;
+    padding:8px 16px;
+    font-size:.86rem;
+    font-weight:700;
+    background:radial-gradient(circle at top left,#111827,#020617);
+    color:#e5e7eb;
+    border:1px solid rgba(148,163,184,0.65);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    transition:all .14s ease-out;
+  }
+  .volver-link:hover{
+    background:#020617;
+    transform:translateY(-1px);
+  }
+
+  @media (max-width: 992px){
+    .recria-page-wrapper{
+      height:auto;
+      padding:8px 6px 12px;
+    }
+    .recria-container{
+      min-height:auto;
+    }
+    .page-toolbar{
+      flex-direction:column;
+      align-items:flex-start;
+    }
+  }
+
+  @media (max-width: 768px){
+    .recria-container .tabla-scroll table{
+      font-size:.88rem;
+    }
+    .recria-container .tabla-scroll th,
+    .recria-container .tabla-scroll td{
+      padding:8px 6px;
+    }
+    .toolbar-actions{
+      width:100%;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+    }
+  }
+</style>
+
+<div class="recria-page-wrapper">
+  <div class="recria-container">
+
+    <!-- Toolbar / Título -->
+    <div class="page-toolbar">
+      <div class="toolbar-left">
+        <h1><span class="icon">🐷</span><span>Registro de Recría</span></h1>
+        <p>Seguimiento de ingresos, pesadas y cierres de lotes en recría.</p>
+      </div>
+      <div class="toolbar-actions">
+        <a href="{{ url_for('add_recria') }}" class="btn-pill btn-primary">
+          ➕ <span>Nuevo evento</span>
+        </a>
+        <a href="{{ url_for('poblacion.poblacion', precarga='muerte_recria') }}" class="btn-pill btn-outline" title="Registrar bajas en población (etapa Recría)">
+          📉 <span>Muerte (población)</span>
+        </a>
+        <a href="{{ url_for('estadisticas_recria') }}" class="btn-pill btn-secondary">
+          📊 <span>Estadísticas</span>
+        </a>
+        <a href="{{ url_for('cerrar_semana_recria') }}" class="btn-pill btn-outline">
+          📅 <span>Cerrar semana</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mensajes flash -->
+    {% with mensajes = get_flashed_messages() %}
+      {% if mensajes %}
+        <div class="flash-wrapper">
+          {% for mensaje in mensajes %}
+            <div class="flash-msg">
+              <span class="icon">✅</span>
+              <span>{{ mensaje }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Leyenda -->
+    <div class="legend">
+      <span class="pill-legend"><span class="swatch sw-week"></span>Resumen semanal</span>
+      <span class="pill-legend"><span class="swatch sw-month"></span>Resumen mensual</span>
+      <span class="pill-legend"><span class="swatch sw-year"></span>Resumen anual</span>
+      <span class="pill-legend"><span class="swatch sw-total"></span>Resumen general</span>
+    </div>
+
+    <!-- Tabla -->
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            {% for col in columns %}
+              <th>{{ col }}</th>
+            {% endfor %}
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for row in data %}
+
+          {# Detectar tipo de resumen #}
+          {% set resumen_label = (row.get('Resumenes', row.get('resumenes', '')) | string | lower) %}
+          {% set clase = '' %}
+          {% if 'semana' in resumen_label %}
+            {% set clase = 'resumen-week is-summary' %}
+          {% elif 'mes' in resumen_label %}
+            {% set clase = 'resumen-month is-summary' %}
+          {% elif 'anual' in resumen_label or 'año' in resumen_label %}
+            {% set clase = 'resumen-year is-summary' %}
+          {% elif 'general' in resumen_label or 'total' in resumen_label %}
+            {% set clase = 'resumen-total is-summary' %}
+          {% endif %}
+
+          {# ID real #}
+          {% set rid = row.get('id') %}
+          {% if rid is string and (rid == '' or rid == '—') %}
+            {% set real_id = None %}
+          {% else %}
+            {% set real_id = rid %}
+          {% endif %}
+
+          <tr class="{{ clase }}">
+            {% for col in columns %}
+              {% set val = row[col] %}
+              <td>
+                {% if clase and loop.first %}
+                  <span class="rec-summary-badge">{% if 'semana' in resumen_label %}Semana{% elif 'mes' in resumen_label %}Mes{% elif 'anual' in resumen_label or 'año' in resumen_label %}Año{% elif 'general' in resumen_label or 'total' in resumen_label %}Total{% endif %}</span>
+                {% endif %}
+                {{ val if val not in [None, '', 'None'] else '—' }}
+              </td>
+            {% endfor %}
+
+            <td class="acciones">
+              {% if real_id %}
+                <a href="{{ url_for('edit_recria', event_id=real_id) }}"
+                   class="edit"
+                   title="Editar evento de recría">✏️</a>
+
+                <form method="POST"
+                      action="{{ url_for('delete_recria', event_id=real_id) }}"
+                      style="display:inline;"
+                      onsubmit="return confirm('¿Estás seguro que querés eliminar este evento de recría?');">
+                  <button type="submit"
+                          class="delete"
+                          title="Eliminar evento de recría">🗑️</button>
+                </form>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Volver -->
+    <div class="volver-wrapper">
+      <a href="{{ url_for('dash.dashboard') }}" class="volver-link">
+        ← <span>Volver al dashboard</span>
+      </a>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

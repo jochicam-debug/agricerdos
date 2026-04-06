@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Editar Objetivos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>📝 Editar Objetivos</h2>
+    <form method="POST">
+        <input type="hidden" name="filas_totales" value="{{ objetivos|length }}">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr class="table-primary">
+                    <th>Sección</th>
+                    <th>Indicador</th>
+                    <th>Valor</th>
+                    <th>Unidad</th>
+                    <th>Periodicidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for obj in objetivos %}
+                <tr>
+                    <td><input name="seccion_{{ loop.index0 }}" value="{{ obj.seccion }}" class="form-control"></td>
+                    <td><input name="indicador_{{ loop.index0 }}" value="{{ obj.indicador or obj.metrica }}" class="form-control"></td>
+                    <td><input name="valor_{{ loop.index0 }}" value="{{ obj.valor }}" class="form-control"></td>
+                    <td><input name="unidad_{{ loop.index0 }}" value="{{ obj.unidad }}" class="form-control"></td>
+                    <td><input name="periodicidad_{{ loop.index0 }}" value="{{ obj.periodicidad or obj.tipo }}" class="form-control"></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <button class="btn btn-success">💾 Guardar cambios</button>
+        <a href="{{ url_for('gestion.ver_objetivos') }}" class="btn btn-secondary">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

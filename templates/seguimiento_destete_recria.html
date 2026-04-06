@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Seguimiento destete ↔ recría ↔ terminación · AgriCerdos{% endblock %}
+{% block content %}
+<style>
+  .sdr-wrap { max-width: 1120px; margin: 0 auto; padding: 12px 0 40px; }
+  .sdr-hero {
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(55, 65, 81, 0.9);
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.88), rgba(15, 23, 42, 0.95));
+    margin-bottom: 20px;
+  }
+  .sdr-hero h1 { font-size: 1.2rem; font-weight: 800; margin: 0 0 8px; color: #f9fafb; }
+  .sdr-hero p { margin: 0; font-size: 0.86rem; color: #9ca3af; line-height: 1.5; }
+  .sdr-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #38bdf8; text-decoration: none; margin-bottom: 12px; }
+  .sdr-kpi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .sdr-kpi-card {
+    border-radius: 12px;
+    border: 1px solid rgba(55, 65, 81, 0.95);
+    background: rgba(17, 24, 39, 0.65);
+    padding: 16px 18px;
+  }
+  .sdr-kpi-card h3 { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6b7280; margin: 0 0 10px; }
+  .sdr-kpi-main { font-size: 1.15rem; font-weight: 700; color: #f3f4f6; line-height: 1.45; }
+  .sdr-kpi-diff { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(55, 65, 81, 0.8); font-size: 1.05rem; font-weight: 800; color: #fbbf24; }
+  .sdr-kpi-sub { font-size: 0.78rem; color: #6b7280; margin-top: 8px; line-height: 1.4; }
+  .sdr-section { margin-bottom: 22px; }
+  .sdr-section h2 { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; margin: 0 0 10px 4px; }
+  .sdr-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(55, 65, 81, 0.85); }
+  .sdr-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; color: #e5e7eb; }
+  .sdr-table th { text-align: left; padding: 8px 10px; background: rgba(30, 41, 59, 0.9); color: #9ca3af; font-weight: 600; white-space: nowrap; }
+  .sdr-table td { padding: 7px 10px; border-top: 1px solid rgba(55, 65, 81, 0.6); font-variant-numeric: tabular-nums; }
+  .sdr-err { color: #f87171; padding: 12px; border-radius: 8px; background: rgba(127, 29, 29, 0.25); border: 1px solid rgba(248, 113, 113, 0.35); margin-bottom: 16px; }
+  .sdr-note { font-size: 0.75rem; color: #6b7280; margin-top: 14px; line-height: 1.45; }
+  .sdr-table-scroll { max-height: 420px; overflow-y: auto; }
+  .sdr-evol-note { font-size: 0.75rem; color: #6b7280; margin: 0 0 10px 4px; line-height: 1.45; }
+  .sdr-btn-wrap { margin-bottom: 22px; }
+  .sdr-btn-epd {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.9rem; font-weight: 600; padding: 12px 20px; border-radius: 12px;
+    text-decoration: none; color: #f8fafc;
+    background: rgba(30, 58, 138, 0.88);
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .sdr-btn-epd:hover { background: rgba(37, 99, 235, 0.95); border-color: rgba(96, 165, 250, 0.6); color: #fff; }
+</style>
+
+<div class="sdr-wrap">
+  <a class="sdr-back" href="{{ url_for('gestion.mapa_diagnostico') }}">← Mapa de diagnóstico</a>
+
+  <header class="sdr-hero">
+    <h1>Seguimiento destete → recría → terminación</h1>
+    <p>
+      Las tarjetas muestran la <strong>media de las últimas {{ last_weeks }} barras semanales</strong> y <strong>{{ last_months }} barras mensuales</strong>
+      de cada estadística. La <strong>evolución en números y gráficos lineales</strong> (tres etapas) está en un apartado aparte; desde el botón de abajo podés abrirla.
+      Aquí siguen las comparativas destete–recría y recría–terminación con diferencias.
+    </p>
+  </header>
+
+  {% if error %}
+  <div class="sdr-err">{{ error }}</div>
+  {% endif %}
+
+  <div class="sdr-kpi">
+    <div class="sdr-kpi-card">
+      <h3>Promedio semanal de totales (como la línea del gráfico semanal)</h3>
+      <div class="sdr-kpi-main">
+        Destete: {% if prom_dest_ventana_sem is not none %}{{ '%.2f'|format(prom_dest_ventana_sem) }}{% else %}—{% endif %}
+        cabezas/semana (media de {{ n_sem_dest }} barras)<br>
+        Recría: {% if prom_rec_ventana_sem is not none %}{{ '%.2f'|format(prom_rec_ventana_sem) }}{% else %}—{% endif %}
+        cabezas/semana (media de {{ n_sem_rec }} barras)<br>
+        Terminación: {% if prom_term_ventana_sem is not none %}{{ '%.2f'|format(prom_term_ventana_sem) }}{% else %}—{% endif %}
+        cabezas/semana (media de {{ n_sem_term }} barras)
+      </div>
+      {% if diff_global_sem is not none and pct_global_sem is not none %}
+      <div class="sdr-kpi-diff">
+        Diferencia: {{ '%.2f'|format(diff_global_sem) }} animales · {{ '%.2f'|format(pct_global_sem) }}% sobre promedio destete
+      </div>
+      {% else %}
+      <div class="sdr-kpi-sub">Falta una de las dos series para calcular la diferencia.</div>
+      {% endif %}
+      <div class="sdr-kpi-sub">Si el número de semanas difiere entre destete y recría, cada promedio usa solo sus propias barras (como en cada estadística).</div>
+    </div>
+
+    <div class="sdr-kpi-card">
+      <h3>Promedio mensual de totales (como la línea del gráfico mensual)</h3>
+      <div class="sdr-kpi-main">
+        Destete: {% if prom_dest_ventana_mes is not none %}{{ '%.2f'|format(prom_dest_ventana_mes) }}{% else %}—{% endif %}
+        cabezas/mes (media de {{ n_mes_dest }} meses; meses sin destete cuentan 0)<br>
+        Recría: {% if prom_rec_ventana_mes is not none %}{{ '%.2f'|format(prom_rec_ventana_mes) }}{% else %}—{% endif %}
+        cabezas/mes (media de {{ n_mes_rec }} meses con dato)<br>
+        Terminación: {% if prom_term_ventana_mes is not none %}{{ '%.2f'|format(prom_term_ventana_mes) }}{% else %}—{% endif %}
+        cabezas/mes (media de {{ n_mes_term }} meses)
+      </div>
+      {% if diff_global_mes is not none and pct_global_mes is not none %}
+      <div class="sdr-kpi-diff">
+        Diferencia: {{ '%.2f'|format(diff_global_mes) }} animales · {{ '%.2f'|format(pct_global_mes) }}% sobre promedio destete
+      </div>
+      {% else %}
+      <div class="sdr-kpi-sub">Falta una de las dos series para calcular la diferencia.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="sdr-btn-wrap">
+    <a class="sdr-btn-epd" href="{{ url_for('evolucion_promedios_drt') }}">📈 Evolución de promedios y gráficos (destete · recría · terminación)</a>
+    <p class="sdr-evol-note" style="margin-top:10px;">Apartado con tablas completas y gráficos lineales semanal / mensual (misma lógica de ventana).</p>
+  </div>
+
+  <section class="sdr-section">
+    <h2>Evolución semanal — destete vs recría</h2>
+    <p class="sdr-evol-note">
+      Misma media de las últimas {{ last_weeks }} barras que en estadísticas destete y recría, con datos hasta la fecha de cada fila (columna «Semana ISO» = semana de esa fecha).
+    </p>
+    <div class="sdr-table-wrap sdr-table-scroll">
+      <table class="sdr-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Semana ISO (corte)</th>
+            <th>Mes cal.</th>
+            <th>Prom. destete</th>
+            <th>Prom. recría</th>
+            <th>Dif. (D − R)</th>
+            <th>% s/ destete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_sem_dr %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{{ row.mes_cal }}</td>
+            <td>{{ '%.2f'|format(row.prom_a) }}</td>
+            <td>{{ '%.2f'|format(row.prom_b) }}</td>
+            <td>{{ '%.2f'|format(row.diff) }}</td>
+            <td>{% if row.pct is not none %}{{ '%.2f'|format(row.pct) }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="color:#6b7280;">Sin datos para comparar.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sdr-section">
+    <h2>Evolución semanal — recría vs terminación</h2>
+    <p class="sdr-evol-note">
+      Misma lógica de ventana; el % usa recría como base.
+    </p>
+    <div class="sdr-table-wrap sdr-table-scroll">
+      <table class="sdr-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Semana ISO (corte)</th>
+            <th>Mes cal.</th>
+            <th>Prom. recría</th>
+            <th>Prom. terminación</th>
+            <th>Dif. (R − T)</th>
+            <th>% s/ recría</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_sem_rt %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{{ row.mes_cal }}</td>
+            <td>{{ '%.2f'|format(row.prom_a) }}</td>
+            <td>{{ '%.2f'|format(row.prom_b) }}</td>
+            <td>{{ '%.2f'|format(row.diff) }}</td>
+            <td>{% if row.pct is not none %}{{ '%.2f'|format(row.pct) }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="color:#6b7280;">Sin datos para comparar (falta recría o terminación).</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sdr-section">
+    <h2>Evolución mensual — destete vs recría</h2>
+    <p class="sdr-evol-note">
+      Misma media de las últimas {{ last_months }} barras mensuales que en cada estadística (destete: meses calendario con ceros; recría: últimos {{ last_months }} meses con dato), con datos hasta el fin de ese mes.
+    </p>
+    <div class="sdr-table-wrap sdr-table-scroll">
+      <table class="sdr-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mes (corte)</th>
+            <th>Prom. destete</th>
+            <th>Prom. recría</th>
+            <th>Dif. (D − R)</th>
+            <th>% s/ destete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_mes_dr %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{{ '%.2f'|format(row.prom_a) }}</td>
+            <td>{{ '%.2f'|format(row.prom_b) }}</td>
+            <td>{{ '%.2f'|format(row.diff) }}</td>
+            <td>{% if row.pct is not none %}{{ '%.2f'|format(row.pct) }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="color:#6b7280;">Sin datos para comparar.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sdr-section">
+    <h2>Evolución mensual — recría vs terminación</h2>
+    <p class="sdr-evol-note">
+      Terminación: últimos {{ last_months }} meses calendario con ceros (como destete y el KPI de terminación). El % usa recría como base.
+    </p>
+    <div class="sdr-table-wrap sdr-table-scroll">
+      <table class="sdr-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mes (corte)</th>
+            <th>Prom. recría</th>
+            <th>Prom. terminación</th>
+            <th>Dif. (R − T)</th>
+            <th>% s/ recría</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evolucion_mes_rt %}
+          <tr>
+            <td>{{ row.orden }}</td>
+            <td>{{ row.periodo }}</td>
+            <td>{{ '%.2f'|format(row.prom_a) }}</td>
+            <td>{{ '%.2f'|format(row.prom_b) }}</td>
+            <td>{{ '%.2f'|format(row.diff) }}</td>
+            <td>{% if row.pct is not none %}{{ '%.2f'|format(row.pct) }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="color:#6b7280;">Sin datos para comparar.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sdr-section">
+    <h2>Historial de promedios (últimas visitas)</h2>
+    <div class="sdr-table-wrap">
+      <table class="sdr-table">
+        <thead>
+          <tr>
+            <th>Fecha/hora</th>
+            <th>Prom D sem</th>
+            <th>Prom R sem</th>
+            <th>Diff sem</th>
+            <th>% sem</th>
+            <th>Prom D mes</th>
+            <th>Prom R mes</th>
+            <th>Diff mes</th>
+            <th>% mes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in historial_filas %}
+          <tr>
+            <td>{{ h.guardado_at }}</td>
+            <td>{% if h.prom_dest_sem is not none %}{{ '%.2f'|format(h.prom_dest_sem) }}{% else %}—{% endif %}</td>
+            <td>{% if h.prom_rec_sem is not none %}{{ '%.2f'|format(h.prom_rec_sem) }}{% else %}—{% endif %}</td>
+            <td>{% if h.diff_sem is not none %}{{ '%.2f'|format(h.diff_sem) }}{% else %}—{% endif %}</td>
+            <td>{% if h.pct_sem is not none %}{{ '%.2f'|format(h.pct_sem) }}%{% else %}—{% endif %}</td>
+            <td>{% if h.prom_dest_mes is not none %}{{ '%.2f'|format(h.prom_dest_mes) }}{% else %}—{% endif %}</td>
+            <td>{% if h.prom_rec_mes is not none %}{{ '%.2f'|format(h.prom_rec_mes) }}{% else %}—{% endif %}</td>
+            <td>{% if h.diff_mes is not none %}{{ '%.2f'|format(h.diff_mes) }}{% else %}—{% endif %}</td>
+            <td>{% if h.pct_mes is not none %}{{ '%.2f'|format(h.pct_mes) }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" style="color:#6b7280;">Sin registros aún.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="sdr-note">
+    La evolución de los tres promedios en números y gráficos está en el enlace de arriba. Aquí, las comparativas comparten la misma ventana y fechas de corte.
+  </p>
+</div>
+{% endblock %}

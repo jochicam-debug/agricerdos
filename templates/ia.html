@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}IA · Consultas sobre datos · AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  .ia-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .ia-hero {
+    margin-bottom: 32px;
+  }
+  .ia-hero h1 {
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .ia-hero p {
+    color: var(--text-muted);
+    font-size: 1.15rem;
+    margin: 0;
+    line-height: 1.6;
+  }
+  .ia-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 280px;
+  }
+  .ia-msg {
+    padding: 18px 22px;
+    border-radius: 14px;
+    max-width: 92%;
+    line-height: 1.6;
+    font-size: 1.1rem;
+  }
+  .ia-msg--user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, rgba(14,165,233,.35), rgba(6,182,212,.25));
+    border: 1px solid rgba(14,165,233,.45);
+    color: #f0f9ff;
+  }
+  .ia-msg--bot {
+    align-self: flex-start;
+    background: rgba(30,41,59,.85);
+    border: 1px solid rgba(148,163,184,.3);
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ia-msg--bot.error {
+    border-color: rgba(239,68,68,.4);
+    background: rgba(127,29,29,.2);
+  }
+  .ia-msg strong {
+    color: #7dd3fc;
+  }
+  .ia-input-wrap {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    align-items: flex-end;
+  }
+  .ia-input-wrap textarea {
+    flex: 1;
+    min-height: 60px;
+    max-height: 140px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(148,163,184,.4);
+    background: rgba(15,23,42,.9);
+    color: #f1f5f9;
+    font-size: 1.15rem;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .ia-input-wrap textarea::placeholder {
+    color: #64748b;
+  }
+  .ia-input-wrap textarea:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 2px rgba(14,165,233,.2);
+  }
+  .ia-input-wrap button[type="submit"] {
+    padding: 16px 28px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .ia-input-wrap button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(14,165,233,.4);
+  }
+  .ia-examples {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(148,163,184,.2);
+  }
+  .ia-examples p {
+    font-size: 1.1rem;
+    color: var(--text-soft);
+    margin-bottom: 14px;
+  }
+  .ia-examples .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ia-examples .btns button {
+    padding: 12px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(148,163,184,.45);
+    background: rgba(30,41,59,.6);
+    color: #94a3b8;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ia-examples .btns button:hover {
+    background: rgba(14,165,233,.15);
+    color: #7dd3fc;
+    border-color: rgba(14,165,233,.4);
+  }
+</style>
+
+<div class="ia-page">
+  <div class="ia-hero">
+    <h1>🤖 IA · Consultas sobre datos</h1>
+    <p>Preguntá por mes, sumá meses, compará períodos o pedí los indicadores principales. Escribí «ayuda» para ver ejemplos de lo que puedo consultar.</p>
+  </div>
+
+  <div class="ia-chat" id="chatContainer">
+    {% if not pregunta %}
+    <div class="ia-msg ia-msg--bot" id="welcomeMsg">
+      Hola, preguntame lo que quieras sobre los datos cargados. Ejemplo: "¿Cuántos animales destetamos en diciembre?" o escribí <strong>ayuda</strong>.
+    </div>
+    {% endif %}
+    {% if pregunta %}
+    <div class="ia-msg ia-msg--user">{{ pregunta }}</div>
+    {% endif %}
+    {% if respuesta is not none %}
+    <div class="ia-msg ia-msg--bot">{{ respuesta }}</div>
+    {% endif %}
+  </div>
+
+  <form id="formIA" method="post" action="{{ url_for('misc.ia_view') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="ia-input-wrap">
+      <textarea name="pregunta" id="pregunta" rows="2" required
+        placeholder="Escribí tu pregunta... ej: ¿Cuántas madres inseminamos en octubre?">{{ pregunta or '' }}</textarea>
+      <button type="submit" id="btnEnviar">Enviar</button>
+    </div>
+  </form>
+
+  <div class="ia-examples">
+    <p>Ejemplos de preguntas:</p>
+    <div class="btns">
+      <button type="button" data-q="¿Qué mes tuvimos el mejor índice de preñez?">Mejor mes preñez</button>
+      <button type="button" data-q="Dame los mejores índices">Mejores índices</button>
+      <button type="button" data-q="¿Cuántos animales destetamos en noviembre y diciembre?">Destetados nov y dic</button>
+      <button type="button" data-q="Mejores ventas">Mejor mes ventas</button>
+      <button type="button" data-q="Mejor mes destetes">Mejor mes destetes</button>
+      <button type="button" data-q="Dame los indicadores principales">Indicadores principales</button>
+      <button type="button" data-q="ayuda">Ayuda</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll(".ia-examples button[data-q]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById("pregunta");
+    input.value = btn.getAttribute("data-q");
+    input.focus();
+  });
+});
+</script>
+{% endblock %}

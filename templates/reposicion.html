@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}AgriCerdos - Reposición{% endblock %}
+
+{% block content %}
+
+<div class="container my-4">
+  <h2 class="mb-3">Reposición de Cerdas</h2>
+  <p class="text-muted">
+    Calculá la reposición mensual combinando <strong>programación</strong> (tasa anual) y <strong>bajas reales</strong> del mes.
+  </p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message|safe }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" class="row g-3">
+    <div class="col-md-3">
+      <label class="form-label">Plantel objetivo (madres)</label>
+      <input type="number" class="form-control" name="plantel_obj" min="1" value="{{ plantel_obj }}">
+      {% if activos_excel %}
+      <div class="form-text">Leído de Excel (Madres activas): {{ activos_excel }}</div>
+      {% endif %}
+    </div>
+
+    <!-- NUEVO: Objetivo nuevas madres (a sumar) -->
+    <div class="col-md-3">
+      <label class="form-label">Objetivo nuevas madres (a sumar)</label>
+      <input type="number" class="form-control" name="objetivo_nuevas_madres" min="0" value="{{ objetivo_nuevas_madres or 0 }}">
+      <div class="form-text">Si querés ampliar el plantel, indicá cuántas madres adicionales deseás incorporar.</div>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Tasa anual de reposición</label>
+      <select class="form-select" name="tasa_anual">
+        {% for t in [40,45,50] %}
+          <option value="{{t}}" {% if tasa_anual|int == t %}selected{% endif %}>{{t}} %</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Bajas imprevistas del mes</label>
+      <input type="number" class="form-control" name="bajas_imprevistas" min="0" value="{{ bajas_imprevistas }}">
+      {% if bajas_mes_excel is not none %}
+      <div class="form-text">Estimado por hoja “Bajas” ({{ "%02d"|format(mes) }}/{{ anio }}): {{ bajas_mes_excel }}</div>
+      {% endif %}
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Descartes programados del mes</label>
+      <input type="number" class="form-control" name="descartes_programados" min="0" value="{{ descartes_programados }}">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Ingresos ya planificados del mes</label>
+      <input type="number" class="form-control" name="ingresos_planificados" min="0" value="{{ ingresos_planificados }}">
+      <div class="form-text">Si ya compraste/seleccionaste primerizas este mes, restalas aquí.</div>
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+      <button class="btn btn-primary" name="accion" value="calcular">Calcular</button>
+      <button class="btn btn-success" name="accion" value="guardar">Guardar en Excel</button>
+    </div>
+  </form>
+
+  <hr class="my-4"/>
+
+  <h5 class="mb-3">Resultado</h5>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <tbody>
+      {% for k, v in resumen %}
+        <tr>
+          <th style="width: 45%;">{{ k }}</th>
+          <td>
+            {% if "👉 Reposición total" in k %}
+              <span class="badge bg-{% if rep_total_mes>0 %}success{% else %}secondary{% endif %} fs-6">{{ v }}</span>
+            {% else %}
+              {{ v }}
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="alert alert-info mt-3" role="alert">
+    {{ sugerencia|safe }}
+  </div>
+
+  <h6 class="mt-4">Referencia mensual por tasa anual</h6>
+  <ul class="list-unstyled">
+    {% for k,v in referencia %}
+    <li>• {{ k }} → {{ v }} primerizas/mes</li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% endblock %}

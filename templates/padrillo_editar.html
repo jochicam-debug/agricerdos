@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Editar padrillo - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  body { background-color: #eaf2fb; font-family: 'Segoe UI', sans-serif; }
+  .wrap-pad {
+    background: #fff;
+    border-left: 6px solid #003399;
+    border-right: 6px solid #003399;
+    border-radius: 16px;
+    padding: 28px;
+    margin-top: 32px;
+    max-width: 640px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+  }
+  .wrap-pad h2 { color: #003366; font-weight: 600; }
+  .wrap-pad .form-label,
+  .wrap-pad .form-check-label {
+    color: #0f172a !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .wrap-pad .form-control {
+    color: #0f172a;
+    background-color: #fff;
+    border-color: #94a3b8;
+  }
+  .wrap-pad .text-muted {
+    color: #475569 !important;
+  }
+</style>
+
+<div class="container wrap-pad">
+  <h2 class="mb-3">✏️ Editar padrillo</h2>
+  <p class="text-muted small mb-4">ID interno: {{ row.id }}</p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="mb-3">
+      <label class="form-label" for="codigo">Código <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="codigo" name="codigo" required maxlength="80"
+             value="{{ row.codigo or '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="nombre">Nombre</label>
+      <input type="text" class="form-control" id="nombre" name="nombre" maxlength="200"
+             value="{{ row.nombre or '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="raza">Raza</label>
+      <input type="text" class="form-control" id="raza" name="raza" maxlength="120"
+             value="{{ row.raza or '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="observaciones">Observaciones</label>
+      <textarea class="form-control" id="observaciones" name="observaciones" rows="3" maxlength="2000">{{ row.observaciones or '' }}</textarea>
+    </div>
+    <div class="mb-4 form-check">
+      <input class="form-check-input" type="checkbox" id="activo" name="activo" value="1"
+             {% if row.activo %}checked{% endif %}>
+      <label class="form-check-label" for="activo">Activo</label>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <a href="{{ url_for('listado_padrillos') }}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

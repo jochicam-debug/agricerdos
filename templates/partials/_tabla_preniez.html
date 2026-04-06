@@ -1,0 +1,26 @@
+{% if tabla_preniez and tabla_preniez|length > 0 %}
+<div class="table-responsive">
+  <table class="table table-sm table-striped mb-0">
+    <thead>
+      <tr>
+        <th>Madre</th>
+        <th>Fecha Inseminación</th>
+        <th>Fecha Nacimiento</th>
+        <th>Dif (días)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in tabla_preniez %}
+      <tr>
+        <td>{{ r.madre }}</td>
+        <td>{{ r.fecha_ins.strftime('%d/%m/%Y') if r.fecha_ins }}</td>
+        <td>{{ r.fecha_nac.strftime('%d/%m/%Y') if r.fecha_nac }}</td>
+        <td>{{ r.dif_dias }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="p-3 text-muted">Sin coincidencias en 110–120 días.</div>
+{% endif %}

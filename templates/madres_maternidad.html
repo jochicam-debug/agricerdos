@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Madres a Maternidad - AgriCerdos{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<style>
+    body {
+        background-color: #f2f9ff;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .contenedor-maternidad {
+        background-color: white;
+        border-left: 6px solid #0d6efd;
+        border-right: 6px solid #0d6efd;
+        border-radius: 16px;
+        padding: 30px;
+        margin-top: 40px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .contenedor-maternidad h2 {
+        color: #003366;
+        margin-bottom: 25px;
+        font-weight: 600;
+    }
+
+    .table-maternidad {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .table th, .table td {
+        font-size: 1.05rem;
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    .table-maternidad th {
+        background-color: #007bff;
+        color: white;
+        box-shadow: inset 0 -2px 0 #0056b3;
+    }
+
+    .table-maternidad tbody tr:hover {
+        background-color: #e9f4ff;
+    }
+
+    .madre-link {
+        font-weight: bold;
+        color: #0056b3;
+        text-decoration: none;
+    }
+
+    .madre-link:hover {
+        text-decoration: underline;
+        color: #003366;
+    }
+
+    .badge-critico {
+        background-color: #dc3545;
+        font-size: 0.9rem;
+    }
+
+    .badge-pronto {
+        background-color: #ffc107;
+        font-size: 0.9rem;
+    }
+
+    .badge-normal {
+        background-color: #28a745;
+        font-size: 0.9rem;
+    }
+
+    .grupo-semana {
+        background-color: #d9f4fb;
+        font-weight: bold;
+        color: #003366;
+    }
+</style>
+
+<div class="container contenedor-maternidad">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🐷 Madres Próximas a Maternidad</h2>
+        <a href="{{ url_for('ver_inseminacion') }}" class="btn btn-outline-primary">⬅️ Volver a Inseminaciones</a>
+    </div>
+
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label">Fecha estimada de parto - desde</label>
+            <input type="date" name="inicio" class="form-control" value="{{ inicio_filtro }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Fecha estimada de parto - hasta</label>
+            <input type="date" name="fin" class="form-control" value="{{ fin_filtro }}">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+        </div>
+    </form>
+
+    {% if cantidad_madres is not none %}
+        <div class="alert alert-info">
+            Se encontraron <strong>{{ cantidad_madres }}</strong> madres con parto estimado en el rango seleccionado.
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-maternidad">
+            <thead>
+                <tr>
+                    {% for col in columnas %}
+                        <th>{{ col|capitalize }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for grupo in grupos %}
+                    <tr class="grupo-semana">
+                        <td colspan="{{ columnas|length }}">
+                            <i class="bi bi-calendar-week"></i> Semana {{ grupo.semana }} - {{ grupo.año }}
+                        </td>
+                    </tr>
+                    {% for fila in grupo.datos %}
+                        <tr>
+                            {% for col in columnas %}
+                                {% if col == 'madre' %}
+                                    <td><a href="{{ url_for('madre_ficha', nombre=fila[col]) }}" class="madre-link">{{ fila[col] }}</a></td>
+                                {% elif col == 'diasgestacion' %}
+                                    <td>
+                                        <span class="badge 
+                                            {% if fila[col] >= 112 %}badge-critico
+                                            {% elif fila[col] >= 110 %}badge-pronto
+                                            {% else %}badge-normal{% endif %}">{{ fila[col] }} días</span>
+                                    </td>
+                                {% else %}
+                                    <td>{{ fila[col] if fila[col] else '–' }}</td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

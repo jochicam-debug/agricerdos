@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        header img {
+            height: 60px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .fecha {
+            font-size: 14px;
+            color: #666;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #999;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #e3f2fd;
+        }
+        tr.fila-total {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="{{ logo_path }}" alt="Logo AgriCerdos">
+        <div>
+            <h1>{{ titulo }}</h1>
+            <div class="fecha">📅 Exportado: {{ fecha_export }}</div>
+        </div>
+    </header>
+
+    <table>
+        <thead>
+            <tr>
+                {% for col in columnas %}
+                    <th>{{ col }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for fila in datos %}
+                <tr class="{% if fila['Etapa'] == 'Σ Total' %}fila-total{% endif %}">
+                    {% for col in columnas %}
+                        <td>{{ fila[col] }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

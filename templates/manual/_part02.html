@@ -1,0 +1,171 @@
+{% from 'manual/_macros.html' import captura %}
+
+<h2 id="nacimientos">5. Nacimientos (submenú completo)</h2>
+
+<h3>5.1 Eventos</h3>
+<p><span class="ruta">/nacimientos</span> · <span class="ruta">/nacimientos/nuevo</span> · edición/eliminación por id</p>
+{{ captura('nacimientos_eventos', 'Listado de eventos de nacimiento', 'Tabla principal con columnas típicas: madre, fecha, nacidos vivos, destetados, pesos.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Objetivo</th><td>Registrar cada parto por madre y fecha.</td></tr>
+  <tr><th scope="row">Muestra / edita</th><td>Historial de partos; formulario de alta y edición con campos según plantilla (nacidos vivos, destetados, peso camada, peso promedio, observaciones).</td></tr>
+  <tr><th scope="row">Tablas</th><td>Lectura/escritura principal: <code>nacimientos</code>.</td></tr>
+  <tr><th scope="row">Cálculos en otras pantallas</th><td>Indicadores y estadísticas agregan y limpian estas filas (excluyen texto tipo “total”, validan rangos de nacidos/destetados).</td></tr>
+  <tr><th scope="row">Impacto</th><td>Alimenta indicadores, DNP, ficha madre, estadísticas y peso lechones.</td></tr>
+  <tr><th scope="row">Errores comunes</th><td>Madre duplicada mismo día con datos distintos; valores de resumen pegados desde Excel; destetados &gt; nacidos vivos sin justificación.</td></tr>
+  <tr><th scope="row">Recomendaciones</th><td>Una fila por evento real; normalizar número de madre igual que en inseminación.</td></tr>
+</tbody></table>
+
+<h3>5.2 Estadísticas</h3>
+<p><span class="ruta">/estadisticas_nacimientos</span></p>
+{{ captura('nacimientos_estadisticas', 'Estadísticas de nacimientos (gráficos fijos)', 'Incluir al menos un gráfico Plotly y leyendas visibles.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Qué muestra</th><td>Gráficos Plotly generados en servidor a partir de <code>nacimientos</code> depurados.</td></tr>
+  <tr><th scope="row">Cálculos</th><td>Agregaciones por semana/mes/categorías definidas en backend; no editás datos acá.</td></tr>
+  <tr><th scope="row">Utilidad</th><td>Tendencias estables para informes de gestión.</td></tr>
+</tbody></table>
+
+<h3>Gráfico: tasa de destete mensual</h3>
+<p>Suele mostrarse junto a otras estadísticas de nacimientos/destete: barras por mes, línea de <strong>objetivo</strong> y <strong>promedio</strong>, colores según cumplimiento.</p>
+{{ captura('nacimientos_tasa_destete_mensual', 'Tasa de destete mensual', 'Gráfico mensual con % en eje Y y leyenda Cumple / No cumple.') }}
+
+<h3>5.3 Estadísticas dinámicas</h3>
+<p><span class="ruta">/estadisticas_nacimientos_dinamicas</span></p>
+{{ captura('nacimientos_estadisticas_dinamicas', 'Estadísticas dinámicas de nacimientos', 'Mostrar filtros superiores y el gráfico principal.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Qué permite</th><td>Filtrar dimensiones y fechas; el gráfico se recalcula en cliente/servidor según implementación. Clic en barras puede disparar zoom o detalle (Plotly).</td></tr>
+  <tr><th scope="row">Interpretación</th><td>Comparar subperíodos o subconjuntos sin exportar; verificar que el filtro aplicado aparece explícito antes de concluir.</td></tr>
+</tbody></table>
+
+<h3>5.4 Peso lechones</h3>
+<p><span class="ruta">/peso_lechones</span> (reportes)</p>
+{{ captura('nacimientos_peso_lechones', 'Informe peso lechones', 'Tabla o gráfico de pesos según la vista real.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Datos</th><td>Deriva de <code>nacimientos</code> y campos de peso (camada, promedio, observaciones parseadas en otros módulos).</td></tr>
+</tbody></table>
+
+<h3>5.5 Informes PDF</h3>
+<p><span class="ruta">/nacimientos/informe_pdf</span> — generación de PDF de nacimientos con parámetros de descarga.</p>
+{{ captura('nacimientos_informe_pdf', 'Informe PDF nacimientos (vista previa o parámetros)', 'Pantalla o PDF abierto en lector.') }}
+
+<h2 id="inseminacion">6. Inseminación (submenú completo)</h2>
+
+<h3>6.1 Registro</h3>
+<p><span class="ruta">/inseminaciones</span></p>
+{{ captura('inseminacion_registro', 'Registro de inseminaciones', 'Tabla de servicios con fechas, madre, padrillo o dosis.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>inseminacion</code> (o nombre resuelto automáticamente en código).</td></tr>
+  <tr><th scope="row">Acciones</th><td>Nueva (<span class="ruta">/inseminaciones/nuevo</span>), editar, eliminar; acción POST <span class="ruta">/normalizar_madres</span> para homogeneizar el campo madre.</td></tr>
+  <tr><th scope="row">Impacto</th><td>Base para preñez, intervalos, auditoría y cruces con nacimientos en indicadores.</td></tr>
+  <tr><th scope="row">Errores comunes</th><td>Madre con formato distinto (“204” vs “0204”); fechas fuera de orden operativo.</td></tr>
+</tbody></table>
+
+<h3>6.2 Padrillos</h3>
+<p><span class="ruta">/inseminaciones/padrillos</span></p>
+{{ captura('inseminacion_padrillos', 'Padrillos y extracciones', 'Vista de dosis y extracciones.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Datos</th><td>Catálogo y movimientos de semen; tablas dedicadas creadas/gestionadas por el módulo (extracciones, stock semen).</td></tr>
+</tbody></table>
+
+<h3>6.3 Listado padrillos</h3>
+<p><span class="ruta">/inseminaciones/padrillos/listado</span></p>
+{{ captura('inseminacion_listado_padrillos', 'Listado de padrillos', 'Tabla de padrillos con acciones editar/eliminar si aplica.') }}
+
+<h3>6.4 Estadísticas</h3>
+<p><span class="ruta">/estadisticas_inseminacion</span></p>
+{{ captura('inseminacion_estadisticas', 'Estadísticas de inseminación', 'Gráfico principal (imagen) y tarjetas numéricas.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tecnología</th><td>Gráfico rasterizado (matplotlib → PNG en base64 en plantilla).</td></tr>
+  <tr><th scope="row">Utilidad</th><td>Ver volumen y distribución de servicios sin editar datos.</td></tr>
+</tbody></table>
+
+<h3>6.5 Madres a maternidad</h3>
+<p><span class="ruta">/madres_maternidad</span> (también en menú Madres)</p>
+{{ captura('inseminacion_madres_maternidad', 'Madres a maternidad', 'Listado o reporte de madres próximas a maternidad.') }}
+
+<h3>6.6 Informe madres inseminadas</h3>
+<p><span class="ruta">/informe_madres_inseminadas</span></p>
+{{ captura('inseminacion_informe_madres', 'Informe madres inseminadas', 'Vista tabular o resumen.') }}
+
+<h3>6.7 Auditoría tasa de preñez</h3>
+<p><span class="ruta">/inseminacion/auditoria-preniez</span></p>
+{{ captura('inseminacion_auditoria_preniez', 'Auditoría tasa de preñez semanal', 'Tabla o gráfico de auditoría.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Objetivo</th><td>Contraste semanal entre servicios y confirmaciones de preñez/partos según lógica del informe.</td></tr>
+  <tr><th scope="row">Depende de</th><td>Inseminación + nacimientos coherentes.</td></tr>
+</tbody></table>
+
+<h2 id="madres">7. Madres (submenú completo)</h2>
+
+<h3>7.1 Listado</h3>
+<p><span class="ruta">/madres</span> · ficha <span class="ruta">/ficha_madre/&lt;nombre&gt;</span> · edición</p>
+{{ captura('madres_listado', 'Listado de madres', 'Tabla con estado y enlaces a ficha.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>madres</code> y cruces con eventos para fichas.</td></tr>
+  <tr><th scope="row">Ficha</th><td>Muestra ciclos IA → DNP → parto como franjas visuales cuando hay datos.</td></tr>
+</tbody></table>
+
+<h3>Ficha de madre — resumen y métricas</h3>
+<p>Vista al abrir una madre desde el listado: ingreso, genética, estado, DNP, promedios de nacidos/destete, resumen por año e historial de partos.</p>
+{{ captura('madres_ficha_madre', 'Ficha de madre (cabecera y tablas)', 'Captura de la ficha con tarjetas superiores y tabla de eventos de nacimiento.') }}
+
+<h3>Ficha de madre — inseminaciones y gráfico de ciclos</h3>
+<p>Tabla de inseminaciones con DNP por ciclo y franja visual Inseminación → días caídos → Parto (nacidos / destetados).</p>
+{{ captura('madres_ficha_ciclos_reproduccion', 'Ficha de madre — ciclos reproductivos', 'Tabla de inseminaciones y gráfico de ciclos.') }}
+
+<h3>7.2 DNP</h3>
+<p><span class="ruta">/madres/dnp</span></p>
+{{ captura('madres_dnp', 'DNP (días no productivos)', 'Vista de indicadores DNP.') }}
+
+<h3>7.3 Días caídos</h3>
+<p><span class="ruta">/estadisticas_dias_caidos</span></p>
+{{ captura('madres_dias_caidos', 'Estadísticas días caídos', 'Reporte asociado a reportes blueprint.') }}
+
+<h3>7.4 Producción por genética</h3>
+<p><span class="ruta">/produccion_por_genetica</span></p>
+{{ captura('madres_produccion_genetica', 'Producción por genética', 'Dos gráficos Plotly si están visibles.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Datos</th><td>Cruce de registros reproductivos con información genética según columnas disponibles en madres/servicios.</td></tr>
+</tbody></table>
+
+<h3>7.5 Reposición</h3>
+<p><span class="ruta">/reposicion</span></p>
+{{ captura('madres_reposicion', 'Reposición de hembras', 'Formulario o tabla de reposición.') }}
+
+<h3>7.6 Madres en maternidad</h3>
+<p>Mismo destino que 6.5; conviene una sola captura referenciada dos veces en documentación impresa.</p>
+
+<h2 id="crecimiento">8. Destete, recría y terminación</h2>
+
+<h3>8.1 Destete — Registro</h3>
+<p><span class="ruta">/destete</span> · <span class="ruta">/add_destete</span> · edición/eliminación</p>
+{{ captura('destete_registro', 'Registro de destete', 'Tabla con fecha, sector, cantidad, pesos.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>destete</code>.</td></tr>
+  <tr><th scope="row">Cálculos derivados</th><td>Promedios de peso si cantidad y peso total son coherentes; estadísticas agregan por mes/semana.</td></tr>
+  <tr><th scope="row">Herramientas</th><td>Depuración de duplicados (ruta POST dedicada); exportar <span class="ruta">/exportar_destete</span>.</td></tr>
+</tbody></table>
+
+<h3>8.2 Destete — Estadísticas</h3>
+<p><span class="ruta">/estadisticas_destete</span></p>
+{{ captura('destete_estadisticas', 'Estadísticas de destete', 'Gráficos o tablas resumen.') }}
+
+<h3>8.3 Recría — Registro y estadísticas</h3>
+<p><span class="ruta">/recria</span> · <span class="ruta">/add_recria</span> · <span class="ruta">/estadisticas_recria</span></p>
+{{ captura('recria_registro', 'Registro de recría', 'Similar a destete: fecha, sector, cantidad, peso.') }}
+{{ captura('recria_estadisticas', 'Estadísticas de recría', 'Vista estadística.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>recria</code>.</td></tr>
+</tbody></table>
+
+<h3>8.4 Terminación — Registro y estadísticas</h3>
+<p><span class="ruta">/ver_terminacion</span> · <span class="ruta">/agregar_terminacion</span> · <span class="ruta">/estadisticas_terminacion</span></p>
+{{ captura('terminacion_registro', 'Registro de terminación', 'Ingresos a engorde / terminación.') }}
+{{ captura('terminacion_estadisticas', 'Estadísticas de terminación', 'Resúmenes de engorde.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Tabla</th><td><code>terminacion</code>.</td></tr>
+  <tr><th scope="row">Impacto</th><td>Dashboard “capones a venta” y alertas de salida usan fechas y cantidades de terminación.</td></tr>
+</tbody></table>
+
+<h3>8.5 Seguimiento cruzado</h3>
+<p><span class="ruta">/seguimiento-destete-recria</span> · <span class="ruta">/evolucion-promedios-drt</span> — lecturas combinadas de destete y recría para seguimiento de transición.</p>
+{{ captura('crecimiento_seguimiento_drt', 'Seguimiento destete–recría', 'Vista combinada si existe gráfico.') }}

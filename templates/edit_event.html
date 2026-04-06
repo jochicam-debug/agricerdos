@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>✏️ Editar Evento</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+        function updateCalculations() {
+            const fecha = new Date(document.getElementById('fecha').value);
+            if (!isNaN(fecha)) {
+                const destete = new Date(fecha);
+                destete.setDate(fecha.getDate() + 21);
+                document.getElementById('fecha_destete').value = destete.toISOString().split('T')[0];
+
+                const hoy = new Date();
+                const diffDias = Math.round((destete - fecha) / (1000 * 60 * 60 * 24));
+                document.getElementById('dias_info').innerText = `🕒 Días entre parto y destete: ${diffDias} días`;
+            }
+
+            const nacidos = parseInt(document.getElementById('nacidos').value) || 0;
+            const peso = parseFloat(document.getElementById('peso_camada').value) || 0;
+            const promedio = nacidos > 0 ? (peso / nacidos).toFixed(2) : "";
+            document.getElementById('peso_promedio').value = promedio;
+        }
+
+        window.onload = function () {
+            updateCalculations();
+            const msg = document.getElementById('cartel_guardado');
+            if (msg) msg.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</head>
+<body class="bg-light py-4">
+
+<div class="container">
+
+    {% if guardado %}
+    <div id="cartel_guardado" class="alert alert-success text-center">
+        ✅ Cambios guardados correctamente.<br><br>
+        <a href="{{ url_for('nacimientos.nacimientos') }}" class="btn btn-outline-primary me-2">← Volver a Nacimientos</a>
+        <a href="{{ url_for('ver_madre', nombre=event['Madre']) }}" class="btn btn-outline-secondary">🐖 Ver eventos de {{ event['Madre'] }}</a>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title text-center mb-4">✏️ Editar Evento de Nacimiento</h2>
+
+            <form method="post">
+                <div class="mb-3">
+                    <label for="fecha" class="form-label">📅 Fecha</label>
+                    <input type="date" id="fecha" name="fecha" class="form-control" value="{{ event['Fecha'] }}" onchange="updateCalculations()" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="madre" class="form-label">🐷 Madre</label>
+                    <input type="text" id="madre" name="madre" class="form-control" value="{{ event['Madre'] }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="padrillo" class="form-label">🐗 Padrillo</label>
+                    <input type="text" id="padrillo" name="padrillo" class="form-control" value="{{ event['Padrillo'] }}">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="nacidos" class="form-label">👶 Nacidos Vivos</label>
+                        <input type="number" id="nacidos" name="nacidos" class="form-control" min="0" value="{{ event['Nacidos Vivos'] }}" onchange="updateCalculations()" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="muertos" class="form-label">💀 Muertos</label>
+                        <input type="number" id="muertos" name="muertos" class="form-control" min="0" value="{{ event['Muertos'] }}">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="destetados" class="form-label">🍼 Destetados</label>
+                        <input type="number" id="destetados" name="destetados" class="form-control" min="0" value="{{ event['Destetados'] }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="peso_camada" class="form-label">⚖️ Peso Camada (kg)</label>
+                    <input type="number" step="0.01" min="0" id="peso_camada" name="peso_camada" class="form-control" value="{{ event['Peso camada'] }}" onchange="updateCalculations()" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fecha_destete" class="form-label">📅 Fecha de Destete</label>
+                        <input type="date" id="fecha_destete" name="fecha_destete" class="form-control" value="{{ event['fecha Destete'] }}" readonly>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="peso_promedio" class="form-label">⚖️ Peso Promedio</label>
+                        <input type="text" id="peso_promedio" name="peso_promedio" class="form-control" value="{{ event['Peso Promedio'] }}" readonly>
+                    </div>
+                </div>
+
+                <p id="dias_info" class="text-muted text-center small mb-3"></p>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+                    <a href="{{ url_for('nacimientos.nacimientos') }}" class="btn btn-secondary">❌ Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}➕ Agregar Evento de Nacimiento{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    {% if guardado %}
+    <div class="alert alert-success text-center">
+        ✅ Evento guardado correctamente.<br><br>
+        <a href="{{ url_for('nacimientos.nacimientos') }}" class="btn btn-outline-primary">← Volver a Nacimientos</a>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title text-center mb-4">➕ Agregar Evento de Nacimiento</h2>
+
+            <form method="post">
+                <div class="mb-3">
+                    <label for="fecha" class="form-label">📅 Fecha</label>
+                    <input type="date" id="fecha" name="fecha" class="form-control" onchange="updateCalculations()" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="madre" class="form-label">🐷 Madre</label>
+                    <input type="text" id="madre" name="madre" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="padrillo" class="form-label">🐗 Padrillo</label>
+                    <input type="text" id="padrillo" name="padrillo" class="form-control">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="nacidos" class="form-label">👶 Nacidos Vivos</label>
+                        <input type="number" id="nacidos" name="nacidos" class="form-control" min="0" onchange="updateCalculations()" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="muertos" class="form-label">💀 Muertos</label>
+                        <input type="number" id="muertos" name="muertos" class="form-control" min="0" value="0">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="destetados" class="form-label">🍼 Destetados</label>
+                        <input type="number" id="destetados" name="destetados" class="form-control" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="peso_camada" class="form-label">⚖️ Peso Camada (kg)</label>
+                    <input type="number" step="0.01" min="0" id="peso_camada" name="peso_camada" class="form-control" onchange="updateCalculations()" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fecha_destete" class="form-label">📅 Fecha de Destete</label>
+                        <input type="date" id="fecha_destete" name="fecha_destete" class="form-control" readonly>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="peso_promedio" class="form-label">⚖️ Peso Promedio</label>
+                        <input type="text" id="peso_promedio" name="peso_promedio" class="form-control" readonly>
+                    </div>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-success">💾 Guardar Evento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function updateCalculations() {
+      const fechaInput = document.getElementById('fecha');
+      const desteteInput = document.getElementById('fecha_destete');
+      const nacidosInput = document.getElementById('nacidos');
+      const pesoCamadaInput = document.getElementById('peso_camada');
+      const pesoPromedioInput = document.getElementById('peso_promedio');
+
+      const fecha = new Date(fechaInput.value);
+      if (!isNaN(fecha)) {
+          const destete = new Date(fecha);
+          destete.setDate(fecha.getDate() + 21);
+          desteteInput.value = destete.toISOString().split('T')[0];
+      }
+
+      const nacidos = parseInt(nacidosInput.value) || 0;
+      const peso = parseFloat(pesoCamadaInput.value) || 0;
+      const promedio = nacidos > 0 ? (peso / nacidos).toFixed(2) : "";
+      pesoPromedioInput.value = promedio;
+  }
+</script>
+{% endblock %}

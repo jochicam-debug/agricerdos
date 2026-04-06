@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+{% block title %}Destete – AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  .destete-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+  }
+
+  .destete-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .destete-header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-main, #e5e7eb);
+    margin: 0;
+  }
+
+  .destete-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .destete-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.15s, opacity 0.15s;
+  }
+
+  .destete-actions a:hover { opacity: 0.9; }
+
+  .destete-btn-add {
+    background: var(--accent-green, #22c55e);
+    color: #fff;
+    border: none;
+  }
+
+  .destete-btn-stat {
+    background: rgba(148, 163, 184, 0.2);
+    color: var(--text-main, #e5e7eb);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+
+  .destete-btn-export {
+    background: transparent;
+    color: var(--text-muted, #9ca3af);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+  }
+
+  .destete-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+
+  .destete-filters label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--text-muted, #9ca3af);
+  }
+
+  .destete-filters input {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.8125rem;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 6px;
+    color: var(--text-main, #e5e7eb);
+    min-width: 110px;
+  }
+
+  .destete-filters input::placeholder { color: rgba(148, 163, 184, 0.5); }
+  .destete-filters input:focus {
+    outline: none;
+    border-color: var(--accent-blue, #0ea5e9);
+  }
+
+  .destete-filters button[type="submit"] {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    background: rgba(14, 165, 233, 0.25);
+    color: var(--accent-blue-soft, #22d3ee);
+    border: 1px solid rgba(14, 165, 233, 0.4);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .destete-filters button[type="submit"]:hover {
+    background: rgba(14, 165, 233, 0.35);
+  }
+
+  .destete-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .destete-table-wrap {
+    max-height: 65vh;
+    overflow: auto;
+  }
+
+  .destete-table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+  .destete-table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .destete-table-wrap::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 4px;
+  }
+
+  .destete-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .destete-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-muted, #9ca3af);
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .destete-table td {
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    color: var(--text-main, #e5e7eb);
+  }
+
+  .destete-table tbody tr:hover td {
+    background: rgba(148, 163, 184, 0.06);
+  }
+
+  .destete-table .destete-num { font-variant-numeric: tabular-nums; }
+
+  .destete-chip {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border-radius: 6px;
+  }
+
+  .destete-chip-ok   { background: rgba(34, 197, 94, 0.2);  color: #4ade80; }
+  .destete-chip-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .destete-chip-bad  { background: rgba(239, 68, 68, 0.2);  color: #f87171; }
+
+  .destete-actions-cell {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .destete-actions-cell a,
+  .destete-actions-cell button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: none;
+    background: rgba(148, 163, 184, 0.15);
+    color: var(--text-muted, #9ca3af);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .destete-actions-cell a:hover,
+  .destete-actions-cell button:hover {
+    background: rgba(148, 163, 184, 0.25);
+    color: var(--text-main, #e5e7eb);
+  }
+
+  .destete-actions-cell .destete-del:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+  }
+
+  /* Resúmenes: contraste alto, muy distintivos */
+  .destete-row-summary td {
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 2px solid rgba(0,0,0,0.2);
+    vertical-align: middle;
+  }
+
+  .destete-row-summary td:first-child {
+    border-left: 8px solid;
+    padding-left: 1rem;
+  }
+
+  .destete-summary-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    margin-right: 0.6rem;
+  }
+
+  .destete-row-summary.week td {
+    background: linear-gradient(90deg, rgba(6, 182, 212, 0.5), rgba(14, 165, 233, 0.35)) !important;
+    color: #fff;
+  }
+  .destete-row-summary.week td:first-child { border-left-color: #06b6d4; }
+  .destete-row-summary.week .destete-summary-badge {
+    background: rgba(6, 182, 212, 0.9);
+    color: #0c1222;
+  }
+
+  .destete-row-summary.month td {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.5), rgba(245, 158, 11, 0.35)) !important;
+    color: #fff;
+  }
+  .destete-row-summary.month td:first-child { border-left-color: #d97706; }
+  .destete-row-summary.month .destete-summary-badge {
+    background: rgba(217, 119, 6, 0.9);
+    color: #0c1222;
+  }
+
+  .destete-row-summary.year td {
+    background: linear-gradient(90deg, rgba(5, 150, 105, 0.5), rgba(16, 185, 129, 0.35)) !important;
+    color: #fff;
+  }
+  .destete-row-summary.year td:first-child { border-left-color: #059669; }
+  .destete-row-summary.year .destete-summary-badge {
+    background: rgba(16, 185, 129, 0.9);
+    color: #0c1222;
+  }
+
+  .destete-row-summary.general td {
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.5), rgba(168, 85, 247, 0.35)) !important;
+    color: #fff;
+  }
+  .destete-row-summary.general td:first-child { border-left-color: #7e22ce; }
+  .destete-row-summary.general .destete-summary-badge {
+    background: rgba(168, 85, 247, 0.9);
+    color: #fff;
+  }
+
+  .destete-row-summary:hover td {
+    filter: brightness(1.1);
+  }
+
+  .destete-row-summary:not(.week):not(.month):not(.year):not(.general) td {
+    background: rgba(100, 116, 139, 0.4) !important;
+    color: #e2e8f0;
+  }
+  .destete-row-summary:not(.week):not(.month):not(.year):not(.general) td:first-child {
+    border-left-color: #64748b;
+  }
+
+  .destete-empty {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted, #9ca3af);
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 768px) {
+    .destete-header { flex-direction: column; align-items: flex-start; }
+    .destete-table { font-size: 0.8125rem; }
+    .destete-table th, .destete-table td { padding: 0.5rem 0.6rem; }
+  }
+</style>
+
+<div class="destete-page main-shell">
+  <div class="destete-header">
+    <h1>Destete</h1>
+    <div class="destete-actions">
+      <a class="destete-btn-add" href="{{ url_for('add_destete') }}">+ Nuevo</a>
+      <a class="destete-btn-stat" href="{{ url_for('estadisticas_destete') }}">Estadísticas</a>
+      <a class="destete-btn-stat" href="{{ url_for('poblacion.poblacion', precarga='muerte_destete') }}" title="Registrar bajas en población (etapa Destete)">📉 Muerte (población)</a>
+      <a class="destete-btn-export" href="{{ url_for('exportar_destete') }}">Exportar</a>
+      <form method="post" action="{{ url_for('destete_depurar_duplicados') }}" style="display:inline;" onsubmit="return confirm('Se eliminarán filas repetidas con la misma fecha (día calendario), sector, cantidad y peso total redondeado a 2 decimales. Se conserva el registro con id más bajo. ¿Continuar?');">
+        <button type="submit" class="destete-btn-stat" style="border-color:rgba(251,191,36,0.5); color:#fbbf24;">Depurar duplicados</button>
+      </form>
+    </div>
+  </div>
+
+  {% if destete_duplicados_extra|default(0)|int > 0 %}
+  <div class="alert alert-warning border-0 mb-3" style="background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.45)!important; color:#fcd34d; border-radius:10px; font-size:0.9rem;">
+    <strong>Posibles duplicados en la tabla <code>destete</code>:</strong> hay <strong>{{ destete_duplicados_extra }}</strong> fila(s) de más que repiten la misma combinación (día + sector + cantidad + peso total). Eso puede inflar totales en estadísticas. Usá <strong>Depurar duplicados</strong> o borrá manualmente.
+  </div>
+  {% endif %}
+
+  <form method="get" action="{{ url_for('ver_destete') }}" class="destete-filters">
+    <label>Desde <input type="date" name="fecha_desde" value="{{ request.args.get('fecha_desde','') }}"></label>
+    <label>Hasta <input type="date" name="fecha_hasta" value="{{ request.args.get('fecha_hasta','') }}"></label>
+    <label>Peso mín <input type="number" step="0.01" name="peso_min" value="{{ request.args.get('peso_min','') }}" placeholder="kg"></label>
+    <label>Peso máx <input type="number" step="0.01" name="peso_max" value="{{ request.args.get('peso_max','') }}" placeholder="kg"></label>
+    <label>Cant mín <input type="number" name="cant_min" value="{{ request.args.get('cant_min','') }}"></label>
+    <label>Cant máx <input type="number" name="cant_max" value="{{ request.args.get('cant_max','') }}"></label>
+    <button type="submit">Filtrar</button>
+  </form>
+
+  {% if diag %}
+  <details class="destete-diag" style="margin-bottom:1rem; padding:0.6rem 0.8rem; background:rgba(15,23,42,0.7); border-radius:8px; border:1px solid rgba(148,163,184,0.25); font-size:0.85rem; color:#9ca3af;">
+    <summary style="cursor:pointer; font-weight:600;">📋 Datos en la tabla destete</summary>
+    <div style="margin-top:0.5rem; line-height:1.6;">
+      {% if diag.error %}
+        <p style="color:#f87171;">Error: {{ diag.error }}</p>
+      {% else %}
+        <p>Registros en BD: <strong>{{ diag.total_bd }}</strong></p>
+        <p>Rango de fechas (texto en BD): desde <strong>{{ diag.fecha_min_raw }}</strong> hasta <strong>{{ diag.fecha_max_raw }}</strong></p>
+        {% if diag.fecha_sample %}
+          <p>Últimas fechas en BD (muestra): {{ diag.fecha_sample|join(', ') }}</p>
+        {% endif %}
+        {% if diag.filas_descartadas_fecha is defined and diag.filas_descartadas_fecha > 0 %}
+          <p style="color:#fbbf24;">⚠️ {{ diag.filas_descartadas_fecha }} fila(s) descartada(s) por fecha inválida.</p>
+        {% endif %}
+        {% if diag.filas_tras_filtro is defined and diag.filas_tras_filtro == 0 and diag.total_bd > 0 %}
+          <p style="color:#fbbf24;">Con los filtros aplicados no hay registros. Probá ampliar el rango de fechas.</p>
+        {% endif %}
+        <p style="font-size:0.8rem; margin-top:0.4rem;">Si esperabas ver datos de 2026 y la fecha máxima es 2025, esos registros no están en la tabla.</p>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+
+  <div class="destete-card">
+    <div class="destete-table-wrap">
+      <table class="destete-table">
+        <thead>
+          <tr>
+            <th>Resumen</th>
+            <th>Fecha</th>
+            <th>Cant.</th>
+            <th>Peso total</th>
+            <th>Peso prom.</th>
+            <th>Sector</th>
+            <th>Venta</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in data %}
+            {% set resumen = row['Resumenes'] %}
+            {% if resumen %}
+              {% set res_lower = resumen|lower %}
+              {% set clase_resumen =
+                'week' if 'semana' in res_lower else
+                'month' if 'mes' in res_lower else
+                'year' if 'anual' in res_lower else
+                'general' if 'general' in res_lower else '' %}
+              {% set venta_txt = row.get('Fecha Venta', '') if (row is mapping and 'semana' in res_lower) else '' %}
+
+              <tr class="destete-row-summary {{ clase_resumen }}">
+                <td>
+                  <span class="destete-summary-badge">{% if 'semana' in res_lower %}Semana{% elif 'mes' in res_lower %}Mes{% elif 'anual' in res_lower %}Año{% elif 'general' in res_lower %}Total{% endif %}</span>
+                  {{ resumen }}
+                </td>
+                <td>{{ row['FechaStr'] if row['Fecha'] else '' }}</td>
+                <td class="destete-num">{{ row['Cantidad'] }}</td>
+                <td class="destete-num">{{ '%.2f'|format(row['Peso Total']) if row['Peso Total'] is not none else '—' }}</td>
+                <td class="destete-num">{{ '%.2f'|format(row['Peso Promedio']) if row['Peso Promedio'] is not none else '—' }}</td>
+                <td>{{ row['Sector'] or '' }}</td>
+                <td>{{ venta_txt or '—' }}</td>
+                <td></td>
+              </tr>
+            {% else %}
+              {% set pp = row['Peso Promedio'] if row['Peso Promedio'] is not none else none %}
+              <tr>
+                <td></td>
+                <td>{{ row['Fecha'].strftime('%Y-%m-%d') if row['Fecha'] and row['Fecha'].strftime is defined else (row['Fecha'] if row['Fecha'] else '') }}</td>
+                <td class="destete-num"><strong>{{ row['Cantidad'] }}</strong></td>
+                <td class="destete-num">{{ '%.2f'|format(row['Peso Total']) if row['Peso Total'] is not none else '—' }}</td>
+                <td class="destete-num">
+                  {% if pp is not none %}
+                    <span class="destete-chip destete-chip-{{ 'ok' if pp >= 6 else ('warn' if pp >= 4.5 else 'bad') }}">{{ '%.2f'|format(pp) }}</span>
+                  {% else %}—{% endif %}
+                </td>
+                <td>{{ row['Sector'] or '' }}</td>
+                <td>—</td>
+                <td>
+                  {% if row['id'] is not none %}
+                    <div class="destete-actions-cell">
+                      <a href="{{ row.get('edit_url') or url_for('edit_destete', event_id=row['id']) }}" title="Editar">✏</a>
+                      <form action="{{ row.get('delete_url') or url_for('delete_destete', event_id=row['id']) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Eliminar este registro?');">
+                        <button type="submit" class="destete-del" title="Eliminar">🗑</button>
+                      </form>
+                    </div>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if data|length == 0 %}
+      <div class="destete-empty">No hay registros para los filtros aplicados.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

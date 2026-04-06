@@ -1,0 +1,49 @@
+# Docker Compose para distribucion comercial
+# Sin volume mount: la app viene incluida en la imagen (build)
+# Los datos de PostgreSQL persisten en volumen nombrado
+services:
+  web:
+    build: .
+    image: agricerdos:latest
+    container_name: agricerdos-web
+    ports:
+      - "5000:5000"
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: agricerdos
+      PGUSER: postgres
+      PGPASSWORD: ${PGPASSWORD:-agricerdos2025}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - agricerdos-net
+
+  db:
+    image: postgres:15-alpine
+    container_name: agricerdos-db
+    restart: always
+    environment:
+      POSTGRES_DB: agricerdos
+      POSTGRES_USER: postgres
+      PGPASSWORD: ${PGPASSWORD:-agricerdos2025}
+    ports:
+      - "5433:5432"
+    volumes:
+      - agricerdos_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agricerdos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - agricerdos-net
+
+volumes:
+  agricerdos_data:
+
+networks:
+  agricerdos-net:
+    driver: bridge

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Resultado análisis - AgriCerdos{% endblock %}
+{% block content %}
+<div style="max-width:560px;margin:0 auto;">
+  <h1 class="h4 mb-3">Cargar resultado</h1>
+  <p class="text-secondary small">
+    {% set t = (a.tipo_analisis or '')|lower %}
+    Tipo: {% if t == 'otro' and a.nombre_personalizado %}{{ a.nombre_personalizado }}{% else %}{{ a.tipo_analisis|title }}{% endif %}
+    · Etapa {{ a.etapa }}
+  </p>
+  <form method="post" class="card card-body bg-dark text-light border-secondary" id="formRes">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" id="regulacion_dias" value="{{ a.regulacion_dias or 0 }}"/>
+    <div class="mb-3">
+      <label class="form-label">Fecha realizada</label>
+      <input type="date" name="fecha_realizada" id="fldFechaReal" class="form-control bg-dark text-light border-secondary" value="{{ today.isoformat() }}" required/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Resultado</label>
+      <select name="resultado" id="fldResultado" class="form-select bg-dark text-light border-secondary" required>
+        <option value="negativo">Negativo</option>
+        <option value="positivo">Positivo</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="no_concluyente">No concluyente</option>
+      </select>
+    </div>
+    <div class="mb-3 d-none" id="wrapPos">
+      <label class="form-label">Nº positivos</label>
+      <input type="number" name="n_positivos" class="form-control bg-dark text-light border-secondary" min="0" step="1" value="0"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Nº protocolo</label>
+      <input type="text" name="nro_protocolo" class="form-control bg-dark text-light border-secondary"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Fecha vencimiento</label>
+      <input type="date" name="fecha_vencimiento" id="fldFechaVenc" class="form-control bg-dark text-light border-secondary" required/>
+      <div class="form-text text-secondary">Se calcula como fecha realizada + días regulación ({{ a.regulacion_dias or '—' }}); podés ajustarla.</div>
+    </div>
+    <div class="mb-3 form-check">
+      <input type="checkbox" name="requiere_repeticion" value="1" class="form-check-input" id="chkRep"/>
+      <label class="form-check-label" for="chkRep">Requiere repetición</label>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Observaciones</label>
+      <textarea name="observaciones" class="form-control bg-dark text-light border-secondary" rows="2">{{ a.observaciones or '' }}</textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('sanidad_analisis_lista') }}" class="btn btn-outline-secondary">Volver</a>
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  const fr = document.getElementById('fldFechaReal');
+  const fv = document.getElementById('fldFechaVenc');
+  const reg = parseInt(document.getElementById('regulacion_dias').value, 10) || 0;
+  const res = document.getElementById('fldResultado');
+  const wrapP = document.getElementById('wrapPos');
+
+  function addDays(iso, days) {
+    const d = new Date(iso + 'T12:00:00');
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+  function syncVenc() {
+    if (!fr.value) return;
+    fv.value = addDays(fr.value, reg);
+  }
+  function syncPos() {
+    wrapP.classList.toggle('d-none', res.value !== 'positivo');
+  }
+  fr.addEventListener('change', syncVenc);
+  res.addEventListener('change', syncPos);
+  syncVenc();
+  syncPos();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva pesada - {{ lote.nombre }} - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 520px;">
+  <h1 class="h4 mb-3">⚖️ Registrar pesada</h1>
+  <p class="text-muted small mb-4">Lote: <strong>{{ lote.nombre }}</strong></p>
+  <form method="post" class="card card-body bg-dark border-secondary">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="mb-3">
+      <label class="form-label" for="fecha">Fecha</label>
+      <input class="form-control" type="date" id="fecha" name="fecha" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="peso_prom_kg">Peso promedio (kg/cabeza)</label>
+      <input class="form-control" type="text" id="peso_prom_kg" name="peso_prom_kg" required inputmode="decimal" placeholder="Ej: 85,2">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="cantidad">Cabezas vivas (opcional)</label>
+      <input class="form-control" type="number" id="cantidad" name="cantidad" min="0" step="1" placeholder="Si no cargás, se usa la última conocida o la inicial">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="observaciones">Observaciones</label>
+      <input class="form-control" type="text" id="observaciones" name="observaciones" maxlength="500">
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('lotes_detalle', lote_id=lote.id) }}" class="btn btn-outline-secondary">Volver</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

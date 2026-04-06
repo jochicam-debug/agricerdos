@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Editar venta - AgriCerdos{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/themes/dark.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --bg-body: radial-gradient(circle at top, #020617 0, #020617 45%, #000 100%);
+    --card-bg: rgba(15,23,42,.96);
+    --card-border: rgba(148,163,184,.35);
+    --accent-blue: #0ea5e9;
+    --accent-green: #22c55e;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+  }
+  body{ background: var(--bg-body); color: var(--text-main); }
+  .edit-shell{ max-width: 900px; margin: 30px auto; padding: 0 18px; }
+  .card-panel{
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(15,23,42,.95);
+  }
+  .panel-title{ margin: 0 0 18px 0; font-size: 1.2rem; font-weight: 800; color: #f9fafb; }
+  .form-grid{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .form-grid-3{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .form-grid-2{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+  .field{ display: flex; flex-direction: column; gap: 6px; }
+  .field label{ font-size: .84rem; color: var(--text-muted); font-weight: 700; }
+  .field input, .field select, .field textarea{
+    width: 100%; background: #020617; color: var(--text-main);
+    border: 1px solid rgba(148,163,184,.35); border-radius: 14px;
+    padding: 11px 12px; outline: none;
+  }
+  .field textarea{ min-height: 80px; resize: vertical; }
+  .section-sep{
+    margin: 18px 0 12px; padding-top: 14px; border-top: 1px solid rgba(148,163,184,.18);
+    color: #cbd5e1; font-size: .9rem; font-weight: 800; text-transform: uppercase;
+  }
+  .btn-row{ display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .btn-submit{
+    border: none; border-radius: 999px; padding: 12px 24px;
+    font-weight: 800; text-transform: uppercase; cursor: pointer;
+  }
+  .btn-primary{
+    color: #ecfdf5; background: linear-gradient(135deg,#22c55e,#16a34a);
+    box-shadow: 0 14px 30px rgba(22,163,74,.38);
+  }
+  .btn-secondary{
+    color: #eff6ff; background: linear-gradient(135deg,#0ea5e9,#0369a1);
+    text-decoration: none; display: inline-flex; align-items: center;
+  }
+</style>
+
+<div class="edit-shell">
+  <div class="card-panel">
+    <h3 class="panel-title">✏️ Editar venta de animales</h3>
+
+    <form method="post">
+      <div class="form-grid">
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="hidden" name="fecha" id="fecha_hidden" value="{{ venta.fecha }}">
+          <input type="text" id="fecha" value="{{ venta.fecha }}" placeholder="DD/MM/AAAA" readonly required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="tipo_venta">Tipo de venta</label>
+          <select id="tipo_venta" name="tipo_venta" required>
+            <option value="capones" {% if venta.tipo_venta == 'capones' %}selected{% endif %}>Capones</option>
+            <option value="madres_descarte" {% if venta.tipo_venta == 'madres_descarte' %}selected{% endif %}>Madres de descarte</option>
+            <option value="madre_reproductora" {% if venta.tipo_venta == 'madre_reproductora' %}selected{% endif %}>Madre reproductora</option>
+            <option value="padrillo_reproductor" {% if venta.tipo_venta == 'padrillo_reproductor' %}selected{% endif %}>Padrillo reproductor</option>
+            <option value="lechones" {% if venta.tipo_venta == 'lechones' %}selected{% endif %}>Lechones</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label for="cliente">Cliente</label>
+          <input type="text" id="cliente" name="cliente" value="{{ venta.cliente }}" required>
+        </div>
+      </div>
+
+      <div class="section-sep">Datos comerciales</div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="cantidad">Cantidad</label>
+          <input type="number" id="cantidad" name="cantidad" min="0" value="{{ venta.cantidad }}">
+        </div>
+        <div class="field">
+          <label for="peso_total">Peso Total Criadero (kg)</label>
+          <input type="number" id="peso_total" name="peso_total" min="0" step="0.01" value="{{ venta.peso_total }}">
+        </div>
+        <div class="field">
+          <label for="peso_promedio">Peso promedio criadero (kg)</label>
+          <input type="text" id="peso_promedio" readonly value="{{ venta.peso_promedio }}" style="opacity:.8;">
+        </div>
+      </div>
+
+      <div class="section-sep">Pesos matadero</div>
+      <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+        <strong>Peso total reses</strong>, <strong>peso total matadero</strong> y <strong>rinde</strong>: con dos datos se calcula el tercero.
+        <strong>Peso promedio matadero</strong> = peso total matadero ÷ cantidad.
+      </p>
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="peso_res">Peso total reses (kg)</label>
+          <input type="number" id="peso_res" name="peso_res" min="0" step="0.01" value="{{ venta.peso_res }}" title="Peso total de las reses en matadero">
+        </div>
+        <div class="field">
+          <label for="peso_frigorifico">Peso total matadero (kg)</label>
+          <input type="number" id="peso_frigorifico" name="peso_frigorifico" min="0" step="0.01" value="{{ venta.peso_frigorifico }}">
+        </div>
+        <div class="field">
+          <label for="rinde">Rinde (%)</label>
+          <input type="number" id="rinde" name="rinde" min="0" max="100" step="0.01" value="{{ venta.rinde }}">
+        </div>
+        <div class="field">
+          <label for="peso_promedio_matadero">Peso promedio matadero (kg)</label>
+          <input type="number" id="peso_promedio_matadero" readonly step="0.01" placeholder="Calculado">
+        </div>
+        <div class="field">
+          <label for="peso_en_pie_display">Peso en pie estimado (kg)</label>
+          <input type="number" id="peso_en_pie_display" readonly step="0.01" placeholder="Calculado">
+        </div>
+        <div class="field">
+          <label for="rinde_control">Rinde — vista</label>
+          <input type="text" id="rinde_control" readonly tabindex="-1" placeholder="—">
+        </div>
+      </div>
+
+      <div class="section-sep">Facturación</div>
+      <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+        Subtotal = <strong>peso total matadero (kg)</strong> × precio por kg. IVA como <strong>porcentaje</strong> sobre el subtotal. Total = subtotal + IVA.
+      </p>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="precio_kg">Precio por kg</label>
+          <input type="number" id="precio_kg" name="precio_kg" min="0" step="0.01" value="{{ venta.precio_kg }}">
+        </div>
+        <div class="field">
+          <label for="precio">Precio (subtotal)</label>
+          <input type="number" id="precio" name="precio" min="0" step="0.01" value="{{ venta.precio }}" readonly style="opacity:.9;" title="Calculado: peso matadero × $/kg">
+        </div>
+        <div class="field">
+          <label for="iva">IVA (% sobre subtotal, editable)</label>
+          <input type="number" id="iva" name="iva" min="0" step="0.01" value="{{ venta.iva }}">
+        </div>
+        <div class="field">
+          <label>Precio total (subtotal + IVA)</label>
+          <input type="text" id="precio_total_display" readonly style="opacity:.8;">
+        </div>
+        <div class="field">
+          <label for="numero_factura">Nº de factura</label>
+          <input type="text" id="numero_factura" name="numero_factura" value="{{ venta.numero_factura }}">
+        </div>
+        <div class="field">
+          <label for="remito">Remito</label>
+          <input type="text" id="remito" name="remito" value="{{ venta.remito }}">
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label for="observaciones">Observaciones</label>
+          <textarea id="observaciones" name="observaciones">{{ venta.observaciones }}</textarea>
+        </div>
+      </div>
+
+      <div class="section-sep">Criadero vs matadero</div>
+      <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);line-height:1.45;">
+        Diferencia = peso criadero (o peso total criadero si no cargás el otro) <strong>menos</strong> peso total matadero (merma / desbaste).
+      </p>
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="peso_criadero">Peso en criadero (kg)</label>
+          <input type="number" id="peso_criadero" name="peso_criadero" min="0" step="0.01" value="{{ venta.peso_criadero }}">
+        </div>
+        <div class="field">
+          <label for="diferencia_peso">Diferencia criadero vs matadero (kg)</label>
+          <input type="number" id="diferencia_peso" step="0.01" readonly tabindex="-1" title="Criadero − matadero">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-submit btn-primary">Guardar cambios</button>
+        <a href="{{ url_for('finanzas.ventas_animales') }}" class="btn-submit btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  flatpickr("#fecha", {
+    locale: "es",
+    dateFormat: "Y-m-d",
+    altInput: true,
+    altFormat: "d/m/Y",
+    allowInput: false,
+    onChange: function(selectedDates, dateStr) {
+      document.getElementById("fecha_hidden").value = dateStr || "";
+    }
+  });
+
+  const cantidad = document.getElementById("cantidad");
+  const pesoTotal = document.getElementById("peso_total");
+  const pesoPromedioEl = document.getElementById("peso_promedio");
+  const pesoCriadero = document.getElementById("peso_criadero");
+  const pesoFrigorifico = document.getElementById("peso_frigorifico");
+  const pesoRes = document.getElementById("peso_res");
+  const rinde = document.getElementById("rinde");
+  const diferenciaPeso = document.getElementById("diferencia_peso");
+  const precioKg = document.getElementById("precio_kg");
+  const precioEl = document.getElementById("precio");
+  const ivaEl = document.getElementById("iva");
+  const precioTotalDisplay = document.getElementById("precio_total_display");
+
+  function num(v) {
+    const n = parseFloat(String(v).replace(",", "."));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function pesoCriaderoEfectivo() {
+    const pc = num(pesoCriadero && pesoCriadero.value);
+    if (pc > 0) return pc;
+    return num(pesoTotal && pesoTotal.value);
+  }
+
+  function updateDiferencia() {
+    if (!diferenciaPeso) return;
+    const pc = pesoCriaderoEfectivo();
+    const pf = num(pesoFrigorifico.value);
+    if (pc > 0 && pf > 0) diferenciaPeso.value = (pc - pf).toFixed(2);
+    else diferenciaPeso.value = "";
+  }
+
+  function updateFacturacion() {
+    const pf = num(pesoFrigorifico.value);
+    const pkg = num(precioKg && precioKg.value);
+    const ivaPct = num(ivaEl && ivaEl.value);
+    let sub = 0;
+    if (pf > 0 && pkg >= 0) sub = Math.round(pf * pkg * 100) / 100;
+    if (precioEl) precioEl.value = sub > 0 ? sub.toFixed(2) : "";
+    const ivaMonto = sub > 0 && ivaPct > 0 ? Math.round(sub * (ivaPct / 100) * 100) / 100 : 0;
+    const total = Math.round((sub + ivaMonto) * 100) / 100;
+    if (precioTotalDisplay) precioTotalDisplay.value = total > 0 ? ("$" + total.toFixed(2)) : "";
+  }
+
+  function updatePesoPromedioCriadero() {
+    const c = num(cantidad.value);
+    const pt = num(pesoTotal.value);
+    if (pesoPromedioEl && c > 0 && pt > 0) pesoPromedioEl.value = (pt / c).toFixed(2);
+  }
+
+  function updatePesoPromedioMatadero() {
+    const c = num(cantidad.value);
+    const pf = num(pesoFrigorifico.value);
+    const el = document.getElementById("peso_promedio_matadero");
+    if (el) el.value = (c > 0 && pf > 0) ? (pf / c).toFixed(2) : "";
+  }
+
+  function updatePesoEnPie() {
+    const pr = num(pesoRes.value);
+    const r = num(rinde.value);
+    const pe = document.getElementById("peso_en_pie_display");
+    const rc = document.getElementById("rinde_control");
+    if (rc) rc.value = (r > 0) ? (r.toFixed(2) + " %") : "";
+    if (!pe) return;
+    if (pr > 0 && r > 0 && r <= 100) pe.value = (pr / (r / 100)).toFixed(2);
+    else pe.value = "";
+  }
+
+  function updateFaenaTriangulo(ev) {
+    if (window._faenaTriSync) return;
+    window._faenaTriSync = true;
+    try {
+      const src = ev && ev.target ? ev.target.id : "";
+      const pr = num(pesoRes.value);
+      const pf = num(pesoFrigorifico.value);
+      const r = num(rinde.value);
+
+      if (src === "peso_res") {
+        if (pf > 0 && pr > 0) rinde.value = ((pr / pf) * 100).toFixed(2);
+        else if (r > 0 && pr > 0 && r <= 100) pesoFrigorifico.value = (pr / (r / 100)).toFixed(2);
+      } else if (src === "peso_frigorifico") {
+        if (pr > 0 && pf > 0) rinde.value = ((pr / pf) * 100).toFixed(2);
+        else if (r > 0 && pf > 0 && r <= 100) pesoRes.value = (pf * (r / 100)).toFixed(2);
+      } else if (src === "rinde") {
+        if (r > 0 && r <= 100) {
+          if (pr > 0) pesoFrigorifico.value = (pr / (r / 100)).toFixed(2);
+          else if (pf > 0) pesoRes.value = (pf * (r / 100)).toFixed(2);
+        }
+      }
+    } finally {
+      window._faenaTriSync = false;
+    }
+
+    updateDiferencia();
+    updatePesoEnPie();
+    updatePesoPromedioMatadero();
+    updateFacturacion();
+  }
+
+  if (cantidad) cantidad.addEventListener("input", function() {
+    updatePesoPromedioCriadero();
+    updatePesoPromedioMatadero();
+  });
+  if (pesoTotal) pesoTotal.addEventListener("input", function() {
+    updatePesoPromedioCriadero();
+    updateDiferencia();
+  });
+
+  pesoCriadero.addEventListener("input", function() {
+    updateDiferencia();
+  });
+  [pesoFrigorifico, pesoRes, rinde].forEach(function(el) {
+    if (el) el.addEventListener("input", updateFaenaTriangulo);
+  });
+  [precioKg, ivaEl].forEach(function(el) {
+    if (el) el.addEventListener("input", updateFacturacion);
+  });
+
+  updateFaenaTriangulo({ target: { id: "" } });
+  updateDiferencia();
+  updatePesoEnPie();
+  updatePesoPromedioMatadero();
+  updateFacturacion();
+});
+</script>
+{% endblock %}

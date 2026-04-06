@@ -1,0 +1,90 @@
+/* ====== PDF limpio en cards (A4) ====== */
+@page {
+  size: A4 portrait;
+  margin: 16mm;
+}
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+:root{
+  --ink:#111;
+  --muted:#6b7280;
+  --line:#e5e7eb;
+  --brand:#0ea5e9;       /* celeste sobrio */
+  --ok:#16a34a;          /* verde */
+  --bad:#dc2626;         /* rojo */
+  --card:#ffffff;
+  --bg:#ffffff;
+  --shadow: 0 2px 6px rgba(0,0,0,.06);
+}
+
+html,body{
+  font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.35;
+  font-size: 12.5px;     /* tamaño base pensado para A4 */
+}
+
+/* ====== Layout ====== */
+.header{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.h1{ font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+.small{ color: var(--muted); font-weight: 400; }
+
+.grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.section-title{
+  margin: 18px 0 8px; font-weight: 700; font-size: 13.5px;
+}
+
+/* ====== Card KPI ====== */
+.card{
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: var(--shadow);
+  page-break-inside: avoid;
+}
+.kpi-title{
+  font-size: 11.5px; color: var(--muted); letter-spacing:.2px; margin-bottom: 6px;
+}
+.kpi-value{
+  font-size: 22px; font-weight: 800; margin-bottom: 4px;
+}
+.kpi-meta{
+  font-size: 11.5px; color: var(--muted);
+}
+.row{
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+}
+.badge{
+  border:1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.badge.ok{ border-color: rgba(22,163,74,.35); color: var(--ok); font-weight:700; }
+.badge.bad{ border-color: rgba(220,38,38,.35); color: var(--bad); font-weight:700; }
+
+/* ====== Tablas (si las usás) ====== */
+.table{
+  width:100%; border-collapse: collapse; font-size: 11.75px;
+}
+.table th, .table td{
+  border:1px solid var(--line); padding:6px 8px; text-align:left;
+}
+.table th{ background:#f8fafc; font-weight:700; }
+
+/* ====== Utilidades ====== */
+.muted{ color: var(--muted); }
+.right{ text-align:right; }
+.center{ text-align:center; }
+.mt-2{ margin-top: 8px; }
+.mt-3{ margin-top: 12px; }
+.mt-4{ margin-top: 16px; }

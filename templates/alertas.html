@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}Programar Alertas{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">⏰ Programar alertas (PostgreSQL + WhatsApp)</h2>
+
+<div class="alert alert-info small" role="alert">
+  <strong>Origen de datos:</strong> las alertas leen fechas desde tablas de tu base PostgreSQL (lista permitida).
+  <strong>Modo «Tabla»:</strong> recorre filas y envía cuando <code>hoy = fecha_columna − días antes</code> y ya pasó la hora de envío.
+  <strong>Modo «Fecha fija»:</strong> un recordatorio en una fecha concreta (elegí la fecha con el calendario).
+  Usá <code>{madre}</code>, <code>{etiqueta}</code>, <code>{fecha}</code> o <code>{observaciones}</code> en el mensaje (si completás la columna Observaciones y no usás el marcador, el texto se agrega al final del mensaje).
+  <br><strong>Ejecutar:</strong> pulsá «Ejecutar alertas ahora» o programá el Planificador de Windows con:
+  <code>python utils/ejecutar_alertas_cli.py</code> (desde la carpeta del proyecto, con el mismo <code>.env</code> que la app).
+  <br><strong>WhatsApp:</strong> hace falta Chrome + ChromeDriver y sesión iniciada en el perfil (variables <code>CHROMEDRIVER_PATH</code> y <code>SELENIUM_WA_USER_DATA</code>).
+  <br><strong>Nueva alerta simple:</strong> el formulario verde de arriba permite cargar teléfono (opcional), tipo, fecha, hora y observaciones sin usar la tabla ancha.
+</div>
+
+<form method="post" action="{{ url_for('gestion.configurar_alertas') }}" id="form-alerta-rapida" class="mb-3">
+  <div class="card border-success">
+    <div class="card-body">
+      <h6 class="card-title text-success">➕ Nueva alerta (fecha fija)</h6>
+      <p class="small text-muted mb-3">Teléfono, tipo, fecha, hora y observaciones en un solo paso. Se guarda como recordatorio por <em>fecha fija</em> (no usa tablas SQL). Podés editarla después en la grilla.</p>
+      <div class="row g-2">
+        <div class="col-md-3">
+          <label class="form-label small">Teléfono (opcional)</label>
+          <input type="text" name="qr_numero" class="form-control form-control-sm" placeholder="Vacío = número por defecto abajo">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Tipo de alerta <span class="text-danger">*</span></label>
+          <input type="text" name="qr_tipo" class="form-control form-control-sm" placeholder="ej. sanitaria, venta" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Descripción / título</label>
+          <input type="text" name="qr_descripcion" class="form-control form-control-sm" placeholder="Texto corto">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Fecha <span class="text-danger">*</span></label>
+          <input type="date" name="qr_fecha" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Hora envío</label>
+          <input type="time" name="qr_hora" class="form-control form-control-sm" value="09:00">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">Observaciones</label>
+          <textarea name="qr_observaciones" class="form-control form-control-sm" rows="2" placeholder="Notas; podés usar {observaciones} en el mensaje"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small">Mensaje WhatsApp</label>
+          <textarea name="qr_mensaje" class="form-control form-control-sm" rows="2" placeholder="Vacío = «Recordatorio {fecha}: …» con la descripción"></textarea>
+        </div>
+      </div>
+      <input type="hidden" name="agregar_alerta_rapida" value="1">
+      <button type="submit" class="btn btn-success btn-sm mt-2">Guardar nueva alerta</button>
+    </div>
+  </div>
+</form>
+
+<form method="post" action="{{ url_for('gestion.configurar_alertas') }}">
+    <div class="mb-3">
+        <label for="numero_whatsapp" class="form-label">Número WhatsApp por defecto (código país sin +)</label>
+        <input type="text" class="form-control" id="numero_whatsapp" name="numero_whatsapp" value="{{ numero_actual }}" placeholder="549...">
+        <div class="form-text">Si una fila tiene «Tel. propio», se usa ese; si no, se usa este número.</div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="card-title">Vista previa desde la base</h6>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small">Tabla</label>
+            <select class="form-select form-select-sm" id="pv_tabla">
+              <option value="">—</option>
+              {% for t in tablas_meta %}
+              <option value="{{ t.key }}">{{ t.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Col. fecha</label>
+            <select class="form-select form-select-sm" id="pv_cf"></select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Col. etiqueta</label>
+            <select class="form-select form-select-sm" id="pv_ce"></select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Desde</label>
+            <input type="date" class="form-control form-control-sm" id="pv_fd">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small">Hasta</label>
+            <input type="date" class="form-control form-control-sm" id="pv_fh">
+          </div>
+          <div class="col-md-1">
+            <button type="button" class="btn btn-sm btn-outline-primary w-100" id="pv_btn">Buscar</button>
+          </div>
+        </div>
+        <pre class="small mt-2 mb-0 bg-light p-2 rounded" id="pv_out" style="max-height:220px;overflow:auto;">Elegí tabla y columnas y pulsá Buscar.</pre>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-bordered table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Alerta (id interno)</th>
+                <th>Descripción</th>
+                <th>Tel. propio (opc.)</th>
+                <th>Modo</th>
+                <th>Tabla PG</th>
+                <th>Col. fecha</th>
+                <th>Col. etiqueta (SQL)</th>
+                <th>Texto si fecha fija</th>
+                <th>Fecha fija</th>
+                <th>Días antes</th>
+                <th>Hora envío</th>
+                <th>Observaciones</th>
+                <th>Mensaje</th>
+                <th>Eliminar</th>
+            </tr>
+        </thead>
+        <tbody id="tbody-alertas">
+            {% for alerta in alertas %}
+            <tr class="fila-alerta" data-modo="{{ (alerta.modo or 'tabla')|lower }}">
+                <td><input type="text" name="alerta" class="form-control form-control-sm" value="{{ alerta.alerta }}" required></td>
+                <td><input type="text" name="descripcion" class="form-control form-control-sm" value="{{ alerta.descripcion or '' }}"></td>
+                <td style="min-width:7rem;">
+                  <input type="text" name="numero_whatsapp_alerta" class="form-control form-control-sm" value="{{ alerta.numero_whatsapp_alerta or '' }}" placeholder="549…">
+                </td>
+                <td>
+                  <select name="modo" class="form-select form-select-sm sel-modo">
+                    <option value="tabla" {% if (alerta.modo or 'tabla') == 'tabla' %}selected{% endif %}>Tabla SQL</option>
+                    <option value="fecha_fija" {% if (alerta.modo or '') == 'fecha_fija' %}selected{% endif %}>Fecha fija</option>
+                  </select>
+                </td>
+                <td>
+                  <select name="tabla_origen" class="form-select form-select-sm sel-tabla">
+                    <option value="">—</option>
+                    {% set to = alerta.tabla_origen or alerta.hoja or '' %}
+                    {% for t in tablas_meta %}
+                    <option value="{{ t.key }}" {% if t.key == to %}selected{% endif %}>{{ t.label }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="columna_fecha" class="form-select form-select-sm sel-cf">
+                    {% for t in tablas_meta %}
+                      {% if t.key == to %}
+                        {% for c in t.fecha_cols %}
+                        <option value="{{ c }}" {% if c == (alerta.columna_fecha or '') %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="columna_etiqueta" class="form-select form-select-sm sel-ce">
+                    {% for t in tablas_meta %}
+                      {% if t.key == to %}
+                        {% for c in t.etiqueta_cols %}
+                        <option value="{{ c }}" {% if c == (alerta.columna_etiqueta or '') %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="etiqueta_recordatorio" class="form-control form-control-sm" value="{{ alerta.etiqueta_recordatorio or '' }}" placeholder="Solo modo fecha fija"></td>
+                <td style="min-width:9rem;">
+                  <input type="date" name="fecha_fija" class="form-control form-control-sm inp-fija"
+                    value="{% if alerta.fecha_fija %}{% if alerta.fecha_fija.strftime is defined %}{{ alerta.fecha_fija.strftime('%Y-%m-%d') }}{% else %}{{ (alerta.fecha_fija|string)[:10] }}{% endif %}{% endif %}">
+                </td>
+                <td style="width:4.5rem;"><input type="number" name="dias_antes" class="form-control form-control-sm" min="0" step="1" value="{{ alerta.dias_antes if alerta.dias_antes is not none else 0 }}"></td>
+                <td style="min-width:6rem;">
+                  <input type="time" name="hora_envio" class="form-control form-control-sm"
+                    value="{% if alerta.hora_envio %}{{ (alerta.hora_envio|string)[:5] }}{% endif %}">
+                </td>
+                <td style="min-width:8rem;">
+                  <textarea name="observaciones" class="form-control form-control-sm" rows="2" placeholder="Notas internas o {observaciones}">{{ alerta.observaciones or '' }}</textarea>
+                </td>
+                <td><input type="text" name="mensaje" class="form-control form-control-sm" value="{{ alerta.mensaje or '' }}" placeholder="Texto… {madre} {fecha}" required></td>
+                <td class="text-center"><input type="checkbox" name="eliminar_{{ loop.index0 }}" class="form-check-input"></td>
+            </tr>
+            {% endfor %}
+            <tr class="fila-alerta fila-nueva" data-modo="tabla">
+                <td><input type="text" name="alerta" class="form-control form-control-sm"></td>
+                <td><input type="text" name="descripcion" class="form-control form-control-sm"></td>
+                <td><input type="text" name="numero_whatsapp_alerta" class="form-control form-control-sm" placeholder="Opcional"></td>
+                <td>
+                  <select name="modo" class="form-select form-select-sm sel-modo">
+                    <option value="tabla" selected>Tabla SQL</option>
+                    <option value="fecha_fija">Fecha fija</option>
+                  </select>
+                </td>
+                <td>
+                  <select name="tabla_origen" class="form-select form-select-sm sel-tabla">
+                    <option value="">—</option>
+                    {% for t in tablas_meta %}
+                    <option value="{{ t.key }}">{{ t.label }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><select name="columna_fecha" class="form-select form-select-sm sel-cf"></select></td>
+                <td><select name="columna_etiqueta" class="form-select form-select-sm sel-ce"></select></td>
+                <td><input type="text" name="etiqueta_recordatorio" class="form-control form-control-sm" placeholder="Etiqueta {madre}"></td>
+                <td><input type="date" name="fecha_fija" class="form-control form-control-sm inp-fija"></td>
+                <td><input type="number" name="dias_antes" class="form-control form-control-sm" min="0" step="1" value="0"></td>
+                <td><input type="time" name="hora_envio" class="form-control form-control-sm" value="09:00"></td>
+                <td><textarea name="observaciones" class="form-control form-control-sm" rows="2" placeholder="Notas…"></textarea></td>
+                <td><input type="text" name="mensaje" class="form-control form-control-sm" placeholder="Texto…"></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <button type="submit" class="btn btn-primary">💾 Guardar</button>
+    </div>
+</form>
+
+<form method="post" action="{{ url_for('gestion.alertas_whatsapp_ejecutar') }}" class="mt-3" onsubmit="return confirm('¿Ejecutar envío de alertas ahora (WhatsApp)?');">
+  <button type="submit" class="btn btn-success">📲 Ejecutar alertas ahora</button>
+</form>
+
+<script>
+  const META = {{ tablas_meta | tojson }};
+
+  function opcionesDesdeTabla(key) {
+    const t = META.find(x => x.key === key);
+    if (!t) return { fc: [], ce: [] };
+    return { fc: t.fecha_cols || [], ce: t.etiqueta_cols || [] };
+  }
+
+  function llenarSelect(sel, valores, selVal) {
+    sel.innerHTML = '';
+    valores.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = v;
+      if (selVal && v === selVal) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  function sincronizarFila(tr) {
+    const modo = tr.querySelector('.sel-modo')?.value || 'tabla';
+    const st = tr.querySelector('.sel-tabla');
+    const scf = tr.querySelector('.sel-cf');
+    const sce = tr.querySelector('.sel-ce');
+    const fi = tr.querySelector('.inp-fija');
+    if (!st || !scf || !sce) return;
+    if (modo === 'fecha_fija') {
+      st.disabled = true;
+      scf.disabled = true;
+      sce.disabled = false;
+      if (fi) fi.disabled = false;
+    } else {
+      st.disabled = false;
+      scf.disabled = false;
+      sce.disabled = false;
+      if (fi) fi.disabled = false;
+      const key = st.value;
+      const { fc, ce } = opcionesDesdeTabla(key);
+      const prevCf = scf.value;
+      const prevCe = sce.value;
+      llenarSelect(scf, fc, prevCf && fc.includes(prevCf) ? prevCf : (fc[0] || ''));
+      llenarSelect(sce, ce, prevCe && ce.includes(prevCe) ? prevCe : (ce[0] || ''));
+    }
+  }
+
+  document.querySelectorAll('.fila-alerta').forEach(tr => {
+    tr.querySelectorAll('.sel-modo, .sel-tabla').forEach(el => {
+      el.addEventListener('change', () => sincronizarFila(tr));
+    });
+    sincronizarFila(tr);
+  });
+
+  /* Vista previa */
+  const pvTabla = document.getElementById('pv_tabla');
+  const pvCf = document.getElementById('pv_cf');
+  const pvCe = document.getElementById('pv_ce');
+  pvTabla.addEventListener('change', () => {
+    const { fc, ce } = opcionesDesdeTabla(pvTabla.value);
+    llenarSelect(pvCf, fc, fc[0] || '');
+    llenarSelect(pvCe, ce, ce[0] || '');
+  });
+  if (META.length) {
+    pvTabla.dispatchEvent(new Event('change'));
+  }
+  document.getElementById('pv_btn').addEventListener('click', async () => {
+    const out = document.getElementById('pv_out');
+    const tk = pvTabla.value;
+    const cf = pvCf.value;
+    const ce = pvCe.value;
+    const fd = document.getElementById('pv_fd').value;
+    const fh = document.getElementById('pv_fh').value;
+    if (!tk || !cf || !ce) {
+      out.textContent = 'Elegí tabla, columna de fecha y etiqueta.';
+      return;
+    }
+    const q = new URLSearchParams({ tabla_origen: tk, columna_fecha: cf, columna_etiqueta: ce });
+    if (fd) q.set('fecha_desde', fd);
+    if (fh) q.set('fecha_hasta', fh);
+    out.textContent = 'Buscando…';
+    try {
+      const r = await fetch('{{ url_for("gestion.alertas_vista_previa") }}?' + q.toString());
+      const j = await r.json();
+      if (!j.ok) {
+        out.textContent = 'Error: ' + (j.error || r.status);
+        return;
+      }
+      out.textContent = JSON.stringify(j.filas, null, 2);
+    } catch (e) {
+      out.textContent = 'Error de red: ' + e;
+    }
+  });
+</script>
+{% endblock %}

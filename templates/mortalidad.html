@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Mortalidad por etapa - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">📉 Tasa de mortalidad mensual por etapa (%)</h2>
+    <p class="text-muted small mb-4">
+      Los datos se toman de <strong>Población</strong>: movimientos tipo <strong>Muerte</strong> en etapas Destete, Recría y Engorde (terminación/cebo).
+      Podés registrarlas desde <a href="{{ url_for('poblacion.poblacion') }}">Población</a> o con los accesos en Destete, Recría y Terminación.
+    </p>
+
+    <table class="table table-bordered table-striped text-center align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Mes</th>
+                {% for etapa in etapas %}
+                    <th>{{ etapa }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for mes, fila in datos.items() %}
+                <tr>
+                    <td><strong>{{ mes }}</strong></td>
+                    {% for etapa in etapas %}
+                        <td>
+                            {% if fila.get(etapa) %}
+                                {{ fila[etapa].tasa }}%
+                                {% if fila[etapa].parcial %}
+                                    <small class="text-muted">(parcial)</small>
+                                {% endif %}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="text-center my-5">
+        <h4>📊 Gráfico de tasas de mortalidad</h4>
+        <img src="{{ url_for('reportes.grafico_mortalidad') }}" class="img-fluid rounded shadow mt-3" alt="Gráfico de mortalidad">
+    </div>
+</div>
+{% endblock %}

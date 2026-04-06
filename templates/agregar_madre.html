@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Agregar Madre{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="text-center mb-4">➕ Agregar Nueva Madre</h2>
+
+    {% if error %}
+    <div class="alert alert-danger text-center" role="alert">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" class="mx-auto bg-white p-4 rounded shadow" style="max-width: 600px;">
+        <div class="mb-3">
+            <label for="madre" class="form-label">Número de Madre</label>
+            <input type="text" class="form-control" id="madre" name="madre" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="genetica" class="form-label">Genética</label>
+            <input type="text" class="form-control" id="genetica" name="genetica" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-control" id="estado" name="estado" required>
+                <option value="activa">Activa</option>
+                <option value="inactiva">Inactiva</option>
+                <option value="retirada">Retirada</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="fecha" class="form-label">Fecha de Ingreso</label>
+            <input type="date" class="form-control" id="fecha" name="fecha">
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('lista_madres') }}" class="btn btn-secondary">← Cancelar</a>
+            <button type="submit" class="btn btn-success">Guardar Madre</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

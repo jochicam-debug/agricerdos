@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}DNP mensual - Madres{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="mb-2">📊 DNP por mes</h1>
+    <p class="text-muted mb-4">
+        Días No Productivos: suma de días caídos por mes (destete → inseminación), repartidos estrictamente por mes.<br>
+        Solo madres activas. Las retiradas no se incluyen.
+    </p>
+
+    <!-- Resumen -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-dark border-info">
+                <div class="card-body text-center">
+                    <div class="text-info small">Madres activas</div>
+                    <div class="h3 mb-0">{{ total_madres_activas }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-dark border-success">
+                <div class="card-body text-center">
+                    <div class="text-success small">Total días DNP</div>
+                    <div class="h3 mb-0">{{ total_dias|default(0) }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-dark border-warning">
+                <div class="card-body text-center">
+                    <div class="text-warning small">Meses con datos</div>
+                    <div class="h3 mb-0">{{ filas|length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if filas %}
+    <form method="post">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header bg-secondary text-dark">
+                <strong>Valor DNP por día según el mes</strong> — Cargá el valor en pesos (ARS) y en dólares (USD) para cada período. El costo de ese mes usará el valor que asignes a ese mes.
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover table-striped mb-0">
+                        <thead class="table-secondary text-dark">
+                            <tr>
+                                <th style="min-width:100px">Período</th>
+                                <th style="min-width:140px">Valor DNP (ARS/día)<br><small class="fw-normal">del período</small></th>
+                                <th style="min-width:140px">Valor DNP (USD/día)<br><small class="fw-normal">del período</small></th>
+                                <th class="text-end" style="min-width:90px">Días caídos</th>
+                                <th class="text-end" style="min-width:90px">Acumulado</th>
+                                <th class="text-end" style="min-width:110px">Costo (ARS)</th>
+                                <th class="text-end" style="min-width:110px">Costo (USD)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in filas %}
+                            <tr>
+                                <td><strong>{{ f.periodo }}</strong></td>
+                                <td>
+                                    <input type="number" step="0.01" min="0"
+                                           name="valor_pesos_{{ f.periodo_key }}"
+                                           class="form-control form-control-sm"
+                                           value="{{ f.valor_pesos }}"
+                                           placeholder="0"
+                                           title="Valor en pesos (ARS) por día de DNP para {{ f.periodo }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0"
+                                           name="valor_dolares_{{ f.periodo_key }}"
+                                           class="form-control form-control-sm"
+                                           value="{{ f.valor_dolares }}"
+                                           placeholder="0"
+                                           title="Valor en USD por día de DNP para {{ f.periodo }}">
+                                </td>
+                                <td class="text-end">{{ f.dias }}</td>
+                                <td class="text-end">{{ f.total_acumulado }}</td>
+                                <td class="text-end">$ {{ "%.2f"|format(f.costo_pesos) }}</td>
+                                <td class="text-end">USD {{ "%.2f"|format(f.costo_dolares) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary text-dark fw-bold">
+                            <tr>
+                                <td>TOTAL</td>
+                                <td colspan="2"></td>
+                                <td class="text-end">{{ total_dias|default(0) }}</td>
+                                <td class="text-end">{{ total_dias|default(0) }}</td>
+                                <td class="text-end">$ {{ "%.2f"|format(total_pesos|default(0)) }}</td>
+                                <td class="text-end">USD {{ "%.2f"|format(total_dolares|default(0)) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-secondary text-dark">
+                <button type="submit" class="btn btn-primary">Aplicar valores y recalcular</button>
+            </div>
+        </div>
+    </form>
+    {% else %}
+    <div class="alert alert-info">
+        No hay datos de DNP para mostrar. Verificá que existan:
+        <ul class="mb-0 mt-2">
+            <li>Inseminaciones con parto previo (nacimientos asociados)</li>
+            <li>Madres con estado "activa" en la tabla madres</li>
+            <li>Columna <code>fecha_destete</code> o <code>fecha</code> en nacimientos</li>
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{{ url_for('lista_madres') }}" class="btn btn-outline-secondary">← Volver al listado de madres</a>
+    </div>
+</div>
+{% endblock %}

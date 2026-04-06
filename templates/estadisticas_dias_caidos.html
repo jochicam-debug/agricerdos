@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Estadísticas de Días Caídos - AgriCerdos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f8f9fa;
+            padding: 20px 40px;
+            color: #212121;
+        }
+        h2, h3, h4 {
+            color: #0066cc;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 40px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+        @media print {
+            body { background:#fff; color:#000; }
+            .container { background: transparent !important; box-shadow: none !important; }
+            h1, h2, h3, h4 { color:#000 !important; }
+            img { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📉 Estadísticas de Días Caídos</h1>
+        {% if aviso_inseminaciones %}
+        <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:14px 16px;margin:16px 0;color:#664d03;font-size:0.95rem;">
+            <strong>Aviso:</strong> {{ aviso_inseminaciones }}
+        </div>
+        {% endif %}
+        <h2>Total acumulado de días caídos en el criadero: {{ total_acumulado }}</h2>
+        <h3>Madres activas: {{ cantidad_activas }}</h3>
+
+        {% if mostrar_graficos %}
+        <section>
+            <h4>Días caídos por mes (total del mes calendario ISO; cada parto cuenta solo en el mes de su fecha)</h4>
+            <img src="{{ url_for('static', filename='graficos/dias_caidos_mensual_total_promedio.png') }}" alt="Gráfico mensual días caídos">
+        </section>
+
+        <section>
+            <h4>Días caídos por año (total del año calendario; cada parto cuenta solo en el año de su fecha)</h4>
+            <img src="{{ url_for('static', filename='graficos/dias_caidos_anual_total_promedio.png') }}" alt="Gráfico anual días caídos">
+        </section>
+        {% else %}
+        <p style="color:#555;margin-top:1rem;">
+            No hay puntos para graficar: hacen falta partos (nacimientos) emparejados con inseminaciones por madre.
+            Si concediste permisos recién, recargá la página.
+        </p>
+        {% endif %}
+    </div>
+</body>
+</html>

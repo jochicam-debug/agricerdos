@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Precios - AgriCerdos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">🧾 Edición de Precios por Ingrediente</h2>
+        <a href="{{ url_for('alimentacion.formulas') }}" class="btn btn-outline-secondary">← Volver a fórmulas</a>
+    </div>
+
+    <!-- Alertas flash -->
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% if mensajes %}
+        <div class="mb-3">
+          {% for categoria, mensaje in mensajes %}
+            <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+              {{ mensaje }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" id="formPrecios">
+        <table class="table table-bordered table-striped align-middle" id="tablaPrecios">
+            <thead class="table-secondary text-center">
+                <tr>
+                    <th>Ingrediente</th>
+                    <th>Precio ($/kg)</th>
+                    <th>Kcal/kg</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i, row in precios.iterrows() %}
+                <tr>
+                    <td>
+                        <input type="text" name="ingrediente_{{ i }}" value="{{ row['Ingrediente'] }}" class="form-control">
+                    </td>
+                    <td>
+                        <input type="text" name="precio_{{ i }}" value="{{ row['Precio ($/kg)'] }}" class="form-control text-end">
+                    </td>
+                    <td>
+                        <input type="text" name="kcal_{{ i }}" value="{{ row['Kcal/kg'] }}" class="form-control text-end">
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarFila(this)">🗑️</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-success" onclick="agregarIngrediente()">➕ Agregar ingrediente</button>
+            <button type="submit" class="btn btn-primary">💾 Guardar cambios</button>
+        </div>
+    </form>
+
+    <script>
+        function agregarIngrediente() {
+            const tabla = document.getElementById("tablaPrecios").querySelector("tbody");
+            const index = tabla.rows.length;
+
+            const fila = document.createElement("tr");
+            fila.innerHTML = `
+                <td><input type="text" name="ingrediente_${index}" class="form-control" placeholder="Nuevo ingrediente"></td>
+                <td><input type="text" name="precio_${index}" value="0.0" class="form-control text-end"></td>
+                <td><input type="text" name="kcal_${index}" value="0.0" class="form-control text-end"></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarFila(this)">🗑️</button>
+                </td>
+            `;
+            tabla.appendChild(fila);
+        }
+
+        function eliminarFila(boton) {
+            const fila = boton.closest("tr");
+            fila.remove();
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

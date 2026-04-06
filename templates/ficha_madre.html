@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ficha de la madre {{ madre }}</title>
+    <style>
+        body {
+            background-color: #2f3437;
+            color: #f4f4f4;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        {% if pdf %}
+        body { background-color: #fff !important; color: #000 !important; }
+        .container { background-color: #fff !important; color: #000 !important; box-shadow: none !important; }
+        h1, h2 { color: #000 !important; }
+        .chart-bar, .chart-ia, .chart-parto, .chart-dnp { background: transparent !important; color: #000 !important; border: 1px solid #333 !important; }
+        th { background: transparent !important; color: #000 !important; }
+        .info-header div { background: transparent !important; color: #000 !important; }
+        {% endif %}
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            background-color: #3a3f42;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        h1, h2 {
+            color: #ffffff;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        p {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+            background-color: #ffffff;
+            color: #212121;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #455a64;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .acciones a, .acciones button {
+            margin: 0 5px;
+            padding: 6px 12px;
+            font-size: 0.9rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .acciones a {
+            background-color: #28a745;
+            color: white;
+        }
+        .acciones a:hover {
+            background-color: #218838;
+        }
+        .acciones button {
+            background-color: #dc3545;
+            color: white;
+        }
+        .acciones button:hover {
+            background-color: #c82333;
+        }
+        .verde {
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+        }
+        .amarillo {
+            background-color: #fff3cd;
+            color: #856404;
+            font-weight: bold;
+        }
+        .rojo {
+            background-color: #f8d7da;
+            color: #721c24;
+            font-weight: bold;
+        }
+        .volver {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .volver a {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            margin: 10px;
+            display: inline-block;
+        }
+        .volver a:hover {
+            background-color: #0056b3;
+        }
+        .editar-madre {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .editar-madre:hover {
+            background-color: #e0a800;
+        }
+        .info-header {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            font-size: 1rem;
+        }
+        .info-header div {
+            background-color: #444c51;
+            padding: 12px 18px;
+            border-radius: 10px;
+            color: #f4f4f4;
+            text-align: center;
+        }
+        .estado-activa {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .estado-retirada {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .boton-imprimir {
+            text-align: center;
+            margin: 20px auto;
+        }
+        .boton-imprimir button {
+            background-color: #17a2b8;
+            color: white;
+            padding: 10px 18px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .boton-imprimir button:hover {
+            background-color: #138496;
+        }
+        .btn-descargar-pdf {
+            display: inline-block;
+            background-color: #28a745;
+            color: white !important;
+            padding: 10px 18px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            margin-left: 10px;
+        }
+        .btn-descargar-pdf:hover {
+            background-color: #218838;
+            color: white !important;
+        }
+
+        /* Tabla Resumen por año: buen contraste para que los números se lean bien */
+        .tabla-resumen-anio {
+            width: auto;
+            margin: 0 auto 24px;
+            border-collapse: collapse;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .tabla-resumen-anio thead {
+            background: #455a64;
+            color: #fff;
+        }
+        .tabla-resumen-anio th {
+            padding: 12px 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        .tabla-resumen-anio tbody tr {
+            background: #f8f9fa;
+        }
+        .tabla-resumen-anio tbody tr:nth-child(even) {
+            background: #fff;
+        }
+        .tabla-resumen-anio td {
+            padding: 10px 20px;
+            text-align: center;
+            color: #212121;
+            font-weight: 500;
+        }
+        .tabla-resumen-anio td strong {
+            color: #1a1a1a;
+        }
+
+        /* Imprimir: blanco y negro sin rellenos para ahorrar tinta. En pantalla se siguen viendo los colores. */
+        @media print {
+            * {
+                -webkit-print-color-adjust: revert !important;
+                print-color-adjust: revert !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .container {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+            }
+            h1, h2 {
+                color: #000000 !important;
+            }
+            table {
+                border: 1px solid #000 !important;
+                background: #fff !important;
+            }
+            th {
+                background-color: transparent !important;
+                background: none !important;
+                color: #000000 !important;
+                border: 1px solid #333 !important;
+                font-weight: bold !important;
+            }
+            td {
+                background-color: transparent !important;
+                background: none !important;
+                color: #000000 !important;
+                border: 1px solid #999 !important;
+            }
+            tr:nth-child(even) td {
+                background-color: transparent !important;
+                background: none !important;
+            }
+            .acciones,
+            .boton-imprimir,
+            .volver,
+            .editar-madre {
+                display: none !important;
+            }
+            .info-header div {
+                background-color: transparent !important;
+                background: none !important;
+                color: #000000 !important;
+                border: 1px solid #999 !important;
+            }
+            .verde, .amarillo, .rojo {
+                background-color: transparent !important;
+                color: #000000 !important;
+                font-weight: normal !important;
+            }
+            .chart-bar, .chart-ia, .chart-parto, .chart-dnp {
+                background: transparent !important;
+                color: #000000 !important;
+                border: 1px solid #333 !important;
+            }
+            .resumen-por-anio table {
+                border: 1px solid #000 !important;
+                background: transparent !important;
+            }
+            .resumen-por-anio th, .resumen-por-anio td,
+            .tabla-resumen-anio th, .tabla-resumen-anio td {
+                background: transparent !important;
+                color: #000 !important;
+                border: 1px solid #333 !important;
+            }
+            .resumen-por-anio tr:nth-child(even) td,
+            .tabla-resumen-anio tbody tr:nth-child(even) td {
+                background: transparent !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Ficha de la madre {{ madre }}</h1>
+
+        <div class="info-header">
+            <div>
+                📅 Fecha de ingreso<br>
+                <strong>{{ info_madre['fecha_ingreso'] or '—' }}</strong>
+            </div>
+            <div>
+                🧬 Genética<br>
+                <strong>{{ info_madre['genetica'] or '—' }}</strong>
+            </div>
+            <div>
+                🚩 Estado<br>
+                <strong class="{% if info_madre['estado']|lower == 'activa' %}estado-activa{% else %}estado-retirada{% endif %}">
+                    {{ info_madre['estado'] or '—' }}
+                </strong>
+            </div>
+            <div>
+                📉 DNP total histórico<br>
+                <strong title="Suma de los DNP por ciclo (destete → siguiente IA, menos 6 d de celo)">{{ dnp_total_historico|default(0) }} días</strong>
+            </div>
+        </div>
+
+        {% if promedios %}
+        <div class="info-header">
+            <div>
+                🐷 Promedio nacidos vivos<br>
+                <strong>{{ promedios['vivos'] }}</strong>
+            </div>
+            <div>
+                ☠️ Promedio muertos maternidad<br>
+                <strong>{{ promedios['maternidad'] }}</strong>
+            </div>
+            <div>
+                🍼 Promedio destetados<br>
+                <strong>{{ promedios['destetados'] }}</strong>
+            </div>
+            <div>
+                📊 Tasa de destete<br>
+                <strong>{{ tasa_destete }}%</strong>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if resumen_por_anio %}
+        <div class="resumen-por-anio">
+        <h2 style="margin-top: 28px;">📅 Resumen por año calendario</h2>
+        <p style="text-align:center; margin-bottom: 16px;">Nacidos vivos, partos, destetados e inseminaciones por año</p>
+        <table class="tabla-resumen-anio">
+            <thead>
+                <tr>
+                    <th>Año</th>
+                    <th>Nacidos vivos</th>
+                    <th>Destetados</th>
+                    <th>Inseminaciones</th>
+                    <th>Partos</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in resumen_por_anio %}
+                <tr>
+                    <td><strong>{{ r.anio }}</strong></td>
+                    <td>{{ r.nacidos_vivos }}</td>
+                    <td>{{ r.destetados }}</td>
+                    <td>{{ r.inseminaciones }}</td>
+                    <td>{{ r.eventos }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endif %}
+
+        {% if not pdf %}
+        <div class="boton-imprimir">
+            <button onclick="window.print()">🖨️ Imprimir ficha</button>
+            <a href="{{ url_for('reportes.ficha_madre_pdf', nombre=madre) }}" class="btn-descargar-pdf">📥 Descargar PDF</a>
+        </div>
+        {% endif %}
+
+        <h2>🐷 Eventos de Nacimiento</h2>
+        <p><strong>📊 Cantidad total de nacimientos: {{ eventos|length }}</strong></p>
+       
+        <table style="width: 100%; border-collapse: collapse; font-size: 130%; table-layout: fixed; word-wrap: break-word; white-space: normal;">
+            <thead>
+                <tr style="background-color: #455a64; color: white;">
+                    <th style="padding: 8px;">Fecha</th>
+                    <th style="padding: 8px;">Fecha Destete</th>
+                    <th style="padding: 8px;">Nacidos Vivos</th>
+                    <th style="padding: 8px;">Nacidos Muertos</th>
+                    <th style="padding: 8px;">Muertos en Maternidad</th>
+                    <th style="padding: 8px;">Momias</th>
+                    <th style="padding: 8px;">Aplastados</th>
+                    <th style="padding: 8px;">Destetados</th>
+                    <th style="padding: 8px;">Ced</th>
+                    <th style="padding: 8px;">Rec</th>
+                    <th style="padding: 8px;">Peso Camada (kg)</th>
+                    <th style="padding: 8px;">Peso Promedio (kg)</th>
+                    <th style="padding: 8px;">D.N.P</th>
+                    <th style="padding: 8px;">Acciones</th>
+                </tr>
+                <tr style="background-color: #fff8e1;">
+                    {% for i in range(14) %}
+                    <td contenteditable="true" style="border: 1px solid #ccc;"></td>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in eventos %}
+                <tr>
+                    <td>{{ e.fecha_str or '—' }}</td>
+                    <td>{{ e.fecha_destete_str or '—' }}</td>
+                    <td>{{ e.nacidos_vivos }}</td>
+                    <td>{{ e.nacidos_muertos }}</td>
+                    <td>{{ e.muertos_maternidad }}</td>
+                    <td>{{ e.momias }}</td>
+                    <td>{{ e.aplastados }}</td>
+                    <td>{{ e.destetados }}</td>
+                    <td>{{ e.ced }}</td>
+                    <td>{{ e.rec }}</td>
+                    <td>{{ e.peso_camada | round(2) if e.peso_camada is number else '—' }}</td>
+                    <td>{{ e.peso_promedio | round(2) if e.peso_promedio is number else '—' }}</td>
+                    <td>—</td><!-- DNP entre partos se muestra en Inseminaciones -->
+                    <td class="acciones">
+                        <a href="{{ url_for('nacimientos.nacimientos_editar', id=e.id) }}">Editar</a>
+                        <form method="post" action="{{ url_for('nacimientos.nacimientos_eliminar', id=e.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar este evento?');">
+                            <button type="submit">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="font-weight: bold;">
+                    <td colspan="2">Totales</td>
+                    <td>{{ totales.nacidos_vivos }}</td>
+                    <td>{{ totales.nacidos_muertos }}</td>
+                    <td>{{ totales.muertos_maternidad }}</td>
+                    <td>{{ totales.momias }}</td>
+                    <td>{{ totales.aplastados if totales.aplastados is defined else 0 }}</td>
+                    <td>{{ totales.destetados }}</td>
+                    <td>{{ totales.ced if totales.ced is defined else 0 }}</td>
+                    <td>{{ totales.rec if totales.rec is defined else 0 }}</td>
+                    <td colspan="4"></td>
+                </tr>
+                <tr style="background-color: #e3f2fd; font-weight: bold;">
+                    <td colspan="2">Promedios</td>
+                    <td>{{ promedios.vivos }}</td>
+                    <td>{{ promedios.muertos }}</td>
+                    <td>{{ promedios.maternidad }}</td>
+                    <td>{{ promedios.momias }}</td>
+                    <td>{{ promedios.aplastados if promedios.aplastados is defined else 0 }}</td>
+                    <td>{{ promedios.destetados }}</td>
+                    <td>{{ promedios.ced if promedios.ced is defined else 0 }}</td>
+                    <td>{{ promedios.rec if promedios.rec is defined else 0 }}</td>
+                    <td colspan="4"></td>
+                </tr>
+                <tr style="font-weight: bold;
+                           {% if tasa_destete_prom >= 85 %}
+                               background-color: #d4edda; color: #155724;
+                           {% elif tasa_destete_prom >= 70 %}
+                               background-color: #fff3cd; color: #856404;
+                           {% else %}
+                               background-color: #f8d7da; color: #721c24;
+                           {% endif %}">
+                    <td colspan="2">Tasa de destete (promedios)</td>
+                    <td colspan="12">{{ tasa_destete_prom }} %</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- 📝 Fila vacía para imprimir y completar a mano -->
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <thead>
+                <tr style="background-color: #607d8b; color: white;">
+                    <th style="border: 1px solid #ccc; padding: 6px;">Fecha</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Fecha Destete</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Nacidos Vivos</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Nacidos Muertos</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Muertos en Maternidad</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Momias</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Aplastados</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Destetados</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Peso Camada (kg)</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Peso Promedio (kg)</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">D.N.P</th>
+                    <th style="border: 1px solid #ccc; padding: 6px;">Observaciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="border: 1px solid #ccc; height: 32px;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                    <td style="border: 1px solid #ccc;"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>💉 Inseminaciones</h2>
+        <p><strong>💉 Cantidad total de inseminaciones: {{ inseminaciones|length }}</strong></p>
+        <p style="font-size:0.9rem; margin-bottom:12px; color:#b0bec5;">
+            <strong>D.N.P.</strong> = Días improductivos <em>después del destete</em> del ciclo (destete real o parto + 21 d) hasta la <strong>siguiente</strong> inseminación, descontando 6 días de retorno a celo esperable:
+            máximo(0, días hasta la siguiente IA − 6). Solo se muestra si la IA tiene parto asociado (ventana 110–117 d, o 110–130 d) y hay una siguiente inseminación posterior al destete. Gestación 114 d, lactancia 21 d. Si no aplica → — (pasá el cursor sobre el guion para ver el motivo).
+            Si una <strong>fecha de inseminación</strong> es posterior a hoy, el dato suele estar mal cargado (año o día/mes) o es una carga planificada: revisala con Editar.
+        </p>
+        {% if inseminaciones %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha Inseminación</th>
+                    <th>Fecha Parto</th>   <!-- real si existe; si no, estimada +114 -->
+                    <th>Padrillo</th>
+                    <th>Llegó a parto</th>
+                    <th>Repitió</th>
+                    <th>Aborto</th>
+                    <th>Observaciones</th>
+                    <th>D.N.P</th><!-- exceso post-destete (tras 6 d de celo) hasta la siguiente IA -->
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ins in inseminaciones %}
+                <tr>
+                    <td>
+                        {% if ins.fecha_futura %}<span title="Fecha de inseminación posterior a hoy: suele ser error de año o de día/mes en la base. Revisá con Editar." style="cursor: help;">⚠️</span>{% endif %}
+                        {{ ins.fecha or '—' }}
+                    </td>
+                    <!-- usamos fecha_parto (real/estimada) con fallback -->
+                    <td>{{ ins.fecha_parto or ins.fecha_parto_str or '—' }}</td>
+                    <td>{{ ins.padrillo }}</td>
+                    <td>{{ ins.llego_a_parto }}</td>
+                    <td>{{ ins.repitio }}</td>
+                    <td>{{ ins.aborto }}</td>
+                    <td>{{ ins.observaciones }}</td>
+                    <td>
+                        {# No usar "x and dnp or …": en Jinja 0 es falsy y 0 or None → None (ocultaba DNP=0). #}
+                        {% set dval = none %}
+                        {% if ins.dnp is defined and ins.dnp is not none %}
+                            {% set dval = ins.dnp %}
+                        {% elif ins.dnp_ia is defined and ins.dnp_ia is not none %}
+                            {% set dval = ins.dnp_ia %}
+                        {% endif %}
+                        {% if dval is not none %}
+                            {% set d = (dval|string)|int %}
+                            <span class="{% if d < 7 %}verde{% elif d <= 21 %}amarillo{% else %}rojo{% endif %}">{{ d }}</span>
+                        {% else %}
+                            <span {% if ins.dnp_motivo %}title="{{ ins.dnp_motivo|e }}"{% endif %} style="cursor: help;">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="acciones">
+                        <a href="{{ url_for('editar_inseminacion', inseminacion_id=ins.id) }}">Editar</a>
+                        <form method="post" action="{{ url_for('eliminar_inseminacion', inseminacion_id=ins.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar esta inseminación?');">
+                            <button type="submit">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="7" style="text-align:right; font-weight:600; padding-top:12px; border-top:1px solid #555;">Total D.N.P.</td>
+                    <td style="padding-top:12px; border-top:1px solid #555;">
+                        {% set t = dnp_total_historico|default(0)|int %}
+                        <strong class="{% if t < 7 %}verde{% elif t <= 21 %}amarillo{% else %}rojo{% endif %}" title="Suma de los DNP por ciclo (destete → siguiente IA, menos 6 d de celo); cada intervalo se cuenta una sola vez">{{ t }}</strong>
+                    </td>
+                    <td style="border-top:1px solid #555;"></td>
+                </tr>
+            </tfoot>
+        </table>
+        {% else %}
+            <p style="text-align:center;">⚠️ No se encontraron inseminaciones registradas para esta madre.</p>
+        {% endif %}
+
+        {% if chart_ciclos %}
+        <h2 style="margin-top: 40px;">📊 Gráfico de ciclos</h2>
+        <p style="text-align:center; margin-bottom: 20px; color: #b0bec5;">Inseminación → Días caídos → Parto (nacidos vivos / destetados). En lactancia: destetados = 0 hasta asignar.</p>
+        <div class="chart-ciclos" style="max-width: 1100px; margin: 0 auto 40px;">
+            {% for c in chart_ciclos %}
+            <div class="chart-fila" style="display: flex; align-items: stretch; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+                <div class="chart-bar chart-ia" style="flex: 0 0 auto; min-width: 110px; padding: 12px 16px; background: linear-gradient(135deg, #2980b9, #3498db); color: white; border-radius: 8px; text-align: center; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+                    <div style="font-size: 0.8rem; opacity: 0.9;">Inseminación</div>
+                    <div style="font-size: 1rem;">{{ c.fecha_ia }}</div>
+                </div>
+                <div class="chart-dnp" style="flex: 1; min-width: 120px; padding: 12px 18px; background: #34495e; color: #ecf0f1; border-radius: 8px; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; border: 1px dashed #5d6d7e;">
+                    <strong>{{ c.dnp }}</strong> días caídos
+                </div>
+                <div class="chart-bar chart-parto" style="flex: 0 0 auto; min-width: 160px; padding: 12px 16px; background: linear-gradient(135deg, #1e8449, #27ae60); color: white; border-radius: 8px; text-align: center; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+                    <div style="font-size: 0.8rem; opacity: 0.9;">Parto</div>
+                    <div style="font-size: 1rem;">{{ c.fecha_parto }}</div>
+                    <div style="font-size: 0.8rem; margin-top: 6px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.3);">
+                        🐷 {{ c.nacidos }} nacidos · 🍼 {{ c.destetados }} destetados
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="volver">
+            <a href="{{ url_for('lista_madres') }}">⏪ Volver al listado de madres</a>
+            <!-- Botón SIEMPRE visible con fallback si no hay url_editar_madre -->
+            <a href="{{ (url_editar_madre if url_editar_madre is defined and url_editar_madre else ('/editar_madre/' ~ madre|urlencode)) }}"
+               class="editar-madre">✏️ Editar información de la madre</a>
+        </div>
+    </div>
+</body>
+</html>

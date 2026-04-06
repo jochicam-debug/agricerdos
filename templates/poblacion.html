@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Población — Destete, Recría, Engorde{% endblock %}
+
+{% block content %}
+<style>
+  .etapa-columna { background:#fff; border-radius:16px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,.1); min-height:400px; margin-bottom:30px; }
+  .etapa-columna h4 { text-align:center; margin-bottom:20px; color:#2563eb; font-weight:600; }
+  .etapa-table { width:100%; text-align:center; margin-bottom:10px; }
+  .etapa-table th, .etapa-table td { padding:8px; border-bottom:1px solid #eee; }
+  .ult-line { font-size:.95rem; color:#555; margin:2px 0 10px; }
+  .btn-movimiento { width:100%; }
+  .total-final { font-size:1.4rem; font-weight:bold; text-align:center; margin:30px 0 10px; }
+  .pob-toolbar { display:flex; flex-wrap:wrap; gap:.75rem; align-items:flex-end; margin-bottom:1rem; }
+  .pob-panel { background:rgba(255,255,255,.06); border:1px solid rgba(148,163,184,.25); border-radius:12px; padding:1rem 1.25rem; margin-bottom:1.25rem; }
+  .pob-panel h5 { margin:0 0 .75rem 0; font-size:1rem; color:#e5e7eb; }
+  .fecha-mov-row .form-label { font-weight:600; color:#1e293b; }
+  .badge-corte { font-size:.75rem; vertical-align:middle; }
+</style>
+
+<div class="container">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="mt-3">
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ 'success' if category=='success' else ('danger' if category=='danger' else 'info') }} alert-dismissible fade show" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3 align-items-center">
+    <div>
+      {% if vista_corte is defined and vista_corte and corte_fecha %}
+        <span class="badge bg-info text-dark badge-corte">Stock al {{ corte_fecha }}</span>
+      {% else %}
+        <span class="badge bg-secondary badge-corte">Stock actual (todos los movimientos)</span>
+      {% endif %}
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('poblacion.ver_historial_poblacion') }}">📜 Historial de movimientos</a>
+  </div>
+
+  <div class="pob-panel">
+    <h5>📅 Consultar cómo estaba el stock en una fecha</h5>
+    <form class="pob-toolbar" method="get" action="{{ url_for('poblacion.poblacion') }}">
+      {% if precargar_tipo is defined and precargar_tipo %}
+      <input type="hidden" name="precarga" value="{{ request.args.get('precarga','') }}">
+      {% endif %}
+      <div>
+        <label class="form-label text-light small mb-1">Corte (fin de día)</label>
+        <input type="date" class="form-control" name="corte" value="{{ corte_fecha or '' }}" max="2099-12-31">
+      </div>
+      <button type="submit" class="btn btn-primary">Ver stock a esa fecha</button>
+      <a class="btn btn-outline-light" href="{{ url_for('poblacion.poblacion') }}">Ver stock actual</a>
+    </form>
+    <p class="text-muted small mb-0">Se calculan ingresos, egresos y muertes acumulados hasta el final de ese día.</p>
+  </div>
+
+  {% set iconos = {'Destete':'🍼','Recría':'🐷','Engorde':'🍖'} %}
+
+  <div class="row">
+    {% for t in tarjetas %}
+      <div class="col-md-4">
+        <div class="etapa-columna">
+          <h4>{{ iconos.get(t.etapa, '🐖') }} {{ t.etapa }}</h4>
+
+          <table class="etapa-table table table-bordered">
+            <thead>
+              <tr>
+                <th>Ingresos</th><th>Egresos</th><th>Muertes</th><th>Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{{ t.ingresos }}</td>
+                <td>{{ t.egresos }}</td>
+                <td>{{ t.muertes }}</td>
+                <td><strong>{{ t.stock }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="ult-line">Últ. ingreso: {{ t.ult_ingreso_cant if t.ult_ingreso_cant else '-' }} ({{ t.ult_ingreso_fecha if t.ult_ingreso_fecha else '—' }})</div>
+          <div class="ult-line">Últ. egreso: {{ t.ult_egreso_cant if t.ult_egreso_cant else '-' }} ({{ t.ult_egreso_fecha if t.ult_egreso_fecha else '—' }})</div>
+
+          <button class="btn btn-primary btn-movimiento" type="button"
+                  onclick="pobScrollForm('{{ t.etapa }}')">
+            ➕ Movimiento en {{ t.etapa }}
+          </button>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="total-final">
+    🧮 Suma stock (Destete + Recría + Engorde): <span class="text-success">{{ total_engorde or 0 }}</span> animales
+  </div>
+
+  <div class="pob-panel">
+    <h5>📉 Mortalidad por periodo (por etapa)</h5>
+    <form class="row g-2 align-items-end mb-3" method="get" action="{{ url_for('poblacion.poblacion') }}">
+      {% if corte_fecha is defined and corte_fecha %}
+      <input type="hidden" name="corte" value="{{ corte_fecha }}">
+      {% endif %}
+      {% if precargar_tipo is defined and precargar_tipo %}
+      <input type="hidden" name="precarga" value="{{ request.args.get('precarga','') }}">
+      {% endif %}
+      <div class="col-md-3">
+        <label class="form-label text-light small">Desde</label>
+        <input type="date" name="mp_desde" class="form-control" value="{{ mp_desde or '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label text-light small">Hasta</label>
+        <input type="date" name="mp_hasta" class="form-control" value="{{ mp_hasta or '' }}">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-warning w-100 text-dark">Calcular</button>
+      </div>
+    </form>
+    <p class="text-muted small">Muertes registradas como tipo <strong>Muerte</strong> en cada etapa. La tasa usa el stock medio entre inicio y fin del periodo (referencia).</p>
+    <div class="table-responsive">
+      <table class="table table-sm table-dark table-bordered align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Etapa</th>
+            <th>Muertes (periodo)</th>
+            <th>Stock inicio*</th>
+            <th>Stock fin*</th>
+            <th>Tasa ref. %**</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in (mort_periodo or []) %}
+          <tr>
+            <td>{{ row.etapa }}</td>
+            <td>{{ row.muertes }}</td>
+            <td>{{ row.stock_inicio }}</td>
+            <td>{{ row.stock_fin }}</td>
+            <td>{% if row.tasa_pct is not none %}{{ row.tasa_pct }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">Sin datos en el periodo</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-muted small mt-2 mb-0">* Inicio = antes del primer día del rango; fin = después del último día. ** Muertes / stock medio; si no hay stock de referencia la tasa no aplica.</p>
+  </div>
+
+  <h5 class="mt-4 mb-3 text-light">Registrar movimiento</h5>
+  <form id="form-mov" action="{{ url_for('poblacion.poblacion') }}" method="POST" class="mt-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+    <div class="row g-3 fecha-mov-row">
+      <div class="col-md-3">
+        <label for="fecha" class="form-label">Fecha del movimiento <span class="text-danger">*</span></label>
+        <input type="date" class="form-control" name="fecha" id="fecha" required
+               value="{{ fecha_mov_default or '' }}" max="2099-12-31">
+        <div class="btn-group btn-group-sm mt-1" role="group">
+          <button type="button" class="btn btn-outline-secondary" id="btn-fecha-hoy">Hoy</button>
+          <button type="button" class="btn btn-outline-secondary" id="btn-fecha-ayer">Ayer</button>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <label for="cantidad" class="form-label">Cantidad</label>
+        <input type="number" class="form-control" name="cantidad" id="cantidad" required min="1" placeholder="Ej.: 25">
+      </div>
+
+      <div class="col-md-2">
+        <label for="tipo_movimiento" class="form-label">Tipo</label>
+        <select class="form-select" name="tipo_movimiento" id="tipo_movimiento" required>
+          {% for t in (opciones_tipo or ['Ingreso','Egreso','Muerte']) %}
+            <option value="{{ t }}" {% if precargar_tipo is defined and precargar_tipo == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label for="etapa" class="form-label">Etapa</label>
+        <select class="form-select" name="etapa" id="etapa" required>
+          {% for e in (opciones_etapa or ['Destete','Recría','Engorde']) %}
+            <option value="{{ e }}" {% if precargar_etapa is defined and precargar_etapa == e %}selected{% endif %}>{{ e }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label for="usuario" class="form-label">Usuario (opcional)</label>
+        <input type="text" class="form-control" name="usuario" id="usuario" placeholder="Ej.: Pilar">
+      </div>
+
+      <div class="col-12">
+        <label for="observacion" class="form-label">Observaciones</label>
+        <textarea class="form-control" id="observacion" name="observacion" rows="2"
+                  placeholder="Ingreso, venta, baja sanitaria, etc."
+                  maxlength="400"></textarea>
+      </div>
+
+      <div class="col-12">
+        <button type="submit" class="btn btn-success">💾 Registrar con esta fecha</button>
+      </div>
+    </div>
+  </form>
+
+  {% if precargar_tipo is defined and precargar_tipo %}
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var el = document.getElementById('form-mov');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  </script>
+  {% endif %}
+
+  <script>
+    function pobScrollForm(etapa) {
+      var sel = document.getElementById('etapa');
+      if (sel) { sel.value = etapa; }
+      document.getElementById('form-mov').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      var inp = document.getElementById('fecha');
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+      function setYMD(d) {
+        if (!inp) return;
+        inp.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+      var h = document.getElementById('btn-fecha-hoy');
+      var a = document.getElementById('btn-fecha-ayer');
+      if (h) h.addEventListener('click', function () { setYMD(new Date()); });
+      if (a) a.addEventListener('click', function () { var d = new Date(); d.setDate(d.getDate() - 1); setYMD(d); });
+    });
+  </script>
+
+</div>
+{% endblock %}

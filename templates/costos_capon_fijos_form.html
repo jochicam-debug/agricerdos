@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Imputación costos fijos - Costo Capón{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 800px;">
+  <h4 class="mb-3">{% if registro %}Editar imputación{% else %}Imputación nuevo mes{% endif %}</h4>
+  <p class="text-muted small">Imputación de costos fijos al costo del capón producido.</p>
+  <form method="post" action="{{ url_for('nutricion.costos_capon_fijos_editar', id=registro.id) if registro else url_for('nutricion.costos_capon_fijos_nuevo') }}">
+    <div class="mb-3">
+      <label for="periodo" class="form-label">Período (YYYY-MM)</label>
+      <input type="month" id="periodo" name="periodo" class="form-control" required
+             value="{{ registro.periodo if registro else (now.strftime('%Y-%m') if now else '') }}"
+             {% if registro %}readonly{% endif %}>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label for="poblacion_promedio_engorde" class="form-label">Población total (Destete+Recría+Engorde)</label>
+        <input type="number" step="0.01" min="0" id="poblacion_promedio_engorde" name="poblacion_promedio_engorde"
+               class="form-control" value="{{ registro.poblacion_promedio_engorde if registro else (poblacion_total or '') }}"
+               placeholder="Del sistema: {{ poblacion_total or '0' }}">
+        {% if poblacion_total and not registro %}
+        <div class="form-text">Tomado de Población: {{ poblacion_total }} animales</div>
+        {% endif %}
+      </div>
+      <div class="col-md-3">
+        <label for="meses_promedio_engorde" class="form-label">Meses en engorde</label>
+        <input type="number" step="0.01" min="0" id="meses_promedio_engorde" name="meses_promedio_engorde"
+               class="form-control" value="{{ (registro.meses_promedio_engorde | default(5)) if registro else '5' }}" title="Meses que cada capón pasa en engorde">
+        <div class="form-text">Por defecto: 5 meses</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label text-muted">Fórmula</label>
+        <div class="form-control-plaintext small">(gasto ÷ población) × meses</div>
+      </div>
+    </div>
+    <hr class="my-4">
+    <h6 class="mb-3">Gastos mensuales ($)</h6>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Sueldos</label><input type="number" step="0.01" min="0" name="sueldos" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.sueldos|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Energía</label><input type="number" step="0.01" min="0" name="energia" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.energia|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Sanidad</label><input type="number" step="0.01" min="0" name="sanidad" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.sanidad|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Mantenimiento</label><input type="number" step="0.01" min="0" name="mantenimiento" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.mantenimiento|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Combustible</label><input type="number" step="0.01" min="0" name="combustible" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.combustible|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Reposición de madres</label><input type="number" step="0.01" min="0" name="reposicion_madres" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.reposicion_madres|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Reposición padrillo</label><input type="number" step="0.01" min="0" name="reposicion_padrillo" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.reposicion_padrillo|default(0)) if registro else '' }}" placeholder="0"></div>
+      <div class="col-md-6"><label class="form-label">Otros gastos</label><input type="number" step="0.01" min="0" name="otros_gastos" class="form-control input-gasto-fijo" value="{{ '%.2f'|format(registro.otros_gastos|default(0)) if registro else '' }}" placeholder="0"></div>
+    </div>
+    <div id="costo-total-capon" class="mt-4 p-4 rounded" style="background:rgba(34,197,94,.2); border:2px solid #22c55e;">
+      <div class="small text-muted mb-1">Costo total de producir un capón (costos fijos imputados)</div>
+      <div class="display-4 fw-bold" style="color:#22c55e;">$ <span id="total-capon-valor">0.00</span></div>
+    </div>
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('nutricion.costos_capon') }}#costos-fijos" class="btn btn-secondary ms-2">Cancelar</a>
+    </div>
+  </form>
+</div>
+<script>
+(function() {
+  const popEl = document.getElementById('poblacion_promedio_engorde');
+  const inputs = document.querySelectorAll('.input-gasto-fijo');
+  const totalEl = document.getElementById('total-capon-valor');
+  const mesesEl = document.getElementById('meses_promedio_engorde');
+  function calc() {
+    const pop = parseFloat(popEl && popEl.value) || 0;
+    const meses = parseFloat(mesesEl && mesesEl.value) || 5;
+    let sum = 0;
+    inputs.forEach(function(inp) { sum += parseFloat(inp && inp.value) || 0; });
+    const total = (pop > 0) ? ((sum / pop) * meses) : 0;
+    if (totalEl) totalEl.textContent = total.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  if (popEl) popEl.addEventListener('input', calc);
+  if (mesesEl) mesesEl.addEventListener('input', calc);
+  inputs.forEach(function(inp) { if (inp) inp.addEventListener('input', calc); });
+  calc();
+})();
+</script>
+{% endblock %}

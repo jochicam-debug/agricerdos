@@ -1,0 +1,136 @@
+{
+  "colores": {
+    "vivos": {
+      "verde": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 12.0,
+        "max": 30.0
+      },
+      "amarillo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 10.0,
+        "max": 11.9
+      },
+      "rojo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 0.0,
+        "max": 9.9
+      },
+      "modo": "rangos (min–max)"
+    },
+    "destetados": {
+      "verde": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 10.0,
+        "max": 30.0
+      },
+      "amarillo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 8.0,
+        "max": 909.0
+      },
+      "rojo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 0.0,
+        "max": 7.1
+      },
+      "modo": "rangos (min–max)"
+    },
+    "peso": {
+      "verde": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 1.3,
+        "max": 4.0
+      },
+      "amarillo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 1.0,
+        "max": 1.29
+      },
+      "rojo": {
+        "bg": "None",
+        "bd": "None",
+        "tx": "None",
+        "min": 0.1,
+        "max": 0.99
+      },
+      "modo": "rangos (min–max)"
+    }
+  },
+  "umbrales": {
+    "tasa": {
+      "verde": 85.0,
+      "amarillo": 78.0,
+      "modo": "gte"
+    }
+  },
+  "umbrales_avanzados": {
+    "vivos": {
+      "modo": "range",
+      "rangos": {
+        "verde": {
+          "min": 12.0,
+          "max": 30.0
+        },
+        "amarillo": {
+          "min": 10.0,
+          "max": 11.9
+        },
+        "rojo": {
+          "min": 0.0,
+          "max": 9.9
+        }
+      }
+    },
+    "destetados": {
+      "modo": "range",
+      "rangos": {
+        "verde": {
+          "min": 10.0,
+          "max": 30.0
+        },
+        "amarillo": {
+          "min": 8.0,
+          "max": 909.0
+        },
+        "rojo": {
+          "min": 0.0,
+          "max": 7.1
+        }
+      }
+    },
+    "peso": {
+      "modo": "range",
+      "rangos": {
+        "verde": {
+          "min": 1.3,
+          "max": 4.0
+        },
+        "amarillo": {
+          "min": 1.0,
+          "max": 1.29
+        },
+        "rojo": {
+          "min": 0.1,
+          "max": 0.99
+        }
+      }
+    }
+  }
+}

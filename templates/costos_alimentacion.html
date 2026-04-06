@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Costos de Alimentación{% endblock %}
+
+{% block content %}
+<style>
+    .fila-total {
+        background-color: #f2f2f2;
+        border-top: 2px solid #999 !important;
+        border-bottom: 2px solid #999 !important;
+        font-weight: bold;
+    }
+    .fila-total td:last-child {
+        font-size: 1.1rem;
+        font-weight: bold;
+    }
+    .scroll-sync-wrapper {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    .scroll-sync-top,
+    .scroll-sync-content {
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+    .scroll-sync-top {
+        height: 20px;
+        margin-bottom: 8px;
+    }
+    .scroll-sync-content table {
+        margin: 0;
+        white-space: nowrap;
+    }
+    .scroll-sync-top-inner {
+        height: 1px;
+    }
+</style>
+
+<div class="container mt-4">
+    <h2 class="mb-4">💰 Costos de Alimentación</h2>
+
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label class="form-label">Desde</label>
+            <input type="date" name="inicio" class="form-control" value="{{ inicio }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Hasta</label>
+            <input type="date" name="fin" class="form-control" value="{{ fin }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Etapa</label>
+            <select name="etapa" class="form-control">
+                <option value="">Etapa...</option>
+                {% for opcion in etapas_disponibles %}
+                    <option value="{{ opcion }}" {% if opcion == etapa_filtro %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-12">
+            <button class="btn btn-primary mt-2">Aplicar filtros</button>
+            <a href="{{ url_for('alimentacion.costos_alimentacion') }}" class="btn btn-secondary mt-2">Limpiar</a>
+        </div>
+    </form>
+
+    {% if data %}
+        <div class="mb-3 d-flex justify-content-between">
+            <a href="{{ url_for('reportes.exportar_pdf_costos', **request.args.to_dict()) }}" class="btn btn-danger">📄 Exportar a PDF</a>
+        </div>
+
+        <div class="scroll-sync-wrapper">
+            <div class="scroll-sync-top" id="scroll-top">
+                <div id="scroll-top-inner" class="scroll-sync-top-inner"></div>
+            </div>
+
+            <div class="scroll-sync-content" id="scroll-bottom">
+                <table class="table table-bordered table-hover" id="tabla-costos">
+                    <thead class="table-primary">
+                        <tr>
+                            <th></th>
+                            {% if data|length > 0 %}
+                                {% set columnas = data[0].keys()
+                                    | reject('equalto', 'costo_por_tonelada')
+                                    | reject('equalto', 'costo_x_tonelada')
+                                    | reject('equalto', 'costo_total')
+                                    | list %}
+                                {% for col in columnas %}
+                                    <th>{{ col.replace('_', ' ')|title }}</th>
+                                {% endfor %}
+                                <th>Costo Total</th>
+                            {% endif %}
+                            <th>🗑️</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in data %}
+                            <tr class="{% if fila['etapa'] == 'Σ Total' %}fila-total{% endif %}">
+                                <td></td>
+                                {% for col in columnas %}
+                                    <td>
+                                        {% set valor = fila[col] %}
+                                        {% if valor.__class__.__name__ in ['Timestamp', 'datetime', 'date'] %}
+                                            {{ valor.strftime('%d/%m/%Y') }}
+                                        {% else %}
+                                            {{ valor }}
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                                <td>
+                                    {% if fila['costo_total'] is defined and fila['costo_total'] != none %}
+                                        $ {{ '%.2f'|format(fila['costo_total']) }}
+                                    {% else %}
+                                        $ 0.00
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if fila['etapa'] != 'Σ Total' %}
+                                        <form method="POST" action="{{ url_for('alimentacion.eliminar_costo') }}" onsubmit="return confirm('¿Seguro que deseas eliminar este registro?')">
+                                            <input type="hidden" name="fecha" value="{{ fila['fecha'] }}">
+                                            <input type="hidden" name="etapa" value="{{ fila['etapa'] }}">
+                                            <input type="hidden" name="kilos" value="{{ fila['kilos'] }}">
+                                            <button class="btn btn-sm btn-danger" title="Eliminar">🗑️</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+
+                        <tr class="fila-total">
+                            <td><strong>Σ Total (Filtrado)</strong></td>
+                            {% for _ in columnas %}
+                                <td></td>
+                            {% endfor %}
+                            <td><strong>$ {{ '%.2f'|format(total_filtrado) }}</strong></td>
+                            <td></td>
+                        </tr>
+                        <tr class="fila-total">
+                            <td><strong>Σ Total (General)</strong></td>
+                            {% for _ in columnas %}
+                                <td></td>
+                            {% endfor %}
+                            <td><strong>$ {{ '%.2f'|format(total_general) }}</strong></td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">No hay datos para mostrar con los filtros seleccionados.</div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tabla = document.getElementById('tabla-costos');
+    const scrollBottom = document.getElementById('scroll-bottom');
+    const scrollTop = document.getElementById('scroll-top');
+    const scrollTopInner = document.getElementById('scroll-top-inner');
+
+    function actualizarScrollSuperior() {
+        scrollTopInner.style.width = tabla.scrollWidth + 'px';
+    }
+
+    scrollTop.addEventListener('scroll', () => {
+        scrollBottom.scrollLeft = scrollTop.scrollLeft;
+    });
+
+    scrollBottom.addEventListener('scroll', () => {
+        scrollTop.scrollLeft = scrollBottom.scrollLeft;
+    });
+
+    actualizarScrollSuperior();
+    window.addEventListener('resize', actualizarScrollSuperior);
+});
+</script>
+{% endblock %}

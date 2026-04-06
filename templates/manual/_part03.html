@@ -1,0 +1,83 @@
+{% from 'manual/_macros.html' import captura %}
+
+<h2 id="sanidad">9. Sanidad (submenú completo)</h2>
+<p>Todas las rutas bajo <span class="ruta">/sanidad/…</span> persisten en tablas del módulo sanitario (eventos, vacunas, planes, análisis). El panel principal resume KPIs y puede mostrar un gráfico de barras con <strong>Chart.js</strong> (eventos por período).</p>
+{{ captura('sanidad_panel', 'Panel Sanidad', 'Panel resumen con tarjetas y gráfico de eventos si está visible.') }}
+
+<h3>9.1 Registrar evento</h3>
+<p><span class="ruta">/sanidad/eventos/nuevo</span></p>
+{{ captura('sanidad_evento_nuevo', 'Alta de evento sanitario', 'Formulario completo: tipo, fecha, animal/lote, producto, días de retiro si aplica.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Impacto</th><td>Alimenta alertas de retiro vigente y el historial clínico.</td></tr>
+  <tr><th scope="row">Errores comunes</th><td>Olvidar días de retiro en tratamientos; fecha futura inconsistente.</td></tr>
+</tbody></table>
+
+<h3>9.2 Historial eventos</h3>
+<p><span class="ruta">/sanidad/eventos</span></p>
+{{ captura('sanidad_eventos_lista', 'Historial de eventos sanitarios', 'Lista filtrable o paginada.') }}
+
+<h3>9.3 Catálogo vacunas</h3>
+<p><span class="ruta">/sanidad/vacunas</span></p>
+{{ captura('sanidad_vacunas', 'Catálogo de vacunas', 'ABM de vacunas.') }}
+
+<h3>9.4 Plan de vacunación</h3>
+<p><span class="ruta">/sanidad/plan</span></p>
+{{ captura('sanidad_plan', 'Plan de vacunación', 'Calendario o lista de aplicaciones pendientes y completadas.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Acción típica</th><td>Marcar aplicación completada (<span class="ruta">/sanidad/plan/&lt;id&gt;/completar</span> POST).</td></tr>
+</tbody></table>
+
+<h3>9.5 Análisis programados</h3>
+<p><span class="ruta">/sanidad/analisis</span></p>
+{{ captura('sanidad_analisis_lista', 'Análisis programados', 'Listado con fechas de vencimiento/próximo análisis.') }}
+
+<h3>9.6 Programar análisis</h3>
+<p><span class="ruta">/sanidad/analisis/nuevo</span></p>
+{{ captura('sanidad_analisis_nuevo', 'Programar análisis', 'Formulario de nuevo análisis (Brucelosis, PRRS, etc.).') }}
+
+<h3>9.7 Plan análisis (recurrente)</h3>
+<p><span class="ruta">/sanidad/plan_analisis</span> — configuración de periodicidad de análisis.</p>
+{{ captura('sanidad_plan_analisis', 'Plan de análisis recurrente', 'Pantalla de configuración.') }}
+
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Dependencias cruzadas</th><td>El dashboard puede leer análisis y retiros para alertas sanitarias.</td></tr>
+</tbody></table>
+
+<h2 id="lotes">10. Seguimiento por lote</h2>
+
+<h3>10.1 Lotes (lista y KPIs)</h3>
+<p><span class="ruta">/lotes</span></p>
+{{ captura('lotes_lista', 'Lista de lotes y KPIs', 'Tabla de lotes con indicadores agregados.') }}
+
+<h3>10.2 Nuevo lote</h3>
+<p><span class="ruta">/lotes/nuevo</span></p>
+{{ captura('lotes_nuevo', 'Alta de lote', 'Formulario de creación de lote cerrado.') }}
+
+<h3>10.3 Ficha de lote</h3>
+<p><span class="ruta">/lotes/&lt;id&gt;</span> — detalle, pesadas (<span class="ruta">/lotes/&lt;id&gt;/pesada</span>), consumo (<span class="ruta">/lotes/&lt;id&gt;/consumo</span>), cerrar y eliminar.</p>
+{{ captura('lotes_detalle', 'Detalle de lote', 'Ficha con datos del lote y bloque de gráfico de peso Chart.js si hay datos.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Gráfico</th><td>Línea de evolución de peso a partir de <code>chart_payload</code> en plantilla.</td></tr>
+  <tr><th scope="row">Utilidad</th><td>GDP, FCR y decisiones de venta en esquema lote único.</td></tr>
+</tbody></table>
+
+<h2 id="poblacion">11. Población</h2>
+
+<h3>11.1 Stock actual</h3>
+<p><span class="ruta">/poblacion</span></p>
+{{ captura('poblacion_stock', 'Stock por etapa', 'Tarjetas o tabla destete / recría / terminación con movimientos.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Lógica</th><td>Balance a partir de movimientos históricos y tablas auxiliares (<code>poblacion_movimientos</code> u homólogas); POST agrega movimiento tipificado.</td></tr>
+  <tr><th scope="row">Impacto</th><td>Coherencia con ingresos/egresos y muertes registradas.</td></tr>
+</tbody></table>
+
+<h3>11.2 Mortalidad mensual</h3>
+<p><span class="ruta">/mortalidad</span></p>
+{{ captura('poblacion_mortalidad', 'Mortalidad mensual', 'Vista con imagen de gráfico desde reportes si se muestra.') }}
+<table class="manual-detalles"><tbody>
+  <tr><th scope="row">Gráfico</th><td>Endpoint <span class="ruta">/reportes/grafico_mortalidad.png</span> generado en servidor.</td></tr>
+</tbody></table>
+
+<h3>11.3 Historial de población</h3>
+<p><span class="ruta">/historial_poblacion</span></p>
+{{ captura('poblacion_historial', 'Historial de población', 'Serie temporal o tabla editable según permisos.') }}

@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+
+{% block title %}🐖 Registro de Terminación{% endblock %}
+
+{% block content %}
+<style>
+/* ======================================= */
+/*     PALETA Y ESTILO GENERAL ULTRA UI    */
+/* ======================================= */
+:root{
+    --bg-main: #0f172a;
+    --bg-panel: rgba(15,23,42,0.95);
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+
+    --week:   #3b82f6;
+    --month:  #f59e0b;
+    --year:   #10b981;
+    --total:  #8b5cf6;
+
+    --highlight-number: #facc15; /* amarillo */
+}
+
+body{
+    background: radial-gradient(circle at top, #1e293b 0%, #0f172a 45%, #000 100%);
+    color: var(--text-main);
+    font-family: 'Inter', system-ui;
+}
+
+/* CONTENEDOR PRINCIPAL */
+.term-wrapper{
+    max-width: 1500px;
+    margin: 20px auto;
+    padding: 25px;
+    background: var(--bg-panel);
+    border-radius: 20px;
+    backdrop-filter: blur(16px);
+    box-shadow:
+        0 0 0 1px rgba(255,255,255,0.05),
+        0 20px 60px rgba(0,0,0,0.55);
+}
+
+/* TÍTULO */
+.term-title{
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* BOTONES */
+.term-actions{
+    margin-top: 18px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.btn-modern{
+    padding: 10px 18px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 700;
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: .15s ease-out;
+}
+
+.btn-add{
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 0 6px 18px rgba(34,197,94,.42);
+}
+.btn-add:hover{ transform: translateY(-2px); }
+
+.btn-close{
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    box-shadow: 0 6px 18px rgba(56,189,248,.35);
+}
+.btn-close:hover{ transform: translateY(-2px); }
+
+.btn-stats{
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    box-shadow: 0 6px 18px rgba(139,92,246,.35);
+}
+.btn-stats:hover{ transform: translateY(-2px); }
+
+/* LEYENDA */
+.legend{
+    margin: 20px 0 10px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: .85rem;
+}
+
+.legend-pill{
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.legend-pill i{
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.i-week{ background: var(--week); }
+.i-month{ background: var(--month); }
+.i-year{ background: var(--year); }
+.i-total{ background: var(--total); }
+
+/* TABLA */
+.table-wrap{
+    margin-top: 14px;
+    border-radius: 14px;
+    overflow: auto;
+    background: rgba(255,255,255,0.02);
+    box-shadow: 0 0 20px rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+table{
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1100px;
+}
+
+th{
+    position: sticky;
+    top:0;
+    padding: 10px;
+    background: rgba(15,23,42,0.98);
+    backdrop-filter: blur(8px);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+td{
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    text-align: center;
+    color: var(--text-main);
+    font-size: 1rem;
+}
+
+/* ========================================= */
+/* RESÚMENES — mismo estilo que destete/nacimientos */
+/* ========================================= */
+.summary td {
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 2px solid rgba(0,0,0,0.2);
+    vertical-align: middle;
+    color: #fff !important;
+}
+
+.summary td:first-child {
+    border-left: 8px solid;
+    padding-left: 1rem;
+}
+
+.term-summary-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    margin-right: 0.6rem;
+}
+
+.sum-week td {
+    background: linear-gradient(90deg, rgba(6, 182, 212, 0.5), rgba(14, 165, 233, 0.35)) !important;
+    color: #fff !important;
+}
+.sum-week td:first-child { border-left-color: #06b6d4; }
+.sum-week .term-summary-badge {
+    background: rgba(6, 182, 212, 0.9);
+    color: #0c1222;
+}
+
+.sum-month td {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.5), rgba(245, 158, 11, 0.35)) !important;
+    color: #fff !important;
+}
+.sum-month td:first-child { border-left-color: #d97706; }
+.sum-month .term-summary-badge {
+    background: rgba(217, 119, 6, 0.9);
+    color: #0c1222;
+}
+
+.sum-year td {
+    background: linear-gradient(90deg, rgba(5, 150, 105, 0.5), rgba(16, 185, 129, 0.35)) !important;
+    color: #fff !important;
+}
+.sum-year td:first-child { border-left-color: #059669; }
+.sum-year .term-summary-badge {
+    background: rgba(16, 185, 129, 0.9);
+    color: #0c1222;
+}
+
+.sum-total td {
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.5), rgba(168, 85, 247, 0.35)) !important;
+    color: #fff !important;
+}
+.sum-total td:first-child { border-left-color: #7e22ce; }
+.sum-total .term-summary-badge {
+    background: rgba(168, 85, 247, 0.9);
+    color: #fff;
+}
+
+.summary:hover td { filter: brightness(1.1); }
+
+/* ACCIONES */
+.action-btn{
+    font-size: 1.15rem;
+    margin: 0 6px;
+    text-decoration: none;
+    padding: 5px 8px;
+    border-radius: 8px;
+    transition: .15s;
+}
+
+.action-edit{
+    color: #fbbf24;
+}
+.action-edit:hover{
+    background: rgba(251,191,36,.25);
+}
+
+.action-del{
+    color: #f87171;
+}
+.action-del:hover{
+    background: rgba(248,113,113,.25);
+}
+
+</style>
+
+<div class="term-wrapper">
+
+    <div class="term-title">🐖 Registro de Terminación</div>
+
+    <!-- ACCIONES -->
+    <div class="term-actions">
+        <a href="{{ url_for('agregar_terminacion') }}" class="btn-modern btn-add">➕ Nuevo evento</a>
+        <a href="{{ url_for('poblacion.poblacion', precarga='muerte_engorde') }}" class="btn-modern btn-add"
+           style="background: linear-gradient(135deg,#64748b,#475569); box-shadow: 0 6px 18px rgba(71,85,105,.45);"
+           title="Mortalidad en cebo: se registra en Población (etapa Engorde)">📉 Muerte en cebo (población)</a>
+        <a href="{{ url_for('cerrar_semana_terminacion') }}"
+           onclick="return confirm('¿Cerrar semana actual?')"
+           class="btn-modern btn-close">📅 Cerrar semana</a>
+        <a href="{{ url_for('estadisticas_terminacion') }}" class="btn-modern btn-stats" target="_blank">
+            📊 Ver estadísticas
+        </a>
+    </div>
+
+    <!-- LEYENDA -->
+    <div class="legend">
+        <span class="legend-pill"><i class="i-week"></i>Resumen semanal</span>
+        <span class="legend-pill"><i class="i-month"></i>Resumen mensual</span>
+        <span class="legend-pill"><i class="i-year"></i>Resumen anual</span>
+        <span class="legend-pill"><i class="i-total"></i>Resumen general</span>
+    </div>
+
+    <!-- TABLA -->
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Cantidad</th>
+                    <th>Peso promedio</th>
+                    <th>Peso tropa</th>
+                    <th>Fecha estimada de salida</th>
+                    <th>Pista</th>
+                    <th>Observaciones</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for fila in datos %}
+                    {% set obs = (fila.get('observaciones','') ~ '')|lower %}
+
+                    {% set clase = '' %}
+                    {% if 'resumen semana' in obs %}
+                        {% set clase = 'summary sum-week' %}
+                    {% elif 'resumen mensual' in obs %}
+                        {% set clase = 'summary sum-month' %}
+                    {% elif 'resumen anual' in obs %}
+                        {% set clase = 'summary sum-year' %}
+                    {% elif 'resumen general' in obs %}
+                        {% set clase = 'summary sum-total' %}
+                    {% endif %}
+
+                    {# ✅ SOLO ID REAL DE BD PARA EDITAR/ELIMINAR #}
+                    {% set tid = fila.get('id') %}
+
+                    <tr class="{{ clase }}">
+                        <td>
+                            {% if clase %}
+                            <span class="term-summary-badge">{% if 'resumen semana' in obs %}Semana{% elif 'resumen mensual' in obs %}Mes{% elif 'resumen anual' in obs %}Año{% elif 'resumen general' in obs %}Total{% endif %}</span>
+                            {% endif %}
+                            {{ fila.get('fecha','') }}
+                        </td>
+                        <td>{{ fila.get('cantidad',0) }}</td>
+                        <td>{{ fila.get('peso_promedio',0) }}</td>
+                        <td>{{ fila.get('peso_tropa',0) }}</td>
+                        <td>
+                            {% set fes = (fila.get('fecha_estimada_de_salida','') ~ '')|lower %}
+                            {{ fila.get('fecha_estimada_de_salida') if fes not in ['nan','nat','none',''] else '-' }}
+                        </td>
+                        <td>{{ fila.get('pistas','') }}</td>
+                        <td>{{ fila.get('observaciones','') }}</td>
+
+                        <td>
+                            {# ✅ No mostrar acciones en resúmenes. ✅ Mostrar acciones si hay id > 0. #}
+                            {% if (not fila.get('es_resumen')) and tid %}
+                                <a href="{{ url_for('editar_terminacion', terminacion_id=tid) }}"
+                                   class="action-btn action-edit">✏️</a>
+                                <a href="{{ url_for('eliminar_terminacion', terminacion_id=tid) }}"
+                                   onclick="return confirm('¿Eliminar este evento?')"
+                                   class="action-btn action-del">🗑</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% block title %}Estadísticas Dinámicas - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  body{
+    background: radial-gradient(circle at top, #1f2937 0, #020617 55%, #000 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .stats-wrapper{
+    max-width: 1400px;
+    margin: 24px auto 32px;
+    padding: 0 16px;
+  }
+
+  .stats-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .stats-title{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .stats-title h2{
+    margin:0;
+    font-size:1.4rem;
+    font-weight:800;
+    color:#e5e7eb;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .stats-title h2 span.icon{
+    font-size:1.5rem;
+  }
+  .stats-title small{
+    color:#9ca3af;
+    font-size:.88rem;
+    line-height:1.25rem;
+    max-width: 980px;
+  }
+
+  .hint-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    margin-top:6px;
+    padding:7px 12px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,.45);
+    background:rgba(2,6,23,.7);
+    color:#cbd5e1;
+    font-size:.83rem;
+  }
+  .hint-pill strong{
+    color:#e5e7eb;
+    font-weight:800;
+  }
+
+  .btn-print{
+    border-radius:999px;
+    font-size:.85rem;
+    padding:7px 14px;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid rgba(148,163,184,.6);
+    background:#020617;
+    color:#e5e7eb;
+    box-shadow:0 10px 26px rgba(15,23,42,.7);
+  }
+  .btn-print:hover{
+    background:#0b1120;
+    color:#f9fafb;
+  }
+
+  .filters-card{
+    border-radius:18px;
+    background:rgba(15,23,42,.94);
+    border:1px solid rgba(148,163,184,.45);
+    box-shadow:0 18px 48px rgba(15,23,42,.9);
+    padding:16px 18px 12px;
+    margin-bottom:18px;
+  }
+  .filters-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .filters-header-title{
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    color:#9ca3af;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .filters-header-title span.icon{
+    font-size:1rem;
+  }
+
+  .filters-card label.form-label{
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:#9ca3af;
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  .filters-card .form-control,
+  .filters-card .form-select{
+    font-size:.86rem;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,.75);
+    background:#020617;
+    color:#e5e7eb;
+  }
+  .filters-card .form-control:focus,
+  .filters-card .form-select:focus{
+    box-shadow:0 0 0 1px rgba(56,189,248,.8);
+    border-color:#38bdf8;
+    background:#020617;
+    color:#f9fafb;
+  }
+  .filters-card .form-control::placeholder{
+    color:#6b7280;
+  }
+
+  .btn-show{
+    border-radius:999px;
+    padding:8px 20px;
+    font-weight:700;
+    font-size:.88rem;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:linear-gradient(135deg,#0ea5e9,#0369a1);
+    border:none;
+    color:#ecfeff;
+    box-shadow:0 16px 40px rgba(56,189,248,.5);
+  }
+  .btn-show:hover{
+    filter:brightness(1.05);
+    transform:translateY(-1px);
+  }
+
+  .chart-card{
+    border-radius:20px;
+    background:radial-gradient(circle at top left,rgba(30,64,175,.38),rgba(15,23,42,.98));
+    border:1px solid rgba(30,64,175,.6);
+    box-shadow:
+      0 26px 70px rgba(15,23,42,.95),
+      0 0 0 1px rgba(15,23,42,.9);
+    padding:18px 18px 16px;
+    min-height:350px;
+    color:#e5e7eb;
+  }
+
+  .chart-card .alert{
+    border-radius:14px;
+    font-size:.92rem;
+    border:1px solid rgba(148,163,184,.35);
+    background:rgba(2,6,23,.72);
+    color:#e5e7eb;
+  }
+
+  .plotly-graph-div .bar{
+    cursor: pointer !important;
+  }
+
+  .chart-card .text-muted{
+    color:#94a3b8 !important;
+  }
+
+  @media print{
+    body{ background:#fff; color:#000; }
+    .stats-wrapper{ max-width:100%; margin:0; padding:0 8px; }
+    .btn-print, .filters-card{ display:none !important; }
+    .chart-card{ box-shadow:none; border:1px solid #333; background:transparent !important; }
+  }
+
+  @media (max-width: 768px){
+    .stats-header{ flex-direction:column; align-items:flex-start; }
+    .btn-print{ align-self:flex-end; }
+  }
+</style>
+
+{% set agr_sel = request.args.get('agrupamiento','mes') %}
+{% set met_sel = request.args.get('metrica','nacidos_vivos') %}
+
+{# Texto explicativo dinámico #}
+{% set desc = "Explorá dinámicamente nacidos, destetados, tasas y promedios por período o por madre." %}
+{% if met_sel == 'promedio_destetados_x_madre' and agr_sel != 'madre' %}
+  {% set desc = "Promedio de destetados por madre del período seleccionado: destetados totales del período ÷ madres únicas con destete en ese período. Se muestra además una referencia histórica (desde que hay datos cargados) cuando está disponible." %}
+{% elif met_sel == 'promedio_nacidos_x_madre' %}
+  {% set desc = "Promedio de nacidos vivos por madre. Esta métrica se visualiza por madre (independientemente del agrupamiento), para mantener el indicador interpretable y comparable." %}
+{% elif met_sel == 'tasa_destete' %}
+  {% set desc = "Tasa de destete = (destetados ÷ nacidos vivos) × 100. Los cálculos ignoran eventos sin destete cuando corresponde." %}
+{% elif met_sel == 'peso_promedio' %}
+  {% set desc = "Peso promedio ponderado por destetados dentro del grupo, para que el indicador represente correctamente el período." %}
+{% endif %}
+
+<div class="stats-wrapper">
+  <div class="stats-header">
+    <div class="stats-title">
+      <h2><span class="icon">📈</span><span>Estadísticas de Nacimientos</span></h2>
+      <small>{{ desc }}</small>
+
+      {% if met_sel == 'promedio_destetados_x_madre' and agr_sel != 'madre' %}
+        <div class="hint-pill">
+          <span>🧮</span>
+          <span><strong>Fórmula del período:</strong> Destetados del período ÷ Madres únicas con destete</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <button type="button" class="btn btn-print" onclick="window.print()">
+      🖨️ <span>Imprimir</span>
+    </button>
+  </div>
+
+  <div class="filters-card">
+    <div class="filters-header">
+      <div class="filters-header-title">
+        <span class="icon">🎯</span>
+        <span>Filtros de análisis</span>
+      </div>
+    </div>
+
+    <form method="get" class="row g-3 align-items-end">
+      <!-- Rango de Fechas -->
+      <div class="col-lg-4">
+        <label class="form-label">Rango de fechas</label>
+        <div class="d-flex gap-2">
+          <input type="date" name="inicio" value="{{ request.args.get('inicio','') }}" class="form-control">
+          <input type="date" name="fin" value="{{ request.args.get('fin','') }}" class="form-control">
+        </div>
+      </div>
+
+      <!-- Rango de Madres -->
+      <div class="col-lg-4">
+        <label class="form-label">Madre desde / hasta</label>
+        <div class="d-flex gap-2">
+          <input type="number" name="madre_min" value="{{ request.args.get('madre_min','') }}"
+                 placeholder="Ej: 100" class="form-control">
+          <input type="number" name="madre_max" value="{{ request.args.get('madre_max','') }}"
+                 placeholder="Ej: 200" class="form-control">
+        </div>
+      </div>
+
+      <!-- Agrupamiento -->
+      <div class="col-lg-2">
+        <label class="form-label">Agrupar por</label>
+        <select name="agrupamiento" class="form-select" id="agrupamientoSelect">
+          {% for value,label in [('semana','Semana'),('mes','Mes'),('anio','Año'),('madre','Madre')] %}
+            <option value="{{ value }}" {% if agr_sel==value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Métrica -->
+      <div class="col-lg-2">
+        <label class="form-label">Métrica</label>
+        <select name="metrica" class="form-select" id="metricaSelect">
+          {% for value,label in [
+            ('nacidos_vivos','Nacidos Vivos'),
+            ('nacidos_totales','Nacidos Totales'),
+            ('destetados','Destetados'),
+            ('peso_promedio','Peso Promedio'),
+            ('tasa_destete','Tasa de Destete'),
+            ('promedio_nacidos_x_madre','Promedio de Nacidos por Madre'),
+            ('promedio_destetados_x_madre','Promedio de Destetados por Madre'),
+            ('partos','Partos (conteo de eventos)')
+          ] %}
+            <option value="{{ value }}" {% if met_sel==value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Botón -->
+      <div class="col-12 text-end mt-1">
+        <button type="submit" class="btn btn-show">
+          📊 Mostrar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="chart-card">
+    {% if mensaje %}
+      <div class="alert alert-warning text-center mb-0">
+        {{ mensaje }}
+      </div>
+
+    {% elif grafico_html %}
+      <div class="text-center">
+        {{ grafico_html|safe }}
+      </div>
+
+      {# Click a ficha de madre:
+         - Si agrupar por madre, siempre.
+         - Si la métrica es por madre (promedio_nacidos_x_madre), aunque el usuario haya elegido otro agrupamiento,
+           el backend puede forzar el eje X a madres; entonces habilitamos el click igual.
+      #}
+      {% set habilitar_click_madre = (agr_sel == 'madre') or (met_sel in ['promedio_nacidos_x_madre']) %}
+      {% if habilitar_click_madre %}
+      <script>
+        document.addEventListener("DOMContentLoaded", function () {
+          var plot = document.getElementsByClassName('plotly-graph-div')[0];
+          if (!plot || !plot.on) return;
+
+          plot.on('plotly_click', function (data) {
+            if (!data || !data.points || !data.points[0]) return;
+
+            // Preferimos customdata; si no viene del backend, usamos el eje X.
+            var raw = (data.points[0].customdata !== undefined && data.points[0].customdata !== null)
+              ? data.points[0].customdata
+              : data.points[0].x;
+
+            if (raw === undefined || raw === null) return;
+
+            // Acepta "102" o 102; ignora etiquetas tipo "01 Jan - 07 Jan"
+            var madre = parseInt(String(raw).replace(/[^\d]/g, ''), 10);
+            if (!isNaN(madre) && madre > 0) {
+              window.location.href = "/madres/" + madre;
+            }
+          });
+        });
+      </script>
+      {% endif %}
+
+      {# Nota extra visible cuando se usa prom dest/madre por período #}
+      {% if met_sel == 'promedio_destetados_x_madre' and agr_sel != 'madre' %}
+        <div class="alert mt-3 mb-0 text-center">
+          <strong>Interpretación:</strong> cada barra representa el <strong>promedio de destetados por madre</strong> del período.
+          La referencia “Histórico” corresponde al promedio global desde el inicio de carga de datos (según la base actual).
+        </div>
+      {% endif %}
+
+    {% else %}
+      <div class="text-center text-muted">
+        No hay datos para mostrar.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

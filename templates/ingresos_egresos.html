@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Ingresos y Egresos - AgriCerdos{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <h2 class="mb-4">💰 Registrar Ingresos y Egresos</h2>
+
+  <!-- Navegación -->
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ url_for('dash.dashboard') }}" class="btn btn-outline-secondary">← Volver al Dashboard</a>
+    <a href="{{ url_for('finanzas.historial_ingresos_egresos') }}" class="btn btn-outline-primary">📋 Ver historial</a>
+    <a href="{{ url_for('finanzas.ingresos_egresos') }}" class="btn btn-outline-success">➕ Nuevo movimiento</a>
+  </div>
+
+  <!-- Alertas flash -->
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+      <div class="mb-3">
+        {% for categoria, mensaje in mensajes %}
+          <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+            {{ mensaje }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Filtros -->
+  <form method="get" class="row g-3 mb-4">
+    <div class="col-md-3">
+      <label for="fecha_desde" class="form-label">Desde</label>
+      <input type="date" name="fecha_desde" class="form-control" value="{{ fecha_desde or '' }}">
+    </div>
+
+    <div class="col-md-3">
+      <label for="fecha_hasta" class="form-label">Hasta</label>
+      <input type="date" name="fecha_hasta" class="form-control" value="{{ fecha_hasta or '' }}">
+    </div>
+
+    <div class="col-md-3">
+      <label for="tipo" class="form-label">Tipo</label>
+      <select name="tipo" class="form-select">
+        <option value="" {% if not tipo %}selected{% endif %}>Todos</option>
+        <option value="ingreso" {% if tipo == 'ingreso' %}selected{% endif %}>Ingreso</option>
+        <option value="egreso" {% if tipo == 'egreso' %}selected{% endif %}>Egreso</option>
+      </select>
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end">
+      <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+    </div>
+  </form>
+
+  <!-- Formulario -->
+  <form method="POST" class="border rounded p-4 shadow-sm bg-light">
+    <div class="row mb-3">
+      <div class="col-md-3">
+        <label class="form-label">Fecha</label>
+        <input type="date" name="fecha" class="form-control" required>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Tipo</label>
+        <select name="tipo" class="form-select" required>
+          <option value="ingreso">Ingreso</option>
+          <option value="egreso">Egreso</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Categoría</label>
+        <input type="text" name="categoria" class="form-control" placeholder="Ej: Venta capones" required>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Monto ($)</label>
+        <input type="number" name="monto" step="0.01" min="0" class="form-control text-end" required>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Descripción</label>
+      <textarea name="descripcion" rows="2" class="form-control" placeholder="Detalles del movimiento..."></textarea>
+    </div>
+
+    <div class="text-end">
+      <button type="submit" class="btn btn-primary">💾 Registrar</button>
+    </div>
+  </form>
+
+  <!-- Tabla -->
+  {% if datos %}
+    <hr class="mt-5 mb-4">
+    <h5 class="mb-3">📋 Movimientos recientes</h5>
+
+    <div class="table-responsive">
+      <table class="table table-bordered text-center align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Categoría</th>
+            <th>Descripción</th>
+            <th class="text-success">Ingreso ($)</th>
+            <th class="text-danger">Egreso ($)</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in datos %}
+          <tr>
+            <td>{{ row['fecha'] or '-' }}</td>
+            <td style="text-transform: capitalize;">{{ row['tipo'] or '' }}</td>
+            <td>{{ row['categoria'] or '' }}</td>
+            <td>{{ row['descripcion'] or '' }}</td>
+
+            <td class="text-success">
+              {% if (row['tipo'] or '').lower() == 'ingreso' %}
+                <strong>${{ '%.2f' % (row['monto'] or 0) }}</strong>
+              {% endif %}
+            </td>
+
+            <td class="text-danger">
+              {% if (row['tipo'] or '').lower() == 'egreso' %}
+                <strong>${{ '%.2f' % (row['monto'] or 0) }}</strong>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if row['id'] %}
+                <a href="{{ url_for('finanzas.editar_ingreso_egreso', registro_id=row['id']) }}" class="btn btn-sm btn-outline-primary">✏️ Editar</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmarEliminacion({{ row['id'] }})">🗑️ Eliminar</button>
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Totales -->
+    <div class="card mt-4">
+      <div class="card-body">
+        <div class="row text-center">
+          <div class="col-md-4">
+            <h5 class="text-success">💵 Total Ingresos</h5>
+            <p style="font-size: 1.6rem;" class="text-success fw-bold">${{ '%.2f' % total_ingresos }}</p>
+          </div>
+          <div class="col-md-4">
+            <h5 class="text-danger">💸 Total Egresos</h5>
+            <p style="font-size: 1.6rem;" class="text-danger fw-bold">${{ '%.2f' % total_egresos }}</p>
+          </div>
+          <div class="col-md-4">
+            <h5>🧮 Saldo Final</h5>
+            <p style="font-size: 1.8rem;" class="fw-bold {{ 'text-success' if saldo >= 0 else 'text-danger' }}">
+              ${{ '%.2f' % saldo }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <hr class="mt-5 mb-4">
+    <div class="alert alert-info">No hay movimientos cargados con los filtros seleccionados.</div>
+  {% endif %}
+
+  <!-- Script de confirmación -->
+  <script>
+    function confirmarEliminacion(id) {
+      if (confirm("¿Estás seguro de que querés eliminar este movimiento?")) {
+        window.location.href = "/ingresos-egresos/eliminar/" + id;
+      }
+    }
+  </script>
+
+</div>
+{% endblock %}

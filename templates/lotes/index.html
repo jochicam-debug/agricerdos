@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Seguimiento de lotes - AgriCerdos{% endblock %}
+
+{% block content %}
+<style>
+  .lotes-wrap { max-width: 1200px; margin: 0 auto; }
+  .lotes-section { margin-bottom: 2.5rem; }
+  .lotes-section h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: #e2e8f0; }
+  .lotes-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(148,163,184,.3); }
+  .lotes-table { margin: 0; font-size: .88rem; }
+  .lotes-table th { white-space: nowrap; background: rgba(15,23,42,.9); color: #94a3b8; }
+  .lotes-table td { vertical-align: middle; }
+  .badge-etapa { font-size: .72rem; padding: .25em .5em; border-radius: 6px; }
+  .et-recria { background: rgba(14,165,233,.2); color: #7dd3fc; }
+  .et-term { background: rgba(234,179,8,.2); color: #fde047; }
+  .btn-lote-new { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1.1rem; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: #fff; font-weight: 600; text-decoration: none; margin-bottom: 1.5rem; }
+  .btn-lote-new:hover { color: #fff; filter: brightness(1.08); }
+  .kpi-mini { font-size: .8rem; color: #94a3b8; }
+</style>
+
+<div class="lotes-wrap">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">📦 Seguimiento de lotes</h1>
+    <a class="btn-lote-new" href="{{ url_for('lotes_nuevo') }}">➕ Nuevo lote</a>
+  </div>
+  <p class="text-muted mb-4">Lotes cerrados: mismo ingreso y egreso. KPIs calculados al día de hoy ({{ today.strftime('%d/%m/%Y') }}) para abiertos.</p>
+
+  <div class="lotes-section">
+    <h2>🟢 Lotes abiertos</h2>
+    {% if abiertos %}
+    <div class="lotes-table-wrap">
+      <table class="table table-dark table-striped table-hover lotes-table mb-0">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Etapa</th>
+            <th>Entrada</th>
+            <th>Días</th>
+            <th>Cabezas</th>
+            <th>GDP kg/d</th>
+            <th>FCR</th>
+            <th>Mortalidad %</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in abiertos %}
+          {% set k = row.kpis %}
+          <tr>
+            <td><strong>{{ row.nombre }}</strong></td>
+            <td>
+              {% if row.etapa == 'recria' %}
+              <span class="badge-etapa et-recria">Recría</span>
+              {% else %}
+              <span class="badge-etapa et-term">Terminación</span>
+              {% endif %}
+            </td>
+            <td>{{ row.fecha_entrada.strftime('%d/%m/%Y') if row.fecha_entrada else '—' }}</td>
+            <td>{{ k.dias_en_lote }}</td>
+            <td>{{ k.cantidad_actual }}</td>
+            <td>{{ '%.3f'|format(k.gdp) }}</td>
+            <td>{% if k.fcr is not none %}{{ '%.2f'|format(k.fcr) }}{% else %}—{% endif %}</td>
+            <td>{{ '%.1f'|format(k.mortalidad_pct) }}</td>
+            <td><a class="btn btn-sm btn-outline-info" href="{{ url_for('lotes_detalle', lote_id=row.id) }}">Ver</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No hay lotes abiertos.</p>
+    {% endif %}
+  </div>
+
+  <div class="lotes-section">
+    <h2>⚫ Lotes cerrados</h2>
+    {% if cerrados %}
+    <div class="lotes-table-wrap">
+      <table class="table table-dark table-striped table-hover lotes-table mb-0">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Etapa</th>
+            <th>Entrada</th>
+            <th>Salida</th>
+            <th>Días</th>
+            <th>Cabezas</th>
+            <th>GDP kg/d</th>
+            <th>FCR</th>
+            <th>Mortalidad %</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cerrados %}
+          {% set k = row.kpis %}
+          <tr>
+            <td><strong>{{ row.nombre }}</strong></td>
+            <td>
+              {% if row.etapa == 'recria' %}
+              <span class="badge-etapa et-recria">Recría</span>
+              {% else %}
+              <span class="badge-etapa et-term">Terminación</span>
+              {% endif %}
+            </td>
+            <td>{{ row.fecha_entrada.strftime('%d/%m/%Y') if row.fecha_entrada else '—' }}</td>
+            <td>{{ row.fecha_salida.strftime('%d/%m/%Y') if row.fecha_salida else '—' }}</td>
+            <td>{{ k.dias_en_lote }}</td>
+            <td>{{ k.cantidad_actual }}</td>
+            <td>{{ '%.3f'|format(k.gdp) }}</td>
+            <td>{% if k.fcr is not none %}{{ '%.2f'|format(k.fcr) }}{% else %}—{% endif %}</td>
+            <td>{{ '%.1f'|format(k.mortalidad_pct) }}</td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('lotes_detalle', lote_id=row.id) }}">Ver</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No hay lotes cerrados.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

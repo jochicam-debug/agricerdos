@@ -1,0 +1,11 @@
+[
+  {
+    "alerta": "control_vacuna",
+    "descripcion": "Control post-vacunación",
+    "hoja": "Vacunacion",
+    "columna_fecha": "fecha_control",
+    "dias_antes": 3,
+    "hora_envio": "09:00",
+    "mensaje": "📆 Recordatorio: Control sanitario para madre {madre} el {fecha}."
+  }
+]

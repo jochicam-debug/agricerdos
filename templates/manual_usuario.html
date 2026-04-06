@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Manual de usuario — AgriCerdos{% endblock %}
+{% block head_extra %}
+<style>
+  .manual-page{ max-width: 960px; margin: 0 auto 3.5rem; padding: 0 16px 48px; }
+  .manual-toolbar{
+    display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-bottom: 1.25rem;
+  }
+  .manual-toolbar .btn{
+    font-size: .82rem; border-radius: 999px; padding: .45rem 1rem;
+    border: 1px solid rgba(148,163,184,.45); background: rgba(15,23,42,.75); color: #e5e7eb;
+    text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .manual-toolbar .btn:hover{ border-color: rgba(56,189,248,.55); color: #fff; }
+
+  .manual-cover{
+    text-align: center; padding: 2rem 1rem 1.75rem; margin: 0 -8px 1.5rem;
+    background: linear-gradient(165deg, rgba(30,58,138,.35), rgba(15,23,42,.9));
+    border: 1px solid rgba(148,163,184,.25); border-radius: 16px;
+  }
+  .manual-cover-brand{ font-size: .85rem; letter-spacing: .25em; text-transform: uppercase; color: #94a3b8; margin: 0 0 .5rem; }
+  .manual-cover-title{ font-size: 1.65rem; font-weight: 700; color: #f8fafc; margin: 0 0 .75rem; line-height: 1.25; }
+  .manual-cover-meta{ font-size: .88rem; color: #cbd5e1; margin: .35rem 0; max-width: 520px; margin-left: auto; margin-right: auto; }
+
+  .manual-toc{
+    background: rgba(15,23,42,.55); border: 1px solid rgba(148,163,184,.2);
+    border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.75rem; font-size: .86rem;
+  }
+  .manual-toc strong{ color: #cbd5e1; display: block; margin-bottom: .5rem; letter-spacing: .06em; font-size: .72rem; text-transform: uppercase; }
+  .manual-toc ul{ margin: 0; padding-left: 1.1rem; columns: 2; gap: 1.25rem; }
+  @media (max-width: 720px){ .manual-toc ul{ columns: 1; } }
+  .manual-toc a{ color: #7dd3fc; text-decoration: none; }
+  .manual-toc a:hover{ text-decoration: underline; }
+
+  .manual-page h2{
+    font-size: 1.2rem; color: #38bdf8; margin: 2rem 0 .75rem;
+    padding-top: .75rem; border-top: 1px solid rgba(148,163,184,.18); scroll-margin-top: 72px;
+  }
+  .manual-page h2#portada{ border-top: none; padding-top: 0; margin-top: 0; }
+  .manual-page h3{
+    font-size: 1.02rem; color: #e5e7eb; margin: 1.25rem 0 .5rem; scroll-margin-top: 68px;
+  }
+  .manual-page p, .manual-page li{ color: #cbd5e1; font-size: .93rem; line-height: 1.58; }
+  .manual-page ul, .manual-page ol{ margin: .4rem 0 .85rem 1.15rem; }
+  .manual-page .ruta{ font-family: ui-monospace, Consolas, monospace; font-size: .84em; background: rgba(30,41,59,.85); padding: .12em .4em; border-radius: 4px; color: #a5f3fc; }
+  .manual-page .note{
+    background: rgba(14,165,233,.12); border-left: 3px solid #0ea5e9;
+    padding: .7rem .95rem; margin: 1rem 0; border-radius: 0 10px 10px 0; font-size: .88rem; color: #bae6fd;
+  }
+
+  .manual-fig{ margin: 1.1rem 0 1.5rem; }
+  .manual-fig-title{
+    font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; margin-bottom: .45rem;
+  }
+  .manual-fig-frame{
+    background: rgba(15,23,42,.5); border: 1px dashed rgba(148,163,184,.35); border-radius: 12px; overflow: hidden;
+    min-height: 120px;
+  }
+  .manual-fig-img{ display: block; width: 100%; height: auto; }
+  .manual-fig-fallback{ padding: 1.25rem 1.35rem; background: rgba(2,6,23,.55); }
+  .manual-fig-ph-strong{ color: #fbbf24; font-weight: 700; margin: 0 0 .5rem; font-size: .95rem; }
+  .manual-fig-ph-file{ color: #94a3b8; font-size: .82rem; margin: 0 0 .35rem; }
+  .manual-fig-path{ display: block; font-size: .78rem; color: #7dd3fc; word-break: break-all; margin-bottom: .5rem; }
+  .manual-fig-ph-hint{ color: #cbd5e1; font-size: .82rem; margin: 0; line-height: 1.45; }
+
+  table.manual-detalles{
+    width: 100%; border-collapse: collapse; font-size: .84rem; margin: .65rem 0 1.25rem;
+    border: 1px solid rgba(148,163,184,.22); border-radius: 10px; overflow: hidden;
+  }
+  table.manual-detalles th{
+    width: 28%; min-width: 120px; text-align: left; vertical-align: top;
+    background: rgba(30,41,59,.65); color: #e2e8f0; font-weight: 600;
+    padding: .5rem .65rem; border-bottom: 1px solid rgba(148,163,184,.15);
+  }
+  table.manual-detalles td{
+    padding: .5rem .65rem; color: #cbd5e1; border-bottom: 1px solid rgba(148,163,184,.12); vertical-align: top;
+  }
+  table.manual-detalles tr:last-child th, table.manual-detalles tr:last-child td{ border-bottom: none; }
+
+  dl.manual-glosario{ margin: .5rem 0 1rem; }
+  dl.manual-glosario dt{ font-weight: 700; color: #e5e7eb; margin-top: .75rem; font-size: .9rem; }
+  dl.manual-glosario dd{ margin: .2rem 0 0 0; color: #94a3b8; font-size: .86rem; line-height: 1.5; padding-left: 0; }
+
+  .manual-checklist-cols{ columns: 2; gap: 1rem; font-size: .78rem; color: #94a3b8; }
+  @media (max-width: 640px){ .manual-checklist-cols{ columns: 1; } }
+  .manual-checklist li{ margin: .25rem 0; word-break: break-all; }
+
+  @media print {
+    .navbar, .nav-toggle-btn, .top-toolbar, .glass-nav, .nav-overlay, .manual-toolbar, .dashboard-widgets { display: none !important; }
+    .main-shell{ padding-top: 0 !important; }
+    .manual-page{ max-width: 100%; }
+    .manual-fig-fallback{ border: 1px solid #ccc; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="manual-page">
+  <div class="manual-toolbar no-print">
+    <button type="button" class="btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    <a href="{{ url_for('dash.dashboard') }}" class="btn">🏠 Dashboard</a>
+  </div>
+
+  <nav class="manual-toc no-print" aria-label="Índice">
+    <strong>Índice</strong>
+    <ul>
+      <li><a href="#portada">Portada</a></li>
+      <li><a href="#intro">1. Introducción</a></li>
+      <li><a href="#vision">2. Visión general</a></li>
+      <li><a href="#navegacion">3. Navegación</a></li>
+      <li><a href="#sistema">4. Sistema</a></li>
+      <li><a href="#nacimientos">5. Nacimientos</a></li>
+      <li><a href="#inseminacion">6. Inseminación</a></li>
+      <li><a href="#madres">7. Madres</a></li>
+      <li><a href="#crecimiento">8. Destete / Recría / Terminación</a></li>
+      <li><a href="#sanidad">9. Sanidad</a></li>
+      <li><a href="#lotes">10. Lotes</a></li>
+      <li><a href="#poblacion">11. Población</a></li>
+      <li><a href="#costo_capon">12. Costo capón</a></li>
+      <li><a href="#alimentacion">13. Alimentación</a></li>
+      <li><a href="#finanzas">14. Finanzas</a></li>
+      <li><a href="#alertas">15. Alertas</a></li>
+      <li><a href="#objetivos">16. Objetivos</a></li>
+      <li><a href="#flujos">17. Flujos</a></li>
+      <li><a href="#interpretacion">18. Interpretación</a></li>
+      <li><a href="#errores">19. Errores y buenas prácticas</a></li>
+      <li><a href="#glosario">20. Glosario</a></li>
+      <li><a href="#anexo">21. Anexo técnico</a></li>
+      <li><a href="#checklist-capturas">22. Checklist capturas</a></li>
+    </ul>
+  </nav>
+
+  <p class="note no-print">Las imágenes son <strong>capturas reales</strong> que debés colocar en <code>static/manual/screenshots/</code>. No se usan ilustraciones genéricas: hasta que exista el PNG, el manual muestra un recuadro con el nombre de archivo esperado. Guía: <code>static/manual/screenshots/README_CAPTURAS.md</code>.</p>
+
+  {% include 'manual/_part01.html' %}
+  {% include 'manual/_part02.html' %}
+  {% include 'manual/_part03.html' %}
+  {% include 'manual/_part04.html' %}
+  {% include 'manual/_part05.html' %}
+  {% include 'manual/_part06.html' %}
+</div>
+{% endblock %}
