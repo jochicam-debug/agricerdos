@@ -193,6 +193,22 @@
         tbody tr.row-item td:first-child { padding-top: 48px; }
         .event-badge { top: 10px; left: 10px; }
     }
+
+    .ia-omitida-panel {
+        border: 2px solid #f59e0b;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 16px 0;
+        background: #fffbeb;
+    }
+    .ia-omitida-panel h3 { font-size: 1.1rem; margin-bottom: 8px; color: #92400e; }
+    .ia-omitida-card {
+        border: 1px solid #fcd34d;
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 10px;
+        background: #fff;
+    }
 </style>
 
 <div class="container">
@@ -332,6 +348,53 @@
                 </tbody>
             </table>
         </div>
+
+        <input type="hidden" name="ia_resolucion_confirmada" id="ia_resolucion_confirmada" value="">
+
+        {% if ia_pendientes and ia_pendientes|length > 0 %}
+        <div class="ia-omitida-panel" id="iaOmitidaPanel">
+            <h3>⚠️ Inseminación omitida — elegí resolución (A–E) por evento</h3>
+            <p class="mini-note mb-2">
+                Sin IA en ventana 110–130 días no se puede cerrar el ciclo reproductivo. Las opciones B/C crean IA reconstruida;
+                D vincula una IA existente; A declara parto sin IA; E omite guardar esa fila.
+            </p>
+            {% for p in ia_pendientes %}
+            <div class="ia-omitida-card" data-line="{{ p.line }}">
+                <strong>Evento {{ p.line }}</strong> — Madre <code>{{ p.madre }}</code>, parto {{ p.fecha_parto }}.
+                IA estimada (114 d): <strong>{{ p.fecha_ia_estimada }}</strong>.
+                <div class="mt-2">
+                    <label class="fw-bold">Opción</label>
+                    <select name="ia_res_{{ p.line }}_opcion" class="form-control ia-opcion-select" required>
+                        <option value="">— elegir —</option>
+                        <option value="B">B — Crear IA con fecha estimada (parto − 114 d)</option>
+                        <option value="C">C — Crear IA con fecha confirmada</option>
+                        <option value="D">D — Vincular IA existente</option>
+                        <option value="A">A — Solo parto (sin IA, auditado)</option>
+                        <option value="E">E — No guardar este evento</option>
+                    </select>
+                </div>
+                <div class="mt-2 ia-campo-fecha" style="display:none;">
+                    <label>Fecha IA confirmada (opción C)</label>
+                    <input type="date" name="ia_res_{{ p.line }}_fecha_ia" class="form-control">
+                </div>
+                <div class="mt-2 ia-campo-vinculo" style="display:none;">
+                    <label>IA a vincular (opción D)</label>
+                    <select name="ia_res_{{ p.line }}_ia_id" class="form-control">
+                        <option value="">—</option>
+                        {% for c in p.candidatas_vincular %}
+                        <option value="{{ c.id }}">ID {{ c.id }} — IA {{ c.fecha }}{% if c.padrillo %} / {{ c.padrillo }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mt-2 ia-campo-just" style="display:none;">
+                    <label>Justificación (requerida en B, C; recomendada en D)</label>
+                    <textarea name="ia_res_{{ p.line }}_justificacion" class="form-control" rows="2" maxlength="500"></textarea>
+                </div>
+            </div>
+            {% endfor %}
+            <p class="mini-note mt-2">Al confirmar, volvé a pulsar <strong>Guardar nacimientos</strong>.</p>
+        </div>
+        {% endif %}
 
         <button type="submit" class="btn btn-success btn-submit mt-3" id="btn-submit">
             💾 Guardar eventos
@@ -496,7 +559,75 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ✅ submit: solo enviar filas completas; filas vacías se deshabilitan; filas incompletas se marcan
+    function refreshIaOmitidaCampos(card) {
+        const sel = card.querySelector('.ia-opcion-select');
+        if (!sel) return;
+        const v = (sel.value || '').toUpperCase();
+        const showFecha = v === 'C';
+        const showVinc = v === 'D';
+        const showJust = v === 'B' || v === 'C' || v === 'D';
+        card.querySelectorAll('.ia-campo-fecha').forEach(el => { el.style.display = showFecha ? '' : 'none'; });
+        card.querySelectorAll('.ia-campo-vinculo').forEach(el => { el.style.display = showVinc ? '' : 'none'; });
+        card.querySelectorAll('.ia-campo-just').forEach(el => { el.style.display = showJust ? '' : 'none'; });
+    }
+
+    document.querySelectorAll('.ia-omitida-card').forEach(card => {
+        const sel = card.querySelector('.ia-opcion-select');
+        if (sel) {
+            sel.addEventListener('change', () => refreshIaOmitidaCampos(card));
+            refreshIaOmitidaCampos(card);
+        }
+    });
+
+    const repop = {{ repop_form_lists|tojson if repop_form_lists else 'null' }};
+    if (repop) {
+        const mapFields = [
+            ['fecha[]', 'fecha'],
+            ['madre[]', 'madre'],
+            ['padrillo[]', 'padrillo'],
+            ['nacidos_vivos[]', 'nv'],
+            ['destetados[]', 'destetados'],
+            ['momias[]', 'momias'],
+            ['nacidos_muertos[]', 'nacidos_muertos'],
+            ['ced[]', 'ced'],
+            ['rec[]', 'rec'],
+            ['muertos_postparto[]', 'mpp'],
+            ['ced_post_parto[]', 'ced-post-parto'],
+            ['peso_camada[]', 'peso'],
+            ['observaciones[]', 'observaciones'],
+        ];
+        const rows = document.querySelectorAll('tr.row-item');
+        mapFields.forEach(([listKey, cls]) => {
+            const vals = repop[listKey] || [];
+            rows.forEach((tr, idx) => {
+                const el = tr.querySelector('.' + cls) || tr.querySelector('[name="' + listKey.replace('[]','[]') + '"]');
+                const inp = tr.querySelector('[name="' + listKey + '"]') || tr.querySelector('.' + cls);
+                if (inp && vals[idx] !== undefined) inp.value = vals[idx];
+            });
+        });
+        rows.forEach(tr => recalcularFila(tr));
+    }
+
+    {% if ia_modal_abierto %}
+    document.getElementById('iaOmitidaPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    {% endif %}
+
     form.addEventListener('submit', (e) => {
+        const iaPanel = document.getElementById('iaOmitidaPanel');
+        if (iaPanel) {
+            let okIa = true;
+            document.querySelectorAll('.ia-omitida-card').forEach(card => {
+                const sel = card.querySelector('.ia-opcion-select');
+                if (!sel || !sel.value) okIa = false;
+            });
+            if (!okIa) {
+                e.preventDefault();
+                alert('Completá la opción A–E para cada evento con IA omitida.');
+                return;
+            }
+            document.getElementById('ia_resolucion_confirmada').value = '1';
+        }
+
         const filas = Array.from(document.querySelectorAll('tr.row-item'));
         let hayError = false;
 

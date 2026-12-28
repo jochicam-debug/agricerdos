@@ -152,23 +152,25 @@ def nacimientos_nuevo():
         conn = None
         try:
             conn = get_connection()
+            form_lists = {
+                "fecha[]": request.form.getlist("fecha[]"),
+                "madre[]": request.form.getlist("madre[]"),
+                "padrillo[]": request.form.getlist("padrillo[]"),
+                "nacidos_vivos[]": request.form.getlist("nacidos_vivos[]"),
+                "destetados[]": request.form.getlist("destetados[]"),
+                "peso_camada[]": request.form.getlist("peso_camada[]"),
+                "momias[]": request.form.getlist("momias[]"),
+                "nacidos_muertos[]": request.form.getlist("nacidos_muertos[]"),
+                "observaciones[]": request.form.getlist("observaciones[]"),
+                "ced[]": request.form.getlist("ced[]"),
+                "rec[]": request.form.getlist("rec[]"),
+                "muertos_postparto[]": request.form.getlist("muertos_postparto[]"),
+                "ced_post_parto[]": request.form.getlist("ced_post_parto[]"),
+            }
             out = nac_uc.run_nacimientos_nuevo_post(
                 conn,
-                {
-                    "fecha[]": request.form.getlist("fecha[]"),
-                    "madre[]": request.form.getlist("madre[]"),
-                    "padrillo[]": request.form.getlist("padrillo[]"),
-                    "nacidos_vivos[]": request.form.getlist("nacidos_vivos[]"),
-                    "destetados[]": request.form.getlist("destetados[]"),
-                    "peso_camada[]": request.form.getlist("peso_camada[]"),
-                    "momias[]": request.form.getlist("momias[]"),
-                    "nacidos_muertos[]": request.form.getlist("nacidos_muertos[]"),
-                    "observaciones[]": request.form.getlist("observaciones[]"),
-                    "ced[]": request.form.getlist("ced[]"),
-                    "rec[]": request.form.getlist("rec[]"),
-                    "muertos_postparto[]": request.form.getlist("muertos_postparto[]"),
-                    "ced_post_parto[]": request.form.getlist("ced_post_parto[]"),
-                },
+                form_lists,
+                form_flat=dict(request.form),
             )
         finally:
             if conn:
@@ -180,9 +182,21 @@ def nacimientos_nuevo():
             flash(msg, cat)
         if out.get("kind") == "redirect_list":
             return redirect(url_for("nacimientos.nacimientos"))
+        if out.get("kind") == "render_nuevo":
+            return render_template(
+                "nacimientos_nuevo.html",
+                ia_pendientes=out.get("ia_pendientes") or [],
+                repop_form_lists=out.get("form_lists"),
+                ia_modal_abierto=True,
+            )
         return redirect(url_for("nacimientos.nacimientos_nuevo"))
 
-    return render_template("nacimientos_nuevo.html")
+    return render_template(
+        "nacimientos_nuevo.html",
+        ia_pendientes=[],
+        repop_form_lists=None,
+        ia_modal_abierto=False,
+    )
 
 
 @nacimientos_bp.route("/nacimientos/eliminar/<id>", methods=["POST"])
@@ -211,6 +225,13 @@ def nacimientos_editar(id):
             out = nac_uc.run_nacimientos_editar_post(conn, str(id), form)
             for msg, cat in out.get("flashes", []):
                 flash(msg, cat)
+            if out.get("kind") == "render_editar":
+                return render_template(
+                    "nacimientos_editar.html",
+                    evento=out.get("evento"),
+                    ia_pendientes=out.get("ia_pendientes") or [],
+                    ia_modal_abierto=True,
+                )
             if out.get("kind") == "redirect_list":
                 if out.get("scroll_to"):
                     return redirect(url_for("nacimientos.nacimientos", scroll_to=out["scroll_to"]))

@@ -229,6 +229,42 @@
             <textarea name="observaciones" class="form-control" rows="2">{{ evento.get('observaciones','') }}</textarea>
         </div>
 
+        <input type="hidden" name="ia_resolucion_confirmada" id="ia_resolucion_confirmada" value="">
+
+        {% if ia_pendientes and ia_pendientes|length > 0 %}
+        <div class="alert alert-warning mt-3" id="iaOmitidaPanel">
+            <h5 class="alert-heading">IA omitida — resolución requerida</h5>
+            {% set p = ia_pendientes[0] %}
+            <p class="mb-2">Parto {{ p.fecha_parto }}, madre <strong>{{ p.madre }}</strong>. IA estimada: {{ p.fecha_ia_estimada }}.</p>
+            <label class="fw-bold">Opción (A–E)</label>
+            <select name="ia_res_1_opcion" class="form-control mb-2" id="ia_opcion_edit" required>
+                <option value="">— elegir —</option>
+                <option value="B">B — IA estimada (parto − 114 d)</option>
+                <option value="C">C — IA fecha confirmada</option>
+                <option value="D">D — Vincular IA existente</option>
+                <option value="A">A — Solo parto</option>
+                <option value="E">E — Cancelar guardado</option>
+            </select>
+            <div id="ia_c_fecha" style="display:none;">
+                <label>Fecha IA (C)</label>
+                <input type="date" name="ia_res_1_fecha_ia" class="form-control mb-2">
+            </div>
+            <div id="ia_c_vinc" style="display:none;">
+                <label>IA (D)</label>
+                <select name="ia_res_1_ia_id" class="form-control mb-2">
+                    <option value="">—</option>
+                    {% for c in p.candidatas_vincular %}
+                    <option value="{{ c.id }}">ID {{ c.id }} — {{ c.fecha }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div id="ia_c_just" style="display:none;">
+                <label>Justificación</label>
+                <textarea name="ia_res_1_justificacion" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+        {% endif %}
+
         <button type="submit" class="btn btn-primary btn-submit mt-1">💾 Guardar Cambios</button>
     </form>
 </div>
@@ -243,6 +279,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const chkEditFecha   = document.getElementById('chkEditFecha');
     const fechaWrapper   = document.getElementById('fechaEditWrapper');
     const form           = document.getElementById('form-editar');
+    const iaSel = document.getElementById('ia_opcion_edit');
+    if (iaSel) {
+        function refreshIaEdit() {
+            const v = (iaSel.value || '').toUpperCase();
+            document.getElementById('ia_c_fecha').style.display = v === 'C' ? '' : 'none';
+            document.getElementById('ia_c_vinc').style.display = v === 'D' ? '' : 'none';
+            document.getElementById('ia_c_just').style.display = (v === 'B' || v === 'C' || v === 'D') ? '' : 'none';
+        }
+        iaSel.addEventListener('change', refreshIaEdit);
+        refreshIaEdit();
+        form.addEventListener('submit', function(ev) {
+            if (document.getElementById('iaOmitidaPanel') && !iaSel.value) {
+                ev.preventDefault();
+                alert('Elegí opción A–E para la IA omitida.');
+                return;
+            }
+            const hid = document.getElementById('ia_resolucion_confirmada');
+            if (document.getElementById('iaOmitidaPanel') && hid) hid.value = '1';
+        });
+        {% if ia_modal_abierto %}document.getElementById('iaOmitidaPanel')?.scrollIntoView({behavior:'smooth'});{% endif %}
+    }
 
     const ROW_ID = "{{ row_id }}";
     const ANCHOR = "row-" + ROW_ID;
