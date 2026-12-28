@@ -23,9 +23,15 @@ from services.nacimientos.domain_charts_dinamicas import (
 )
 from services.nacimientos.domain_charts_estaticas import estadisticas_nacimientos_template_kwargs
 from services.nacimientos.domain_informe_pdf import build_informe_pdf_template_context_from_df
+from services.nacimientos import ia_omitida as ia_om
 from services.nacimientos_intervalo import validar_intervalo_nuevo_parto
+from repositories import inseminacion_repository as ins_repo
 from utils.repro_normalization import get_inseminacion_table_name, normalizar_madre_key
-from utils.repro_validation import validar_balance_camada, validar_fecha_operativa
+from utils.repro_validation import (
+    mensajes_validacion_inseminacion,
+    validar_balance_camada,
+    validar_fecha_operativa,
+)
 
 
 def run_build_nacimientos_page(
@@ -140,7 +146,29 @@ def _padrillo_auto_desde_ins_df(madre, fecha_nacimiento, ins_df: pd.DataFrame) -
         return ""
 
 
-def run_nacimientos_nuevo_post(conn, form_lists: dict[str, list]) -> dict[str, Any]:
+def _inseminacion_insert_meta(conn, tabla_ia: str) -> tuple[set[str], bool, str]:
+    """Columnas IA, si llego_a_parto es numérico, y nombre de PK."""
+    cols = ia_om.list_column_names(conn, tabla_ia)
+    numeric_llego = False
+    try:
+        for col_name, data_type in ins_repo.fetch_inseminacion_columns_metadata(conn):
+            if col_name.lower() == "llego_a_parto" and data_type in (
+                "real",
+                "double precision",
+                "integer",
+                "numeric",
+                "smallint",
+            ):
+                numeric_llego = True
+    except Exception:
+        pass
+    pk = "id" if "id" in cols else "id"
+    return cols, numeric_llego, pk
+
+
+def run_nacimientos_nuevo_post(
+    conn, form_lists: dict[str, list], form_flat: Optional[Mapping[str, Any]] = None
+) -> dict[str, Any]:
     """
     form_lists: claves fecha[], madre[], etc. como en request.form.getlist.
     Retorno: {"kind": "redirect_list", "flashes": [(msg, cat), ...]}
@@ -391,11 +419,83 @@ def run_nacimientos_nuevo_post(conn, form_lists: dict[str, list]) -> dict[str, A
                 item["_reject"] = msg_iv
 
         guardados = 0
+        tabla_ia = get_inseminacion_table_name(conn)
+        ia_cols: set[str] = set()
+        numeric_llego = False
+        pk_ia = "id"
+        if tabla_ia:
+            ia_cols, numeric_llego, pk_ia = _inseminacion_insert_meta(conn, tabla_ia)
+            try:
+                ia_om.ensure_ia_omitida_schema(conn, commit=False)
+            except Exception:
+                conn.rollback()
+                raise
+
+        detecciones: list[ia_om.IaOmitidaDeteccion] = []
+        flat: Mapping[str, Any] = form_flat or {}
+        confirmado = (flat.get("ia_resolucion_confirmada") or "").strip() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        )
+
+        if tabla_ia:
+            for item in parsed_batch:
+                if item.get("_reject"):
+                    continue
+                det = ia_om.detectar_ia_omitida_para_parto(
+                    cur,
+                    tabla_ia,
+                    line=item["line"],
+                    madre=item["madre"],
+                    fecha_parto=item["fecha"],
+                    padrillo_sugerido=item["data"].get("padrillo") or "",
+                )
+                item["_ia_det"] = det
+                if det.necesita_resolucion:
+                    detecciones.append(det)
+
+        if detecciones and not confirmado:
+            conn.rollback()
+            return {
+                "kind": "render_nuevo",
+                "flashes": [
+                    (
+                        "⚠️ Hay partos sin inseminación casada en ventana de gestación. "
+                        "Elegí una opción (A–E) en el cuadro de resolución antes de guardar.",
+                        "warning",
+                    )
+                ],
+                "ia_pendientes": [ia_om.deteccion_to_template_dict(d) for d in detecciones],
+                "form_lists": form_lists,
+            }
+
         for item in parsed_batch:
             if item.get("_reject"):
                 errores.append(f"Fila {item['line']}: {item['_reject']}")
                 omitidos += 1
                 continue
+
+            det: Optional[ia_om.IaOmitidaDeteccion] = item.get("_ia_det")
+            res = (
+                ia_om.parse_resolucion_form(flat, item["line"])
+                if det and det.necesita_resolucion
+                else {"opcion": "", "fecha_ia": "", "inseminacion_id": "", "justificacion": ""}
+            )
+
+            if det and det.necesita_resolucion:
+                if not res["opcion"]:
+                    errores.append(
+                        f"Fila {item['line']}: falta opción de resolución IA omitida (A–E)."
+                    )
+                    omitidos += 1
+                    continue
+                if res["opcion"] == ia_om.OpcionResolucion.E_CANCELAR.value:
+                    omitidos += 1
+                    errores.append(f"Fila {item['line']}: cancelada (opción E).")
+                    continue
+
             data = item["data"]
             insert_cols = [c for c in data.keys() if c in cols]
             if not insert_cols:
@@ -403,6 +503,87 @@ def run_nacimientos_nuevo_post(conn, form_lists: dict[str, list]) -> dict[str, A
                     "La tabla nacimientos no tiene columnas compatibles para insertar."
                 )
             repo.insert_nacimiento_dynamic(conn, insert_cols, [data[c] for c in insert_cols])
+
+            if det and det.necesita_resolucion and tabla_ia and res["opcion"]:
+                fecha_ia_use = None
+                if res["opcion"] in (
+                    ia_om.OpcionResolucion.B_IA_ESTIMADA.value,
+                    ia_om.OpcionResolucion.C_IA_CONFIRMADA.value,
+                ):
+                    if res["opcion"] == ia_om.OpcionResolucion.B_IA_ESTIMADA.value:
+                        fecha_ia_use = det.fecha_ia_estimada
+                    else:
+                        fecha_ia_use = ia_om.resolver_fecha_ia_confirmada(
+                            res["fecha_ia"], det.fecha_parto
+                        )
+                    madre_num = ia_om.madre_num_desde_key(det.madre_key)
+                    if fecha_ia_use and madre_num is not None:
+                        val_msgs = mensajes_validacion_inseminacion(
+                            cur,
+                            madre_num,
+                            det.madre,
+                            fecha_ia_use,
+                            tabla=tabla_ia,
+                            pk_col=pk_ia,
+                            fecha_parto_vinculado=det.fecha_parto,
+                            es_reconstruccion_omitida=True,
+                        )
+                        if val_msgs:
+                            conn.rollback()
+                            errores.append(
+                                f"Fila {item['line']}: "
+                                + "; ".join(val_msgs)
+                            )
+                            return {
+                                "kind": "render_nuevo",
+                                "flashes": [
+                                    (
+                                        "❌ No se guardó: revisá la resolución de IA omitida.",
+                                        "danger",
+                                    )
+                                ],
+                                "ia_pendientes": [
+                                    ia_om.deteccion_to_template_dict(d) for d in detecciones
+                                ],
+                                "form_lists": form_lists,
+                            }
+
+                ia_pk = res["inseminacion_id"] or None
+                if ia_pk:
+                    try:
+                        ia_pk = int(ia_pk)
+                    except ValueError:
+                        pass
+
+                ok_ia, err_ia, _ = ia_om.aplicar_resolucion_ia_omitida(
+                    cur,
+                    conn,
+                    tabla_ia,
+                    ia_cols,
+                    deteccion=det,
+                    opcion=res["opcion"],
+                    nacimiento_id=str(data["id"]),
+                    padrillo=str(data.get("padrillo") or ""),
+                    fecha_ia_confirmada=res["fecha_ia"],
+                    inseminacion_id_vinculo=ia_pk,
+                    justificacion=res["justificacion"],
+                    numeric_llego=numeric_llego,
+                    pk_col=pk_ia,
+                )
+                if not ok_ia:
+                    conn.rollback()
+                    errores.append(f"Fila {item['line']}: {err_ia or 'IA omitida rechazada.'}")
+                    return {
+                        "kind": "render_nuevo",
+                        "flashes": [
+                            ("❌ No se guardó por error en IA omitida.", "danger")
+                        ],
+                        "ia_pendientes": [
+                            ia_om.deteccion_to_template_dict(d) for d in detecciones
+                        ],
+                        "form_lists": form_lists,
+                    }
+
             guardados += 1
 
         conn.commit()
@@ -498,6 +679,7 @@ def run_nacimientos_editar_post(
         if not row:
             flashes.append(("⚠️ Evento no encontrado.", "warning"))
             return {"kind": "redirect_list", "flashes": flashes}
+        evento_base = {k: ("" if v is None else v) for k, v in dict(row).items()}
 
         id_form = (form.get("id") or str(event_id)).strip()
         if id_form != str(event_id):
@@ -619,6 +801,77 @@ def run_nacimientos_editar_post(
         if not ok_iv:
             flashes.append((f"❌ No se puede guardar: {msg_iv}", "danger"))
             return {"kind": "redirect_editar", "flashes": flashes}
+
+        tabla_ia = get_inseminacion_table_name(conn)
+        confirmado = (form.get("ia_resolucion_confirmada") or "").strip() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        )
+        if tabla_ia:
+            try:
+                ia_om.ensure_ia_omitida_schema(conn, commit=False)
+            except Exception:
+                conn.rollback()
+                raise
+            det = ia_om.detectar_ia_omitida_para_parto(
+                cur,
+                tabla_ia,
+                line=1,
+                madre=madre,
+                fecha_parto=fecha_dt,
+                padrillo_sugerido=padrillo,
+            )
+            if det.necesita_resolucion and not confirmado:
+                conn.rollback()
+                return {
+                    "kind": "render_editar",
+                    "evento": {**evento_base, **data, "id": event_id},
+                    "ia_pendientes": [ia_om.deteccion_to_template_dict(det)],
+                    "flashes": [
+                        (
+                            "⚠️ Este parto no tiene IA casada. Elegí resolución A–E antes de guardar.",
+                            "warning",
+                        )
+                    ],
+                }
+            if det.necesita_resolucion and confirmado:
+                res = ia_om.parse_resolucion_form(form, 1)
+                if not res["opcion"] or res["opcion"] == ia_om.OpcionResolucion.E_CANCELAR.value:
+                    flashes.append(("❌ Edición cancelada (opción E o sin opción).", "warning"))
+                    return {"kind": "redirect_editar", "flashes": flashes}
+                ia_cols, numeric_llego, pk_ia = _inseminacion_insert_meta(conn, tabla_ia)
+                ia_pk = res["inseminacion_id"] or None
+                if ia_pk:
+                    try:
+                        ia_pk = int(ia_pk)
+                    except ValueError:
+                        pass
+                ok_ia, err_ia, _ = ia_om.aplicar_resolucion_ia_omitida(
+                    cur,
+                    conn,
+                    tabla_ia,
+                    ia_cols,
+                    deteccion=det,
+                    opcion=res["opcion"],
+                    nacimiento_id=str(event_id),
+                    padrillo=padrillo,
+                    fecha_ia_confirmada=res["fecha_ia"],
+                    inseminacion_id_vinculo=ia_pk,
+                    justificacion=res["justificacion"],
+                    numeric_llego=numeric_llego,
+                    pk_col=pk_ia,
+                )
+                if not ok_ia:
+                    conn.rollback()
+                    flashes.append((f"❌ {err_ia or 'IA omitida rechazada.'}", "danger"))
+                    return {
+                        "kind": "render_editar",
+                        "evento": {**evento_base, **data, "id": event_id},
+                        "ia_pendientes": [ia_om.deteccion_to_template_dict(det)],
+                        "flashes": flashes,
+                    }
 
         rc = repo.update_nacimiento_dynamic(conn, set_cols, [data[c] for c in set_cols], str(event_id))
         if rc != 1:

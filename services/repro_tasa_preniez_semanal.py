@@ -269,6 +269,9 @@ def calcular_tasa_preniez_semanal(
         hoy.normalize() - pd.to_datetime(df_matched["fecha_ia_oficial"]).dt.normalize()
     ).dt.days
     df_matched["en_denominador_tasa"] = df_matched["dias_desde_ia"] >= DIAS_CENSURA_TASA
+    if "ia_reconstruida" in df_matched.columns:
+        recon = df_matched["ia_reconstruida"].fillna(False).astype(bool)
+        df_matched.loc[recon, "en_denominador_tasa"] = False
 
     # --- Totales por semana (sobre IA con fecha oficial, para reportar total vs analizables) ---
     con_fecha = df_ia[df_ia["fecha_ia_oficial"].notna()].copy()

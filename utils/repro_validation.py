@@ -163,6 +163,8 @@ def mensajes_validacion_inseminacion(
     tabla: str = "inseminacion",
     pk_col: str = "id",
     exclude_pk: Optional[int] = None,
+    fecha_parto_vinculado: Optional[date] = None,
+    es_reconstruccion_omitida: bool = False,
 ) -> list[str]:
     """
     Reglas de negocio para un evento de IA (alta o edición).
@@ -174,9 +176,30 @@ def mensajes_validacion_inseminacion(
     if not ok_f and msg_f:
         msgs.append(msg_f)
 
-    ok_p, msg_p = validar_ia_posterior_ultimo_parto(cur, madre_raw, fecha_ia)
-    if not ok_p and msg_p:
-        msgs.append(msg_p)
+    if es_reconstruccion_omitida and fecha_parto_vinculado is not None:
+        # IA reconstruida al cargar el parto: debe quedar antes del parto vinculado y
+        # después del parto anterior (si existe), no usar solo «último parto en BD».
+        mk = normalizar_madre_key(madre_raw)
+        if mk:
+            from services.nacimientos_intervalo import fechas_partos_misma_madre_db
+
+            fechas = fechas_partos_misma_madre_db(cur, mk)
+            ultimo_previo = None
+            for f in sorted(fechas):
+                if f < fecha_parto_vinculado:
+                    ultimo_previo = f
+            if ultimo_previo and fecha_ia <= ultimo_previo:
+                msgs.append(
+                    f"la IA reconstruida debe ser posterior al parto anterior ({ultimo_previo.isoformat()})."
+                )
+            if fecha_ia >= fecha_parto_vinculado:
+                msgs.append(
+                    f"la IA reconstruida debe ser anterior al parto registrado ({fecha_parto_vinculado.isoformat()})."
+                )
+    else:
+        ok_p, msg_p = validar_ia_posterior_ultimo_parto(cur, madre_raw, fecha_ia)
+        if not ok_p and msg_p:
+            msgs.append(msg_p)
 
     if existe_otra_inseminacion_misma_fecha_madre(
         cur, tabla, pk_col, madre_num, fecha_ia, exclude_pk=exclude_pk
